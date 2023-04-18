@@ -34,7 +34,7 @@ import {
 	getCategory,
 	// getChoosenServices,
 	getDataTransactionStat,
-	getHonourworld,
+	// getHonourworld,
 	getHusmoBalance,
 	// getMcd,
 	getNetwork,
