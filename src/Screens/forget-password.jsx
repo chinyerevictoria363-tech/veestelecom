@@ -29,7 +29,7 @@ const ForgetPassword = () => {
 		if (!stateData.email) return;
 		setLoading(true);
 		try {
-			var res = await axios.put(`/api/v2/user/reset-password`, {
+			var res = await axios.put(`/api/v1/user/reset-password`, {
 				email: stateData?.email,
 			});
 			// console.log({ res: res?.data });
@@ -69,7 +69,7 @@ const ForgetPassword = () => {
 				otp: code,
 				password: stateData.password,
 			};
-			let res = await axios.post(`/api/v2/user/reset-password`, body);
+			let res = await axios.post(`/api/v1/user/reset-password`, body);
 			// console.log({ data: res?.data });
 			setMessage2(res?.data.msg);
 			toast.success(res?.data.msg);

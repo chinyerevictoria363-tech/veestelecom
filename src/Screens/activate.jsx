@@ -16,7 +16,7 @@ const Activate = () => {
 			if (!code) return;
 			setLoading(true);
 			try {
-				var res = await axios.post("/api/v2/user/otp", { otp: code });
+				var res = await axios.post("/api/v1/user/otp", { otp: code });
 
 				toast.success(res.data.msg);
 				setActivate(true);
