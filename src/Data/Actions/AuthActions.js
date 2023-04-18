@@ -127,10 +127,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(getUserPrivileges("user"));
 			dispatch(getUserPrivileges("reseller"));
 			dispatch(getUserPrivileges("topuser"));
-			dispatch(getUserPrivileges("developer"));
-			dispatch(getUserPrivileges("marketer"));
-			dispatch(getUserPrivileges("accountant"));
-			dispatch(getUserPrivileges("manager"));
+			// dispatch(getUserPrivileges("developer"));
+			// dispatch(getUserPrivileges("marketer"));
+			// dispatch(getUserPrivileges("accountant"));
+			// dispatch(getUserPrivileges("manager"));
 			dispatch(getUserPrivileges("superadmin"));
 			dispatch(getAllUserPrivileges());
 			dispatch(getWalletHistory("wallet"));
