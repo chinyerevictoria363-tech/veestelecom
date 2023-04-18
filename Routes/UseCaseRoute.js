@@ -1,0 +1,440 @@
+import express from "express";
+import {
+	UserActive,
+	UserAdminAuth,
+	UserAuth,
+	UserNonApiAuth,
+} from "../Middlewares/Auth.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import UseCaseModel from "../Models/UseCaseModel.js";
+
+const router = express.Router();
+
+router
+	.route("/")
+	.get(UserAuth, async (req, res) => {
+		try {
+			let usecase = await UseCaseModel.find();
+
+			var newUseCase;
+			if (usecase?.length === 0) {
+				var newUseCase = new UseCaseModel({
+					airtimeToCashMax: 5000,
+				});
+				await newUseCase.save();
+			} else {
+				newUseCase = usecase[0];
+			}
+
+			res.json({ data: usecase[0] });
+		} catch (error) {
+			console.log(error.message);
+			return res.status(500).json({
+				error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+			});
+		}
+	})
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		async (req, res) => {
+			try {
+				let {
+					otpRegistration,
+					registration,
+					transferFund,
+					fundWallet,
+					airtime,
+					electricity,
+					cables,
+					data,
+					airtimeToCash,
+					airtimeToCashMini,
+					airtimeToCashMax,
+					cardFundingMini,
+					cardFundingMax,
+					airtimeMini,
+					airtimeMax,
+					education,
+					autoFund,
+					resellerUpgrade,
+					resellerUpgradeFee,
+					topuserUpgrade,
+					topuserUpgradeFee,
+					fundWalletPaystack,
+					fundWalletFlutterwave,
+					fundWalletBudpay,
+					bizReseller,
+					bizUser,
+				} = req.body;
+
+				let usecase = await UseCaseModel.find();
+				var newUseCase;
+				if (usecase?.length === 0) {
+					var newUseCase = new UseCaseModel({
+						airtimeToCashMax: 5000,
+					});
+					await newUseCase.save();
+				} else {
+					newUseCase = usecase[0];
+				}
+				let valueArr = ["disable", "enable"],
+					caseStudy = "";
+				if (fundWalletPaystack) {
+					caseStudy = "Paystack card option";
+					if (!valueArr?.includes(fundWalletPaystack))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletPaystack",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletFlutterwave) {
+					caseStudy = "Flutterwave card option";
+					if (!valueArr?.includes(fundWalletFlutterwave))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletFlutterwave",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletBudpay) {
+					caseStudy = "Budpay card option";
+					if (!valueArr?.includes(fundWalletBudpay))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletBudpay",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (otpRegistration) {
+					caseStudy = "OTP registration";
+					if (!valueArr?.includes(otpRegistration))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "otpRegistration",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (registration) {
+					caseStudy = "Registration";
+					if (!valueArr?.includes(registration))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "registration",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (transferFund) {
+					caseStudy = "wallet-to-wallet";
+					if (!valueArr?.includes(transferFund))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "transferFund",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWallet) {
+					caseStudy = "Card funding";
+					if (!valueArr?.includes(fundWallet))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWallet",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (airtimeToCash) {
+					caseStudy = "Airtime to cash";
+					if (!valueArr?.includes(airtimeToCash))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "airtimeToCash",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (airtime) {
+					caseStudy = "Airtime";
+					if (!valueArr?.includes(airtime))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "airtime",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (education) {
+					caseStudy = "Education";
+					if (!valueArr?.includes(education))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "education",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (data) {
+					caseStudy = "Data";
+					if (!valueArr?.includes(data))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "data",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (cables) {
+					caseStudy = "Cables";
+					if (!valueArr?.includes(cables))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "cables",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (electricity) {
+					caseStudy = "Electricity";
+					if (!valueArr?.includes(electricity))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "electricity",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (autoFund) {
+					caseStudy = "Automatic wallet funding";
+					if (!valueArr?.includes(autoFund))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "autoFund",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (resellerUpgrade) {
+					caseStudy = "Reseller upgrade";
+					if (!valueArr?.includes(resellerUpgrade))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "resellerUpgrade",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (topuserUpgrade) {
+					caseStudy = "Topuser upgrade";
+					if (!valueArr?.includes(topuserUpgrade))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "topuserUpgrade",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (airtimeToCashMini) {
+					caseStudy = "Minimum airtime to cash";
+					if (Number(airtimeToCashMini) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"airtimeToCashMini"
+						);
+				}
+				if (airtimeToCashMax) {
+					caseStudy = "Maximum airtime to cash";
+					if (Number(airtimeToCashMax) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"airtimeToCashMax"
+						);
+				}
+				if (airtimeMini) {
+					caseStudy = "Minimum airtime purchase";
+					if (Number(airtimeMini) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"airtimeMini"
+						);
+				}
+				if (airtimeMax) {
+					caseStudy = "Maximum airtime purchase";
+					if (Number(airtimeMax) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"airtimeMax"
+						);
+				}
+				if (cardFundingMini) {
+					caseStudy = "Minimum card funding amount";
+					if (Number(cardFundingMini) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"cardFundingMini"
+						);
+				}
+				if (cardFundingMax) {
+					caseStudy = "Maximum card funding amount";
+					if (Number(cardFundingMax) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"cardFundingMax"
+						);
+				}
+				if (resellerUpgradeFee) {
+					caseStudy = "Reseller upgrade fee";
+					if (Number(resellerUpgradeFee) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"resellerUpgradeFee"
+						);
+				}
+				if (topuserUpgradeFee) {
+					caseStudy = "Topuser upgrade fee";
+					if (Number(topuserUpgradeFee) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"topuserUpgradeFee"
+						);
+				}
+				if (bizReseller) {
+					caseStudy = "Resellers' business verification fee";
+					if (Number(bizReseller) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"bizReseller"
+						);
+				}
+				if (bizUser) {
+					caseStudy = "Users' business verification fee";
+					if (Number(bizUser) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"bizUser"
+						);
+				}
+
+				await UseCaseModel.findOneAndUpdate(
+					{ _id: newUseCase?._id },
+					{
+						otpRegistration: otpRegistration
+							? otpRegistration
+							: newUseCase?.otpRegistration,
+						registration: registration
+							? registration
+							: newUseCase?.registration,
+						transferFund: transferFund
+							? transferFund
+							: newUseCase?.transferFund,
+						fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
+						airtimeToCash: airtimeToCash
+							? airtimeToCash
+							: newUseCase?.airtimeToCash,
+						airtimeToCashMax: airtimeToCashMax
+							? airtimeToCashMax
+							: newUseCase?.airtimeToCashMax,
+						airtimeToCashMini: airtimeToCashMini
+							? airtimeToCashMini
+							: newUseCase?.airtimeToCashMini,
+						airtimeMax: airtimeMax ? airtimeMax : newUseCase?.airtimeMax,
+						airtimeMini: airtimeMini ? airtimeMini : newUseCase?.airtimeMini,
+						cardFundingMax: cardFundingMax
+							? cardFundingMax
+							: newUseCase?.cardFundingMax,
+						cardFundingMini: cardFundingMini
+							? cardFundingMini
+							: newUseCase?.cardFundingMini,
+						airtime: airtime ? airtime : newUseCase?.airtime,
+						data: data ? data : newUseCase?.data,
+						cables: cables ? cables : newUseCase?.cables,
+						electricity: electricity ? electricity : newUseCase?.electricity,
+						education: education ? education : newUseCase?.education,
+						autoFund: autoFund ? autoFund : newUseCase?.autoFund,
+						resellerUpgrade: resellerUpgrade
+							? resellerUpgrade
+							: newUseCase?.resellerUpgrade,
+						resellerUpgradeFee: resellerUpgradeFee
+							? resellerUpgradeFee
+							: newUseCase?.resellerUpgradeFee,
+						topuserUpgrade: topuserUpgrade
+							? topuserUpgrade
+							: newUseCase?.topuserUpgrade,
+						topuserUpgradeFee: topuserUpgradeFee
+							? topuserUpgradeFee
+							: newUseCase?.topuserUpgradeFee,
+						fundWalletPaystack: fundWalletPaystack
+							? fundWalletPaystack
+							: newUseCase?.fundWalletPaystack,
+						fundWalletFlutterwave: fundWalletFlutterwave
+							? fundWalletFlutterwave
+							: newUseCase?.fundWalletFlutterwave,
+						bizReseller: bizReseller ? bizReseller : newUseCase?.bizReseller,
+						bizUser: bizUser ? bizUser : newUseCase?.bizUser,
+						fundWalletBudpay: fundWalletBudpay
+							? fundWalletBudpay
+							: newUseCase?.fundWalletBudpay,
+					},
+					{ new: true }
+				);
+
+				let newUsecase = await UseCaseModel.findOne({ _id: newUseCase?._id });
+
+				res.json({
+					msg: `Usecase ${caseStudy ? caseStudy : ""} updated`,
+					data: newUsecase,
+				});
+			} catch (error) {
+				console.log(error.message);
+				return res.status(500).json({
+					error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+				});
+			}
+		}
+	);
+
+export default router;

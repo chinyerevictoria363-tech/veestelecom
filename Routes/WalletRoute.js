@@ -1,0 +1,204 @@
+import express from "express";
+import { check, query } from "express-validator";
+import {
+	addWallet,
+	debitWallet,
+	deleteCardSaved,
+	fundWallet,
+	fundWalletFlutterwave,
+	generateBudpayVirtualAccount,
+	generateTransactionReference,
+	generateVirtualAccount,
+	generateWalletAccount,
+	getCardSaved,
+	getManualApproval,
+	getWalletBalance,
+	getWalletBonusHistory,
+	getWalletHistory,
+	getWalletManualHistory,
+	getWalletProviderStat,
+	getWalletUser,
+	giveBonus,
+	initiateBudpayFunding,
+	moveBonus,
+	moveCommission,
+	moveReferral,
+	transferFund,
+	updateManualApproval,
+	verifyBudpay,
+	WebhookBudpay,
+	WebhookLinkPaystack,
+	WebhookMonnify,
+} from "../Controllers/WalletController.js";
+import {
+	UserActive,
+	UserAdminAuth,
+	UserAuth,
+	UserNonApiAuth,
+} from "../Middlewares/Auth.js";
+
+let router = express.Router();
+
+router
+	.route("/")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		[query("type", "Wallet type is required").notEmpty()],
+		getWalletHistory
+	);
+
+router
+	.route("/manage-wallet-provider")
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletProviderStat);
+
+router
+	.route("/manage-paystack")
+	.post(
+		UserAuth,
+		UserActive,
+		[check("reference", "Payment reference required").notEmpty()],
+		fundWallet
+	);
+
+router
+	.route("/manage-budpay")
+	.post(
+		UserAuth,
+		UserActive,
+		[check("amount", "Amount required").isNumeric()],
+		initiateBudpayFunding
+	)
+	.patch(verifyBudpay)
+	.put(UserAuth, generateBudpayVirtualAccount);
+
+router
+	.route("/manage-flutterwave")
+	.post(
+		UserAuth,
+		UserActive,
+		[
+			check("flw_ref", "Payment reference required").notEmpty(),
+			check("transaction_id", "Payment transaction id required").notEmpty(),
+			check("amount", "Amount required").isNumeric(),
+		],
+		fundWalletFlutterwave
+	);
+
+router.route("/manage-referral").put(UserAuth, UserActive, moveReferral);
+
+router
+	.route("/manual-funding")
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletManualHistory);
+
+router
+	.route("/manage-pending-history")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[query("type", "Pending history type is required").notEmpty()],
+		getManualApproval
+	);
+
+router
+	.route("/manage-pending-history/:id")
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		updateManualApproval
+	);
+
+router
+	.route("/manage-bonus")
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[check("amount", "Amount required").isNumeric()],
+		giveBonus
+	)
+	.put(UserAuth, UserActive, UserNonApiAuth, moveBonus)
+	.get(UserAuth, UserAdminAuth, getWalletBonusHistory);
+
+router
+	.route("/manage-commission")
+	.put(UserAuth, UserActive, UserNonApiAuth, moveCommission);
+
+router.route("/manage-wallet-balance").get(UserAuth, getWalletBalance);
+
+router
+	.route("/manage-wallet-debit-user")
+	.post(
+		UserAuth,
+		UserAdminAuth,
+		[
+			check("amount", "Amount is required").isNumeric(),
+			check("type", "Type is required").notEmpty(),
+			check("user", "User is required").notEmpty(),
+		],
+		debitWallet
+	);
+
+router
+	.route("/manage-wallet")
+	.get(UserAuth, getWalletUser)
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		[
+			check("amount", "Amount is required").isNumeric(),
+			check("type", "Type is required").notEmpty(),
+		],
+		transferFund
+	)
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[
+			check("amount", "Amount is required").isNumeric(),
+			check("type", "Type is required").notEmpty(),
+		],
+		addWallet
+	)
+	.patch(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[check("email", "Email is required").isEmail()],
+		generateWalletAccount
+	);
+
+router
+	.route("/manage-card")
+	.get(UserAuth, UserNonApiAuth, getCardSaved)
+	.delete(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		[query("cardId", "Valid card _id is required").isMongoId()],
+		deleteCardSaved
+	);
+
+router
+	.route("/generate-virtual-account")
+	.post(UserAuth, UserActive, UserNonApiAuth, generateVirtualAccount);
+
+router
+	.route("/generate-wallet-reference")
+	.get(UserAuth, generateTransactionReference);
+
+router.route("/manage-webhook").post(WebhookLinkPaystack);
+
+router.route("/manage-webhook-monnify").post(WebhookMonnify);
+
+router.route("/manage-webhook-budpay").post(WebhookBudpay);
+
+export default router;

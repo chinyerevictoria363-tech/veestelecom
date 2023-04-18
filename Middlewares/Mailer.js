@@ -1,0 +1,118 @@
+import fs from "fs";
+import path from "path";
+import hbs from "hbs";
+import nodemailer from "nodemailer";
+import axios from "axios";
+
+const __dirname = path.resolve();
+
+export let EmailGmail = async details => {
+	// Open template file
+	var source = fs.readFileSync(
+		path.join(
+			__dirname,
+			`views/screens/${
+				details.type === "login"
+					? "maillogin.hbs"
+					: details.type === "login_user"
+					? "mailloginuser.hbs"
+					: details.type === "notification"
+					? "notification.hbs"
+					: details.type === "admin"
+					? "mailverifyadmin.hbs"
+					: details.type === "reset"
+					? "resetpassword.hbs"
+					: details.type === "feedback"
+					? "feedback.hbs"
+					: "mailverify.hbs"
+			}`
+		),
+		"utf8"
+	);
+
+	// Create email generator
+	var template = hbs.compile(source);
+	let transporter = nodemailer.createTransport({
+		service: "gmail",
+		auth: {
+			user: process.env.MAIL_USER,
+			pass: process.env.MAIL_PASS,
+		},
+	});
+
+	var template = hbs.compile(source);
+
+	const htmlToSend = template({
+		url: details?.url,
+		image: process.env.IMAGE_URL
+			? process.env.IMAGE_URL
+			: details?.image
+			? details?.image
+			: `${process.env.BACKEND_ENDPOINT}/Images/logo.png`,
+		name: details?.name,
+		token: details?.token,
+		email: details?.email,
+		Cemail: details?.Cemail,
+		fullname: details?.fullname,
+		privilege: details?.privilege,
+		title: details?.title,
+		message: details?.message,
+		password: details.password,
+		account: process?.env.AGENT_ACCOUNT_NAME
+			? process?.env.AGENT_ACCOUNT_NAME
+			: "Honour World",
+	});
+
+	// send mail with defined transport object
+	await transporter.sendMail({
+		from: `${
+			process?.env.AGENT_ACCOUNT_NAME
+				? process?.env.AGENT_ACCOUNT_NAME
+				: "Honour World"
+		}: ${process.env.MAIL_USER}`, // sender address
+		to: [details.email], // list of receivers
+		subject: details.subject, // Subject line
+		html: htmlToSend, // html body
+	});
+};
+
+export const createNotification = async (
+	details,
+	userIds,
+	notificationType
+) => {
+	try {
+		if (process.env.ONESIGNAL_APP_KEY) {
+			const { type, message, payload } = details;
+
+			userIds = userIds?.map(item => item?.toString());
+
+			const messageNot = {
+				app_id: process.env.ONESIGNAL_APP_ID,
+				contents: { en: message },
+				channel_for_external_user_ids: notificationType || "push",
+				include_external_user_ids: userIds,
+				data: { id: payload?._id, type },
+				content_available: true,
+			};
+
+			const headers = {
+				"Content-Type": "application/json; charset=utf-8",
+				"Authorization": "Basic " + process.env.ONESIGNAL_APP_KEY,
+			};
+
+			const res = await axios.post(
+				"https://onesignal.com/api/v1/notifications",
+				messageNot,
+				{
+					headers,
+				}
+			);
+			console.log({ data: res.data });
+
+			return res.data;
+		}
+	} catch (error) {
+		console.log("Error in sending notification", error?.message);
+	}
+};

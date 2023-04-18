@@ -1,0 +1,1995 @@
+import axios from "axios";
+import { validationResult } from "express-validator";
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import {
+	ErrorResponse,
+	getUniquePasscode,
+	numberWithCommas,
+} from "../Middlewares/ClassExports.cjs";
+import BillerModel from "../Models/BillerModel.js";
+import CablesModel from "../Models/CablesModel.js";
+import CategoryModel from "../Models/CategoryModel.js";
+import ContentModel from "../Models/ContentModel.js";
+import SettingsModel from "../Models/SettingsModel.js";
+import TransactionModel from "../Models/TransactionModel.js";
+import UseCaseModel from "../Models/UseCaseModel.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import WalletModel from "../Models/WalletModel.js";
+import { getSerialNo } from "./DataController.js";
+import { dataValidationControl } from "./UserController.js";
+
+export const validateCablesIUC = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { smartCardNo, type } = req?.body;
+
+		let typeArr = ["STARTIMES", "DSTV", "GOTV"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 404, "", "", [
+				{
+					msg: "Invalid cables type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let nameType = "vtpass",
+			resBuy;
+
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
+
+		if (nameType === "vtpass") {
+			try {
+				resBuy = await axios.post(
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/merchant-verify`
+						: `https://sandbox.vtpass.com/api/merchant-verify`,
+					{
+						serviceID: `${type}`,
+						billersCode: smartCardNo,
+					},
+					{
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY
+							}`,
+							"secret-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.secondApiKey
+									: process.env.VTPASS_SECRET_KEY
+							}`,
+						},
+					}
+				);
+				console.log({ cables: resBuy?.data }, nameType);
+				if (resBuy?.data?.content?.error) {
+					console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+					let er = resBuy?.data?.content?.error;
+					return ErrorResponse(res, 400, null, null, null, {
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			} catch (error) {
+				let resErr = error.response?.data;
+				console.log({ errorAPI: resErr }, "cables", nameType);
+				let er = resErr?.message ? resErr?.message : error?.message;
+				return ErrorResponse(res, 400, null, null, null, {
+					code: resErr?.code ? resErr?.code : 300,
+					error: [
+						{
+							param: `cables-${nameType}`,
+							msg:
+								er === "Server Error" || er?.includes("getaddrinfo")
+									? `Service currently unavailable, try again later.${
+											req?.user?.isAdmin
+												? ` ${nameType?.toUpperCase()} returned ${er}`
+												: ""
+									  }`
+									: er,
+						},
+					],
+				});
+			}
+		}
+
+		res.json({
+			msg: `${type} cables validation successful`,
+			data: resBuy?.data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getCablesPlan = async (req, res) => {
+	try {
+		let returnData = {},
+			{ type } = req?.query;
+
+		if (!type || type?.toLowerCase() === "dstv") {
+			let checkDSTV = await CategoryModel.findOne({
+				categoryId: { $regex: "dstv", $options: "i" },
+			}).populate("biller");
+
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "ringo", $options: "i" },
+				});
+				try {
+					var resp = await axios.post(
+						"https://www.api.ringo.ng/api/agent/p2",
+						{
+							serviceCode: "V-TV",
+							type: "DSTV",
+							smartCardNo: "10441003943",
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					let data = resp?.data?.product ? resp?.data?.product : resp?.data;
+
+					returnData = { ...returnData, dstv: data };
+				} catch (error) {
+					console.log(error.message);
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/chosen`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/rpi`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/husmo`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/vtpass`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						dstv: data?.data?.cables?.dstv,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+		}
+
+		if (!type || type?.toLowerCase() === "gotv") {
+			let checkGOTV = await CategoryModel.findOne({
+				categoryId: { $regex: "gotv", $options: "i" },
+			}).populate("biller");
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "ringo", $options: "i" },
+				});
+				try {
+					var resp = await axios.post(
+						"https://www.api.ringo.ng/api/agent/p2",
+						{
+							serviceCode: "V-TV",
+							type: "GOTV",
+							smartCardNo: "2022188682",
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					let data = resp?.data?.product ? resp?.data?.product : resp?.data;
+
+					returnData = { ...returnData, gotv: data };
+				} catch (error) {
+					console.log(error.message);
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/chosen`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+
+					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/rpi`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/husmo`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/vtpass`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						gotv: data?.data?.cables?.gotv,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+		}
+
+		if (!type || type?.toLowerCase() === "startimes") {
+			let checkSTARTV = await CategoryModel.findOne({
+				categoryId: { $regex: "startime", $options: "i" },
+			}).populate("biller");
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "ringo", $options: "i" },
+				});
+				try {
+					var resp = await axios.post(
+						"https://www.api.ringo.ng/api/agent/p2",
+						{
+							serviceCode: "V-TV",
+							type: "STARTIMES",
+							smartCardNo: "01831595848",
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					let data = resp?.data?.product ? resp?.data?.product : resp?.data;
+
+					returnData = { ...returnData, startimes: data };
+				} catch (error) {
+					console.log(error.message);
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/chosen`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+
+					returnData = {
+						...returnData,
+						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/rpi`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/husmo`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/vtpass`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+					return res.status(400).json({
+						msg: error.message,
+					});
+				}
+			}
+		}
+
+		if (type) {
+			var typeRes;
+			if (type?.toLowerCase() === "dstv") typeRes = returnData?.dstv;
+			if (type?.toLowerCase() === "gotv") typeRes = returnData?.gotv;
+			if (type?.toLowerCase() === "startimes") typeRes = returnData?.startimes;
+		}
+
+		res.json({
+			msg: "Cables retrieved successfully",
+			data: type ? typeRes : returnData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const addCablesTypes = async (req, res) => {
+	try {
+		let { name, image, category } = req.body;
+
+		var finalData = [],
+			savedData = [],
+			errArr = [];
+
+		let checkIdCategory = isValidObjectId(category);
+		if (!checkIdCategory)
+			errArr.push({
+				msg: "Invalid category id",
+				param: "category",
+			});
+		if (checkIdCategory) {
+			var findCategory = await CategoryModel.findById(category);
+
+			if (!findCategory)
+				errArr.push({
+					msg: "Invalid category id",
+					param: "category",
+				});
+		}
+
+		await dataValidationControl(
+			res,
+			[image],
+			finalData,
+			savedData,
+			errArr,
+			"image"
+		);
+
+		let findCablesExist = await CablesModel.findOne({
+			name: name?.toUpperCase(),
+		});
+
+		if (findCablesExist)
+			errArr?.push({
+				msg: "Cables name exist",
+				param: "name",
+			});
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		var newSet = new CablesModel({
+			name: name?.toUpperCase(),
+			image: savedData?.[0],
+			category,
+		});
+		await newSet.save();
+
+		for (let f = 0; f < savedData.length; f++) {
+			try {
+				await ContentModel.findByIdAndUpdate(
+					savedData[f],
+					{
+						reference: newSet?._id,
+						user: req?.user?._id,
+					},
+					{ new: true }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+		}
+
+		res.json({
+			msg: `Cables type ${name} added`,
+			data: newSet,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const editCablesTypes = async (req, res) => {
+	try {
+		let { name, image } = req.body,
+			{ cables } = req?.params;
+
+		var finalData = [],
+			savedData = [],
+			errArr = [];
+
+		let checkId = isValidObjectId(cables);
+
+		if (!checkId)
+			errArr?.push({
+				msg: "Invalid cables id",
+				param: "cables",
+			});
+		if (checkId) {
+			var findCables = await CablesModel.findById(cables);
+
+			if (!findCables)
+				errArr.push({ msg: "Cables not found", param: "cables" });
+		}
+
+		if (!image?._id) {
+			await dataValidationControl(
+				res,
+				[image],
+				finalData,
+				savedData,
+				errArr,
+				"image"
+			);
+		}
+
+		let findCablesExist = await CablesModel.findOne({
+			name: name?.toUpperCase(),
+		});
+
+		if (findCablesExist && findCablesExist?._id?.toString() !== cables)
+			errArr?.push({
+				msg: "Cables name exist",
+				param: "name",
+			});
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		await CablesModel.findByIdAndUpdate(
+			cables,
+			{
+				name: name ? name?.toUpperCase() : findCables?.name,
+				image: !image?._id ? savedData?.[0] : image?._id,
+			},
+			{ new: true }
+		);
+
+		if (!image?._id) {
+			for (let f = 0; f < savedData.length; f++) {
+				try {
+					await ContentModel.findByIdAndUpdate(
+						savedData[f],
+						{
+							reference: findCables?._id,
+							user: req?.user?._id,
+						},
+						{ new: true }
+					);
+					await ContentModel.findByIdAndDelete(findCables?.image, {
+						new: true,
+					});
+				} catch (error) {
+					console.log({ error: error.message });
+					return ErrorResponse(res, 400, error.message);
+				}
+			}
+		}
+
+		let newSet = await CablesModel.findById(cables);
+
+		res.json({
+			msg: `Cables ${name ? name : findCables?.name} updated successfully`,
+			data: newSet,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteCablesTypes = async (req, res) => {
+	try {
+		let { cables } = req?.params;
+
+		var errArr = [];
+
+		let checkId = isValidObjectId(cables);
+
+		if (!checkId)
+			errArr?.push({
+				msg: "Invalid cables id",
+				param: "cables",
+			});
+		if (checkId) {
+			var findCables = await CablesModel.findById(cables);
+
+			if (!findCables)
+				errArr.push({ msg: "Cables not found", param: "cables" });
+		}
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		await ContentModel.deleteMany({ reference: cables }, { new: true });
+
+		await CablesModel.findByIdAndDelete(cables, { new: true });
+
+		res.json({
+			msg: `Cables ${findCables?.name} deleted successfully`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getCablesType = async (req, res) => {
+	try {
+		let cables = await CablesModel.find();
+
+		res.json({ msg: "Cables retrieved successfully", data: cables });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const buyCablesPlan = async (req, res) => {
+	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.cables !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"cables"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { type, smartCardNo, productsCode, packagename, amount } = req.body,
+			errArr = [];
+
+		var findCablesId = await CablesModel.findOne({
+			name: type?.toUpperCase(),
+		});
+
+		if (!findCablesId)
+			errArr?.push([
+				{
+					msg: "Cables not found, kindly double check",
+					param: "name",
+				},
+			]);
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
+
+		var findPlanId = await CategoryModel.findOne(
+			findCablesId?.category
+		).populate("biller");
+
+		if (!findPlanId)
+			return ErrorResponse(
+				res,
+				400,
+				"Cable type not found, kindly double check",
+				"category"
+			);
+
+		if (findPlanId?.enabler !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"Service is not available at the moment, kindly check back later",
+				"network"
+			);
+
+		let nameType = "",
+			dataRes;
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+			nameType = "ringo";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
+			nameType = "honourworld";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+			nameType = "rpi";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			nameType = "chosen";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+			nameType = "uzobest";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+			nameType = "vtpass";
+		}
+
+		if (!nameType)
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Service is not available at the moment, kindly check back later",
+					param: "biller",
+					details: "No biller available for this service",
+				},
+			]);
+
+		if (type?.toUpperCase() !== "STARTIMES" && nameType !== "ringo") {
+			let errArr = [];
+
+			if (!productsCode)
+				errArr.push({ msg: "Product code required", param: "productsCode" });
+			if (!packagename)
+				errArr.push({ msg: "Package name required", param: "packagename" });
+
+			if (errArr?.length > 0)
+				return ErrorResponse(res, 400, null, null, errArr);
+		}
+		if (type?.toUpperCase() === "STARTIMES" && nameType === "ringo") {
+			if (!amount)
+				return ErrorResponse(res, 400, "Amount is required", "amount");
+
+			if (Number(amount) <= 0)
+				return ErrorResponse(
+					res,
+					400,
+					"Invalid amount, kindly double check",
+					"amount"
+				);
+		}
+
+		try {
+			var res1 = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/cables?type=${type}`,
+					{
+						headers: {
+							Authorization: req.header("Authorization"),
+							InApp: req?.header("Authorization"),
+						},
+					}
+				),
+				data = res1?.data?.data?.data
+					? res1?.data?.data?.data
+					: res1?.data?.data
+					? res1?.data?.data
+					: res1?.data;
+		} catch (error) {
+			console.log({
+				errorAPI: error.response?.data,
+				message: error?.message,
+			});
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? `Service currently unavailable, try again later.${
+							req?.user?.isAdmin
+								? ` ${nameType?.toUpperCase()} returned ${er}`
+								: ""
+					  }`
+					: er,
+				nameType
+			);
+		}
+		// console.log({ data });
+		var findThis = ["ringo", "vtpass"]?.includes(nameType)
+			? data?.find(
+					item => item?.name === packagename && item?.code === productsCode
+			  )
+			: data?.find(
+					item => item?.package === packagename && item?.cable === productsCode
+			  );
+
+		if (!findThis)
+			return ErrorResponse(res, 400, "Cable Plan not found", "cables");
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
+
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			factorPrice = Number(
+				type?.toUpperCase() === "STARTIMES"
+					? nameType !== "ringo"
+						? findThis?.plan_amount
+							? findThis?.plan_amount
+							: findThis?.price
+							? findThis?.price
+							: amount
+						: amount
+					: findThis?.price
+			);
+		if (req?.userDomain === "test") {
+			if (Number(factorPrice) >= Number(wallet?.test_available))
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+		}
+
+		let update1 =
+			req?.userDomain === "test"
+				? {
+						test_available:
+							Number(wallet?.test_available) - Number(factorPrice),
+				  }
+				: {
+						available: Number(wallet?.available) - Number(factorPrice),
+				  };
+
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, `TN|C`, {
+				user: req?.user?._id,
+				type: "cables",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message, "model");
+		}
+
+		let resBuy;
+		if (req?.userDomain === "live") {
+			if (nameType === "chosen" || nameType === "rpi") {
+				try {
+					resBuy = await axios.post(
+						nameType === "chosen"
+							? `https://thechosendata.com/api/topup/`
+							: `https://www.rpidatang.com/api/billpayment/`,
+						{
+							smart_card_number: smartCardNo,
+							cableplan: findThis?.cableplan_id,
+							cablename: findThis?.cablenameId,
+						},
+						{
+							headers: {
+								Authorization:
+									nameType === "chosen"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.CHOOSENDATA_KEY
+										  }`
+										: `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.RPIDATA_KEY
+										  }`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.code === 200
+								? 200
+								: resBuy?.data?.code === 424
+								? 300
+								: 400,
+						reference: resBuy?.data?.data?.ref,
+						message: resBuy?.data?.data?.msg,
+					};
+					console.log({ cables: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "cables",
+						transactionType: findPlanId?.categoryId,
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes: {
+								code: resErr?.code === 424 ? 300 : 400,
+								reference: item_id,
+								msg: resErr?.error?.[0],
+							},
+						},
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference ? resErr?.reference : item_id,
+						statusText: resErr?.error?.[0] ? resErr?.error?.[0] : "failed",
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						code: resErr?.code === 424 ? 300 : 400,
+					});
+					newTransactionFailed?.save();
+
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					let er = resErr?.error
+						? resErr?.error?.[0]
+						: error?.message
+						? error?.message
+						: error;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: newTransactionFailed?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "ringo") {
+				try {
+					resBuy = await axios.post(
+						`https://www.api.ringo.ng/api/agent/p2`,
+						type?.toLowerCase() === "startimes"
+							? {
+									serviceCode: "P-TV",
+									smartCardNo,
+									request_id: item_id,
+									price: amount,
+							  }
+							: {
+									serviceCode: "P-TV",
+									name: packagename,
+									smartCardNo,
+									type: type?.toUpperCase(),
+									period: 1,
+									code: productsCode,
+									request_id: item_id,
+							  },
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status === "200"
+								? 200
+								: resBuy?.data?.status === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.TransRef
+							? resBuy?.data?.TransRef
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ cables: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status !== "200") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.TransRef
+								? resBuy?.data?.TransRef
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} ${
+								packagename ? packagename : ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						newTransactionFailed?.save();
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "cables",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						transactionType: findPlanId?.categoryId,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.message ? resErr?.message : "failed",
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						code: resErr?.code ? resErr?.code : 300,
+					});
+					newTransactionFailed?.save();
+
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: newTransactionFailed?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "uzobest") {
+				try {
+					resBuy = await axios.post(
+						`https://uzobestgsm.ng/api/v1/purchase_cable`,
+						{
+							phone: req?.user?.telephone?.split(" ")?.join(""),
+							iuc: smartCardNo,
+							cable_id: findThis?.cable_id,
+							customer_reference: item_id,
+						},
+						{
+							headers: {
+								Authorization: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.UZOBEST_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toLowerCase() === "successful"
+								? 200
+								: resBuy?.data?.status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.transaction_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						transactionType: findPlanId?.categoryId,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "cables",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes: {
+								code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+								reference: resErr?.transaction_id
+									? resErr?.transaction_id
+									: item_id,
+								msg: resErr?.message,
+							},
+						},
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.transaction_id
+							? resErr?.transaction_id
+							: item_id,
+						statusText: resErr?.message ? resErr?.message : "failed",
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+					});
+					newTransactionFailed?.save();
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					let er = resErr?.message ? resErr?.message : error?.message;
+
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "honourworld") {
+				try {
+					resBuy = await axios.post(
+						`https://api.honourworld.com/api/v1/purchase/cabletv`,
+						{
+							type,
+							smartCardNo,
+							amount: factorPrice,
+							productsCode,
+							packagename,
+						},
+						{
+							headers: {
+								Authorization: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.HONOURWORLD_API_KEY
+								}`,
+							},
+						}
+					);
+					console.log(
+						{
+							cables: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toString() === "200"
+								? 200
+								: resBuy?.data?.status?.toString() === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference
+							? resBuy?.data?.reference
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+
+					if (resBuy?.data?.code?.toString() !== "200") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference
+								? resBuy?.data?.reference
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} ${
+								packagename ? packagename : ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						newTransactionFailed?.save();
+						console.log({ errorAPI: resBuy?.data }, "cables");
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									param: nameType,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						transactionType: findPlanId?.categoryId,
+						provider: nameType,
+						item_id,
+						user: req?.user?._id,
+						deviceProperties: req?.deviceInfo,
+						type: "cables",
+						properties: {
+							network,
+							amount,
+							phone: phone?.split(" ")?.join(""),
+							resData: resErr,
+						},
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						status: false,
+						code: resErr?.code ? resErr?.code : 300,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.message ? resErr?.message : "failed",
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						amount,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+					});
+					newTransactionFailed?.save();
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr, message: error?.message }, "cables");
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "vtpass") {
+				try {
+					resBuy = await axios.post(
+						process.env?.MY_ENV === "production"
+							? `https://vtpass.com/api/pay`
+							: `https://sandbox.vtpass.com/api/pay`,
+						{
+							phone: req?.user?.telephone?.split(" ")?.join(""),
+							serviceID: type,
+							request_id: item_id?.slice(item_id?.lastIndexOf("|") + 1),
+							variation_code: productsCode,
+							billersCode: smartCardNo,
+						},
+						{
+							headers: {
+								"api-key": `${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.VTPASS_KEY
+								}`,
+								"secret-key": `${
+									tokenBiller?.apiKey
+										? tokenBiller?.secondApiKey
+										: process.env.VTPASS_SECRET_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.content?.transactions?.status === "delivered"
+								? 200
+								: resBuy?.data?.content?.transactions?.status === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.content?.transactions?.transactionId
+							? resBuy?.data?.content?.transactions?.transactionId
+							: item_id,
+						msg: resBuy?.data?.response_description,
+					};
+					console.log({ cables: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							description: `${type} ${
+								packagename ? packagename : ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference,
+							statusText: dataRes?.msg ? dataRes?.msg : "failed",
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						newTransactionFailed?.save();
+
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+						let er = dataRes?.msg;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "cables",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resBuy?.data,
+						},
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						transactionType: findPlanId?.categoryId,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference ? resErr?.reference : item_id,
+						statusText: resErr?.message ? resErr?.message : "failed",
+						code: resErr?.code ? resErr?.code : 300,
+					});
+					newTransactionFailed?.save();
+
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code ? resErr?.code : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+		}
+
+		if (req?.userDomain === "live")
+			if (!resBuy)
+				return ErrorResponse(
+					res,
+					400,
+					"Transaction could not be completed, please try again later",
+					nameType
+				);
+
+		var debitWallet =
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available,
+			actualAmount = factorPrice;
+
+		if (nameType === "ringo") {
+			actualAmount = resBuy?.data?.amountCharged;
+		}
+		if (nameType === "rpi") {
+			actualAmount = resBuy?.data?.paid_amount;
+		}
+		if (nameType === "vtpass") {
+			actualAmount = resBuy?.data?.content?.transactions?.total_amount;
+		}
+
+		var newTransaction = new TransactionModel({
+			item_id,
+			user: req?.user?._id,
+			type: "cables",
+			provider: nameType,
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				type,
+				smartCardNo,
+				amount: factorPrice,
+				productsCode,
+				packagename,
+				resData: resBuy?.data,
+				dataRes,
+			},
+			amount: factorPrice,
+			actualAmount,
+			reference: resBuy?.data?.data?.reference
+				? resBuy?.data?.data?.reference
+				: resBuy?.data?.reference
+				? resBuy?.data?.reference
+				: getUniquePasscode(10),
+			statusText: resBuy?.data?.data?.message
+				? resBuy?.data?.data?.message
+				: resBuy?.data?.message
+				? resBuy?.data?.message
+				: "success",
+			description: `${type} cable purchase of NGN ${factorPrice} ${
+				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
+			} for ${smartCardNo}`,
+			channel: req?.userAuth,
+			domain: req?.userDomain,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			code: resBuy?.data?.code ? resBuy?.data?.code : 200,
+			transactionType: findPlanId?.categoryId,
+		});
+		newTransaction?.save();
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message, "model");
+		}
+
+		var newHistory = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			usage: "cables",
+			description: packagename,
+			amount: factorPrice,
+			item_id: wallet_item_id,
+			channel: req?.userAuth,
+			deviceProperties: req?.deviceInfo,
+			domain: req?.userDomain,
+		});
+
+		await newHistory?.save();
+
+		let settings = await SettingsModel.find(),
+			commission = 1;
+
+		if (settings?.length > 0) {
+			commission = settings?.[0]?.cablesCommission;
+		}
+
+		var returnValue = (commission / 100) * Number(factorPrice);
+
+		try {
+			var commission_item_id = await getSerialNo(res, WalletHistory, `WH|C`, {
+				user: req?.user?._id,
+				title: "commission",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message, "model");
+		}
+
+		var debitCommission =
+			req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
+
+		var newHistory2 = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: Number(debitCommission),
+			balance: Number(debitCommission) + Number(returnValue),
+			title: "commission",
+			type: "credit",
+			usage: "cables",
+			description: packagename,
+			amount: returnValue,
+			item_id: commission_item_id,
+			deviceProperties: req?.deviceInfo,
+			channel: req?.userAuth,
+			domain: req?.userDomain,
+		});
+
+		await newHistory2?.save();
+
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_commission:
+							Number(wallet?.test_commission) + Number(returnValue),
+				  }
+				: {
+						commission: Number(wallet?.commission) + Number(returnValue),
+				  };
+
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+
+		res.json({
+			msg: `${type} cables purchase NGN ${numberWithCommas(
+				Number(factorPrice).toFixed(2)
+			)} ${
+				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
+			} to ${smartCardNo} successful`,
+			data:
+				req?.userAuth === "api"
+					? {
+							code: resBuy?.data?.code ? resBuy?.data?.code : 200,
+							reference: item_id,
+							description: newTransaction?.description,
+							type: newTransaction?.type,
+					  }
+					: { ...newTransaction?._doc, user: req?.user },
+		});
+	} catch (error) {
+		if (newHistory) {
+			await WalletHistory.findByIdAndDelete(newHistory?._id);
+		}
+		if (newTransaction)
+			await TransactionModel.findByIdAndDelete(newTransaction?._id);
+		if (newHistory2) {
+			await WalletHistory.findByIdAndDelete(newHistory2?._id);
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available:
+								Number(wallet?.test_available) + Number(factorPrice),
+							test_commission:
+								Number(wallet?.test_commission) - Number(returnValue),
+					  }
+					: {
+							available: Number(wallet?.available) - Number(factorPrice),
+							commission: Number(wallet?.commission) + Number(returnValue),
+					  };
+			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

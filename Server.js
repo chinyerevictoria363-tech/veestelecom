@@ -1,0 +1,108 @@
+import dotenv from "dotenv";
+dotenv.config();
+import express from "express";
+import "colors";
+import morgan from "morgan";
+import cors from "cors";
+import path from "path";
+import hbs from "hbs";
+import fileUpload from "express-fileupload";
+import cookieParser from "cookie-parser";
+
+// Import files
+import connectDB from "./Middlewares/Db.js";
+import { apiLimiter, apiLimiterDouble } from "./Middlewares/RateLimiter.js";
+import UserRoute from "./Routes/UserRoute.js";
+import FileRoute from "./Routes/FileUpload.js";
+import WalletRoute from "./Routes/WalletRoute.js";
+import ContactRoute from "./Routes/ContactRoute.js";
+import SettingsRoute from "./Routes/SettingsRoute.js";
+import UseCaseRoute from "./Routes/UseCaseRoute.js";
+import UpgradeRoute from "./Routes/BecomeAgentRoute.js";
+import ApiKeyRoute from "./Routes/ApiKeyRoute.js";
+import DataRoute from "./Routes/DataRoute.js";
+import BillerRoute from "./Routes/BillerRoute.js";
+import ProductRoute from "./Routes/ProductRoute.js";
+import CategoryRoute from "./Routes/CategoryRoute.js";
+import AirtimeRoute from "./Routes/AirtimeRoute.js";
+import AirtimePinRoute from "./Routes/AirtimePinRoute.js";
+import NetworkRoute from "./Routes/NetworkRoute.js";
+import ElectricityRoute from "./Routes/ElectricityRoute.js";
+import CablesRoute from "./Routes/CablesRoute.js";
+import TransactionsRoute from "./Routes/TransactionRoute.js";
+import SliderRoute from "./Routes/SliderRoute.js";
+import BizVerification from "./Routes/BizVerificationRoute.js";
+import NotificationRoute from "./Routes/NotificationRoute.js";
+import ActivityRoute from "./Routes/ActivityRoute.js";
+
+const app = express();
+
+// Neccesaries Middlewares
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(morgan("dev"));
+app.use(cors());
+app.use(cookieParser());
+app.use(
+	fileUpload({
+		useTempFiles: true,
+	})
+);
+
+// Set Public Folder
+const __dirname = path.resolve();
+app.use(express.static(path.join(__dirname, "Public")));
+
+// set the view engine to ejs
+app.set("trust proxy", true);
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "hbs");
+hbs.registerPartials(path.join(__dirname, "views/partials"), err => {
+	if (err) console.log({ err });
+});
+
+app.get("/", async (req, res) => {
+	res.render("pages/index", {
+		year: new Date().getFullYear(),
+		account: process?.env.AGENT_ACCOUNT_NAME,
+		image: process.env.IMAGE_URL,
+	});
+});
+
+app.use("/api/v1/activity", apiLimiter, ActivityRoute);
+app.use("/api/v1/airtime", apiLimiterDouble, AirtimeRoute);
+app.use("/api/v1/airtime_pin", apiLimiter, AirtimePinRoute);
+app.use("/api/v1/biller", apiLimiter, BillerRoute);
+app.use("/api/v1/biz", apiLimiter, BizVerification);
+app.use("/api/v1/category", apiLimiter, CategoryRoute);
+app.use("/api/v1/cables", apiLimiter, CablesRoute);
+app.use("/api/v1/data", apiLimiterDouble, DataRoute);
+app.use("/api/v1/electricity", apiLimiter, ElectricityRoute);
+app.use("/api/v1/feedback", apiLimiter, ContactRoute);
+app.use("/api/v1/file", apiLimiter, FileRoute);
+app.use("/api/v1/keys", apiLimiter, ApiKeyRoute);
+app.use("/api/v1/network", apiLimiter, NetworkRoute);
+app.use("/api/v1/notification", apiLimiter, NotificationRoute);
+app.use("/api/v1/product", apiLimiter, ProductRoute);
+app.use("/api/v1/settings", apiLimiter, SettingsRoute);
+app.use("/api/v1/slider", apiLimiter, SliderRoute);
+app.use("/api/v1/transactions", apiLimiterDouble, TransactionsRoute);
+app.use("/api/v1/upgrade", apiLimiter, UpgradeRoute);
+app.use("/api/v1/usecase", apiLimiter, UseCaseRoute);
+app.use("/api/v1/user", apiLimiterDouble, UserRoute);
+app.use("/api/v1/wallet", apiLimiterDouble, WalletRoute);
+
+// Page not found
+app.use((req, res) => {
+	res.status(400).json({
+		error: [{ msg: `Route not found`, param: "server" }],
+	});
+});
+
+const PORT = process.env.PORT || process.env.PORT_NUMBER;
+
+connectDB().then(async () => {
+	app.listen(PORT, () => {
+		console.log(`Server running on port:${PORT}`.white.bgBlue.dim);
+	});
+});

@@ -1,0 +1,4742 @@
+import axios from "axios";
+import { validationResult } from "express-validator";
+import moment from "moment";
+import mongoose from "mongoose";
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import {
+	APIfeatures,
+	ErrorResponse,
+	getUniquePasscode,
+	numberWithCommas,
+	pagination,
+} from "../Middlewares/ClassExports.cjs";
+import CardModel from "../Models/CardModel.js";
+import NotificationModel from "../Models/NotificationModel.js";
+import PendingHistoryModel from "../Models/PendingHistoryModel.js";
+import TransactionModel from "../Models/TransactionModel.js";
+import UserModel from "../Models/UserModel.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import WalletModel from "../Models/WalletModel.js";
+import { getSerialNo } from "./DataController.js";
+import crypto from "crypto";
+import sha512 from "js-sha512";
+import UseCaseModel from "../Models/UseCaseModel.js";
+import Flutterwave from "flutterwave-node-v3";
+import ActivityModel from "../Models/ActivityModel.js";
+import BonusModel from "../Models/BonusModel.js";
+import BillerModel from "../Models/BillerModel.js";
+
+export const getWalletHistory = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { type, user, search, general } = req?.query;
+
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 50,
+		};
+
+		let find = { domain: req?.userDomain };
+
+		let typeArr = ["all", "commission", "bonus", "wallet", "referral"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 404, "Wallet type not found");
+
+		if (type && type === "all") {
+			if (req?.user?.privilege !== "agent") {
+				find = { ...find, user: req?.user?._id };
+			}
+		} else if (type && type === "commission" && general) {
+			if (req?.user?.privilege === "agent") {
+				find = { ...find };
+			}
+		} else {
+			find = {
+				...find,
+				user: req?.user?._id,
+			};
+		}
+
+		if (type && type !== "all") {
+			if (!user) {
+				find = { ...find, title: type };
+			} else {
+				let checkId = isValidObjectId(user);
+
+				if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
+				let checkUser = await UserModel.findById(user);
+				if (!checkUser)
+					return ErrorResponse(res, 404, "User not found", "user", [
+						{
+							msg: "Type not valid",
+							param: "type",
+							suggestions: typeArr,
+						},
+					]);
+				find = { ...find, user };
+			}
+		}
+
+		if (search) {
+			let find2 = [
+				{
+					item_id: { $regex: search, $options: "i" },
+				},
+				{
+					description: { $regex: search, $options: "i" },
+				},
+			];
+			if (!isNaN(search)) {
+				find2 = [
+					...find2,
+					{
+						prevBalance: search,
+					},
+					{
+						balance: search,
+					},
+					{
+						usage: search,
+					},
+					{
+						amount: search,
+					},
+				];
+			}
+			find = {
+				...find,
+				$or: [...find2],
+			};
+		}
+
+		let features = new APIfeatures(
+			WalletHistory.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query.populate("user transaction");
+
+		let totalData = await WalletHistory.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data?.length
+		);
+
+		res.json({
+			msg: `${type} wallet successfully retrieved`,
+			data,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getManualApproval = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { type, search } = req?.query;
+
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 50,
+		};
+
+		let find = { domain: req?.userDomain, action: { $nin: ["approved"] } };
+
+		let typeArr = ["virtual", "card", "transfer"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(
+				res,
+				404,
+				"Wallet fund type type not valid",
+				"type",
+				[
+					{
+						msg: "Wallet funding type not valid",
+						param: "type",
+						suggestions: typeArr,
+					},
+				]
+			);
+
+		if (type) {
+			find = { ...find, type };
+		}
+
+		if (search) {
+			let searchUsers = await UserModel.find({
+					$or: [
+						{
+							firstName: { $regex: search, $options: "i" },
+						},
+						{
+							lastName: { $regex: search, $options: "i" },
+						},
+						{ email: { $regex: search, $options: "i" } },
+						{ telephone: { $regex: search, $options: "i" } },
+					],
+				}),
+				users = [];
+
+			for (let i = 0; i < searchUsers.length; i++) {
+				users?.push(searchUsers?.[i]?._id);
+			}
+
+			let find2 = [];
+			if (!isNaN(search)) {
+				find2 = [
+					...find2,
+					{
+						amount: search,
+					},
+				];
+			}
+			if (searchUsers?.length > 0) find2 = [...find2, { user: { $in: users } }];
+			find = {
+				...find,
+				$or: [...find2],
+			};
+		}
+
+		let features = new APIfeatures(
+			PendingHistoryModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query
+			.populate("user", "avatar lastName firstName email telephone")
+			.populate("wallet wallet2")
+			.populate({
+				path: "wallet2",
+				populate: {
+					path: "user",
+					select: "avatar lastName firstName email telephone",
+				},
+			});
+
+		let totalData = await PendingHistoryModel.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data?.length
+		);
+
+		res.json({
+			msg: `${type} wallet funding successfully retrieved`,
+			data,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const updateManualApproval = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { id } = req?.params,
+			{ decline } = req?.query;
+
+		let checkId = isValidObjectId(id);
+
+		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
+
+		let findPender = await PendingHistoryModel.findById(id);
+		if (!findPender)
+			return ErrorResponse(res, 404, "Pending history not found", "id");
+
+		if (!findPender?.statusText?.toLowerCase()?.includes("success"))
+			return ErrorResponse(
+				res,
+				400,
+				"Pending history transaction initially not successful",
+				"id"
+			);
+
+		if (findPender?.action === "approved")
+			return ErrorResponse(
+				res,
+				400,
+				"Wallet pending history already approved",
+				"action"
+			);
+		if (findPender?.action === "declined")
+			return ErrorResponse(
+				res,
+				400,
+				"Wallet pending history already declined",
+				"action"
+			);
+
+		if (decline)
+			if (findPender?.type !== "transfer") {
+				return ErrorResponse(
+					res,
+					400,
+					"Decline is only available for Wallet to wallet pending history",
+					"decline"
+				);
+			}
+
+		let findWallet;
+		if (findPender?.type === "virtual") {
+			findWallet = await WalletHistory?.findOne({
+				"data.transactionReference": findPender?.data?.transactionReference,
+			});
+		}
+		if (findPender?.type === "card") {
+			findWallet = await WalletHistory?.findOne(
+				findPender?.provider === "flutterwave"
+					? {
+							"data.flw_ref": findPender?.data?.flw_ref,
+					  }
+					: {
+							"data.reference": findPender?.data?.reference,
+					  }
+			);
+		}
+		if (findPender?.type === "transfer") {
+			findWallet = await WalletHistory?.find({
+				_id: { $in: findPender?.data },
+			});
+		}
+
+		if (findPender?.type !== "transfer") {
+			if (!findWallet)
+				return ErrorResponse(res, 404, "Pending history not found", "id");
+
+			if (findWallet?.statusText?.toLowerCase()?.includes("funded"))
+				return ErrorResponse(
+					res,
+					404,
+					"Pending history already approved",
+					"id"
+				);
+
+			let walletId = await WalletModel.findOne({ user: findWallet?.user });
+
+			await WalletHistory?.findByIdAndUpdate(
+				findWallet?._id,
+				{
+					status: true,
+					statusText: "funded",
+				},
+				{ new: true }
+			);
+
+			await WalletModel.findOneAndUpdate(
+				{ user: findPender?.user },
+				{
+					available: Number(walletId?.available) + Number(findPender?.amount),
+				},
+				{ new: true }
+			);
+		}
+
+		if (findPender?.type === "transfer") {
+			if (findWallet?.length === 0)
+				return ErrorResponse(res, 404, "Pending history not found", "id");
+
+			if (findWallet?.[0]?.statusText?.toLowerCase()?.includes("funded"))
+				return ErrorResponse(
+					res,
+					400,
+					"Pending history already approved",
+					"id"
+				);
+			if (findWallet?.[0]?.statusText?.toLowerCase()?.includes("reject"))
+				return ErrorResponse(
+					res,
+					400,
+					"Pending history already rejected",
+					"id"
+				);
+
+			let findWallety = await WalletModel.findOne({
+				user: findPender?.user,
+			}).populate("user", "lastName firstName");
+
+			if (Number(findWallety?.available) <= Number(findPender?.amount))
+				return ErrorResponse(
+					res,
+					400,
+					`${findWallety?.user?.lastName} ${
+						findWallety?.user?.firstName
+					} has insuffient wallet balance to proceed with the approval, wallet balance: NGN ${numberWithCommas(
+						Number(findWallety?.available).toFixed(2)
+					)} at the moment`,
+					"available"
+				);
+
+			for (let i = 0; i < findWallet.length; i++) {
+				let walletId = await WalletModel.findOne({
+					user: findWallet?.[i]?.user,
+				});
+				if (!decline) {
+					if (
+						findPender?.user?.toString() === findWallet?.[i]?.user?.toString()
+					) {
+						console.log({ walletId }, "user");
+						await WalletModel.findOneAndUpdate(
+							{ user: findWallet?.[i]?.user },
+							{
+								available:
+									Number(walletId?.available) - Number(findPender?.amount),
+							},
+							{ new: true }
+						);
+					} else {
+						console.log({ walletId }, "end-user");
+						await WalletModel.findOneAndUpdate(
+							{ user: findWallet?.[i]?.user },
+							{
+								available:
+									Number(walletId?.available) + Number(findPender?.amount),
+							},
+							{ new: true }
+						);
+					}
+				}
+				await WalletHistory?.findByIdAndUpdate(
+					findWallet?.[i]?._id,
+					{
+						status: true,
+						statusText: decline ? "rejected" : "funded",
+					},
+					{ new: true }
+				);
+			}
+		}
+
+		await PendingHistoryModel.findByIdAndUpdate(
+			findPender?._id,
+			{ action: decline ? "declined" : "approved" },
+			{ new: true }
+		);
+
+		let updateValue = await PendingHistoryModel.findById(id)
+			.populate("user", "avatar lastName firstName email telephone")
+			.populate("wallet wallet2")
+			.populate({
+				path: "wallet2",
+				populate: {
+					path: "user",
+					select: "avatar lastName firstName email telephone",
+				},
+			});
+
+		res.json({
+			msg: `Pending ${findPender?.type} ${findPender?.provider} history updated successfully`,
+			data: updateValue,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const moveBonus = async (req, res) => {
+	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		if (findWallet?.bonus === 0)
+			return ErrorResponse(res, 400, "You do not have any bonus available");
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|B", {
+				user: req?.user?._id,
+				title: "bonus",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: findWallet?.bonus,
+			balance: 0,
+			deviceProperties: req?.deviceInfo,
+			type: "debit",
+			title: "bonus",
+			usage: "bonus",
+			description: "Moved bonus to available amount",
+			deviceProperties: req?.deviceInfo,
+			amount: findWallet?.bonus,
+			item_id: wallet_item_id,
+		});
+		await newWallet?.save();
+
+		try {
+			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet2 = new WalletHistory({
+			user: req?.user?._id,
+			deviceProperties: req?.deviceInfo,
+			prevBalance: findWallet?.available,
+			balance: findWallet?.available + Number(findWallet?.bonus),
+			type: "credit",
+			title: "wallet",
+			usage: "fund",
+			description: "Moved bonus to available amount",
+			amount: findWallet?.bonus,
+			deviceProperties: req?.deviceInfo,
+			item_id: wallet_item_id2,
+		});
+		await newWallet2?.save();
+
+		await WalletModel.findOneAndUpdate(
+			{ user: req?.user?._id },
+			{ available: findWallet?.available + Number(findWallet?.bonus), bonus: 0 }
+		);
+
+		res.json({ msg: "Bonus moved successfully" });
+	} catch (error) {
+		if (newWallet) await WalletHistory.findByIdAndDelete(newWallet?._id);
+		if (newWallet2) {
+			await WalletHistory.findByIdAndDelete(newWallet2?._id);
+			await WalletModel.findOneAndUpdate(
+				{ user: req?.user?._id },
+				{
+					available: findWallet?.available - Number(findWallet?.bonus),
+					bonus: findWallet?.bonus,
+				}
+			);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const moveCommission = async (req, res) => {
+	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		if (findWallet?.commission === 0)
+			return ErrorResponse(
+				res,
+				400,
+				"You do not have any commission available"
+			);
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+				user: req?.user?._id,
+				title: "commission",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: findWallet?.commission,
+			balance: 0,
+			type: "debit",
+			title: "commission",
+			usage: "commission",
+			deviceProperties: req?.deviceInfo,
+			description: "Moved commission to available amount",
+			amount: findWallet?.commission,
+			deviceProperties: req?.deviceInfo,
+			item_id: wallet_item_id,
+		});
+		await newWallet?.save();
+
+		try {
+			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet2 = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: findWallet?.available,
+			deviceProperties: req?.deviceInfo,
+			balance: findWallet?.available + Number(findWallet?.commission),
+			type: "credit",
+			title: "wallet",
+			usage: "fund",
+			description: "Moved commission to available amount",
+			deviceProperties: req?.deviceInfo,
+			amount: findWallet?.commission,
+			item_id: wallet_item_id2,
+		});
+		await newWallet2?.save();
+
+		await WalletModel.findOneAndUpdate(
+			{ user: req?.user?._id },
+			{
+				available: findWallet?.available + Number(findWallet?.commission),
+				commission: 0,
+			}
+		);
+
+		res.json({ msg: "Commission moved successfully" });
+	} catch (error) {
+		if (newWallet) await WalletHistory.findByIdAndDelete(newWallet?._id);
+		if (newWallet2) {
+			await WalletHistory.findByIdAndDelete(newWallet2?._id);
+			await WalletModel.findOneAndUpdate(
+				{ user: req?.user?._id },
+				{
+					available: findWallet?.available - Number(findWallet?.commission),
+					commission: findWallet?.commission,
+				}
+			);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const addWallet = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { amount, user, type } = req?.body;
+
+		let typeArr = ["wallet", "email", "telephone"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, "ID type not", "type", [
+				{
+					msg: "ID type not valid",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		let findUser;
+		if (type !== "wallet") {
+			findUser = await UserModel.findOne(
+				type === "email" ? { email: user } : { telephone: user }
+			);
+
+			if (!findUser) return ErrorResponse(res, 404, "User not found", "user");
+		} else {
+			let findUse = await WalletModel.findOne({ wallet_id: user });
+
+			if (!findUse)
+				return ErrorResponse(res, 404, "User wallet ID not found", "user");
+
+			findUser = await UserModel?.findById(findUse?.user);
+		}
+
+		var findWallet = await WalletModel.findOne(
+			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
+		);
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: findUser?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet = new WalletHistory({
+			user: findWallet?.user,
+			prevBalance:
+				req?.userDomain === "test"
+					? findWallet?.test_available
+					: findWallet?.available,
+			deviceProperties: req?.deviceInfo,
+			balance:
+				req?.userDomain === "test"
+					? findWallet?.test_available
+					: Number(findWallet?.available) + Number(amount),
+			type: "credit",
+			description: "Manual wallet funding by the agent",
+			amount,
+			case: "manual",
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			deviceProperties: req?.deviceInfo,
+			item_id: wallet_item_id,
+			data: req?.body,
+		});
+		await newWallet?.save();
+
+		let pender = new PendingHistoryModel({
+			data: req?.body,
+			user: findWallet?.user,
+			amount: Number(amount),
+			statusText: "successful",
+			status: true,
+			type: "manual",
+			action: "approved",
+			wallet: newWallet,
+			provider: "manual",
+		});
+
+		await pender?.save();
+
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_available: Number(findWallet?.test_available) + Number(amount),
+				  }
+				: { available: Number(findWallet?.available) + Number(amount) };
+		await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `manually funded ${findUser?.lastName} ${
+				findUser?.firstName
+			} wallet with NGN ${numberWithCommas(Number(amount).toFixed(2))}`,
+			domain: req?.userDomain,
+			reference: newWallet?._id,
+			IdPath: "History",
+			data: newWallet,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `${findUser?.lastName} ${
+				findUser?.firstName
+			} wallet funded with NGN ${numberWithCommas(Number(amount).toFixed(2))}`,
+			data: newWallet,
+		});
+	} catch (error) {
+		if (newWallet) {
+			await WalletHistory.findByIdAndDelete(newWallet?._id);
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available:
+								Number(findWallet?.test_available) - Number(amount),
+					  }
+					: { available: Number(findWallet?.available) - Number(amount) };
+			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const transferFund = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.transferFund !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"transferFund"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { amount, user, type } = req?.body;
+
+		let typeArr = ["wallet", "email", "telephone"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, "ID type not", "type", [
+				{
+					msg: "ID type not valid",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		if (usecase?.[0]?.cardFundingMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+				)}`,
+				"cardFundingMini"
+			);
+		if (usecase?.[0]?.cardFundingMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+				)}`,
+				"cardFundingMax"
+			);
+
+		let findUser;
+		if (type !== "wallet") {
+			findUser = await UserModel.findOne(
+				type === "email" ? { email: user } : { telephone: user }
+			);
+
+			if (!findUser) return ErrorResponse(res, 404, "User not found", "user");
+		} else {
+			let findUse = await WalletModel.findOne({ wallet_id: user });
+
+			if (!findUse)
+				return ErrorResponse(res, 404, "User wallet ID not found", "user");
+
+			findUser = await UserModel?.findById(findUse?.user);
+		}
+
+		var findWallet2 = await WalletModel.findOne(
+			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
+		);
+
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+		if (req?.userDomain === "test") {
+			if (findWallet?.test_available === 0)
+				return ErrorResponse(res, 400, "Insuffient wallet balance");
+			if (findWallet?.test_available <= Number(amount))
+				return ErrorResponse(res, 400, "Insuffient wallet balance");
+		} else {
+			if (findWallet?.available === 0)
+				return ErrorResponse(res, 400, "Insuffient wallet balance");
+			if (findWallet?.available <= Number(amount))
+				return ErrorResponse(res, 400, "Insuffient wallet balance");
+		}
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance:
+				req?.userDomain === "test"
+					? Number(findWallet?.test_available)
+					: Number(findWallet?.available),
+			balance:
+				req?.userDomain === "test"
+					? Number(findWallet?.test_available)
+					: Number(findWallet?.available) - Number(amount),
+			type: "debit",
+			description: `Fund transfer to ${findUser?.lastName} ${findUser?.firstName}`,
+			item_id: wallet_item_id,
+			deviceProperties: req?.deviceInfo,
+			amount,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			deviceProperties: req?.deviceInfo,
+			data: req?.body,
+			status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+			statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+		});
+		await newWallet?.save();
+
+		try {
+			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: findWallet2?.user,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet2 = new WalletHistory({
+			user: findWallet2?.user,
+			prevBalance:
+				req?.userDomain === "test"
+					? findWallet2?.test_available
+					: Number(findWallet2?.available),
+			balance:
+				req?.userDomain === "test"
+					? findWallet2?.test_available
+					: Number(findWallet2?.available) + Number(amount),
+			deviceProperties: req?.deviceInfo,
+			type: "credit",
+			description: `Fund transfer by ${req?.user?.lastName} ${req?.user?.firstName}`,
+			amount,
+			item_id: wallet_item_id2,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+			deviceProperties: req?.deviceInfo,
+			statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			data: req?.body,
+		});
+		await newWallet2?.save();
+		console.log({ usecase: usecase?.[0] }, "hi 2");
+
+		var pender = new PendingHistoryModel({
+			data: [newWallet?._id, newWallet2?._id],
+			user: req?.user?._id,
+			amount: Number(amount),
+			statusText: "successful",
+			status: true,
+			type: "transfer",
+			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+			wallet: newWallet?._id,
+			wallet2: newWallet2?._id,
+			provider: "wallet",
+		});
+
+		await pender?.save();
+
+		if (usecase?.[0]?.autoFund === "enable") {
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available:
+								Number(findWallet2?.test_available) + Number(amount),
+					  }
+					: { available: Number(findWallet2?.available) + Number(amount) };
+			await WalletModel.findOneAndUpdate({ user: findWallet2?.user }, update);
+			let update2 =
+				req?.userDomain === "test"
+					? {
+							test_available:
+								Number(findWallet?.test_available) - Number(amount),
+					  }
+					: { available: Number(findWallet?.available) - Number(amount) };
+			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update2);
+		}
+
+		res.json({
+			msg: `${findUser?.lastName} ${findUser?.firstName} wallet ${
+				usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded"
+			} with NGN ${numberWithCommas(Number(amount).toFixed(2))}`,
+			data: newWallet,
+		});
+	} catch (error) {
+		if (newWallet) await WalletHistory.findByIdAndDelete(newWallet?._id);
+		if (newWallet2) await WalletHistory.findByIdAndDelete(newWallet2?._id);
+		if (pender) {
+			await PendingHistoryModel.findByIdAndDelete(pender?._id);
+			if (usecase?.[0]?.autoFund === "enable") {
+				let update =
+					req?.userDomain === "test"
+						? {
+								test_available:
+									Number(findWallet2?.test_available) - Number(amount),
+						  }
+						: { available: Number(findWallet2?.available) - Number(amount) };
+				await WalletModel.findOneAndUpdate({ user: findWallet2?.user }, update);
+				let update2 =
+					req?.userDomain === "test"
+						? {
+								test_available:
+									Number(findWallet?.test_available) + Number(amount),
+						  }
+						: { available: Number(findWallet?.available) + Number(amount) };
+				await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update2);
+			}
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletBalance = async (req, res) => {
+	try {
+		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		res.json({
+			msg: "Wallet details successfully retrieved",
+			data:
+				req?.userAuth === "api"
+					? {
+							available:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							commission:
+								req?.userDomain === "test"
+									? wallet?.test_commission
+									: wallet?.commission,
+							bonus:
+								req?.userDomain === "test" ? wallet?.test_bonus : wallet?.bonus,
+							referral:
+								req?.userDomain === "test"
+									? wallet?.test_referral
+									: wallet?.referral,
+					  }
+					: wallet,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletUser = async (req, res) => {
+	try {
+		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		if (req?.userDomain === "live") {
+			var tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "monnify", $options: "i" },
+				}),
+				billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+				billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+			if (billerKey) {
+				try {
+					var resAuth = await axios.post(
+						`/api/v1/auth/login`,
+						{},
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							auth: {
+								username: billerApi,
+								password: billerKey,
+							},
+						}
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					// return ErrorResponse(
+					// 	res,
+					// 	400,
+					// 	error?.response?.data?.error_description
+					// 		? error?.response?.data?.error_description
+					// 		: error?.message
+					// );
+				}
+
+				try {
+					var resMon = await axios.get(
+						`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					// return ErrorResponse(
+					// 	res,
+					// 	400,
+					// 	error?.response?.data?.responseMessage
+					// 		? error?.response?.data?.responseMessage
+					// 		: error?.message
+					// );
+				}
+			}
+		}
+		let getHistory = await WalletHistory?.find({
+			type: "debit",
+			title: "wallet",
+			user: req?.user?._id,
+			domain: req?.userDomain,
+			usage: { $nin: ["wallet"] },
+		});
+		let getHistoryCommission = await WalletHistory?.find({
+			type: "credit",
+			title: "commission",
+			user: req?.user?._id,
+			domain: req?.userDomain,
+		});
+		let getHistoryWallet = await WalletHistory?.find({
+			type: "credit",
+			title: "wallet",
+			user: req?.user?._id,
+			domain: req?.userDomain,
+		});
+		let getHistoryBonus = await WalletHistory?.find({
+			type: "credit",
+			title: "bonus",
+			user: req?.user?._id,
+			domain: req?.userDomain,
+		});
+		let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
+		// console.log({ getHistory, purchase });
+		let commissionTotal = getHistoryCommission?.reduce(
+			(ac, i) => (ac += i?.amount),
+			0
+		);
+		let walletTotal = getHistoryWallet?.reduce((ac, i) => (ac += i?.amount), 0);
+		let bonusTotal = getHistoryBonus?.reduce((ac, i) => (ac += i?.amount), 0);
+		let nFind = [
+				{
+					$group: {
+						_id: {
+							month: { $month: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			mFind = {
+				$match: {
+					user: mongoose.Types.ObjectId(req?.user._id),
+					domain: req?.userDomain,
+					status: true,
+				},
+			},
+			lFind = {
+				$match: {
+					domain: req?.userDomain,
+					status: true,
+				},
+			},
+			find1 = req?.user?.isAdmin ? [lFind, ...nFind] : [mFind, ...nFind],
+			find1F = [mFind, ...nFind];
+
+		let nFind2 = [
+				{
+					$group: {
+						_id: {
+							day: { $dayOfYear: "$createdAt" },
+							month: { $month: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
+			find2F = [mFind, ...nFind2];
+
+		let dash1 = await TransactionModel.aggregate(find1);
+		let dash2 = await TransactionModel.aggregate(find2);
+		let dash3 = await TransactionModel.aggregate(find1F);
+		let dash4 = await TransactionModel.aggregate(find2F),
+			general,
+			totalGeneral;
+
+		if (req?.user?.isAdmin) {
+			let findAllWallet = await WalletModel.find();
+
+			let wallet = findAllWallet?.reduce((ac, i) => (ac += i?.available), 0);
+			let commission = findAllWallet?.reduce(
+				(ac, i) => (ac += i?.commission),
+				0
+			);
+			let bonus = findAllWallet?.reduce((ac, i) => (ac += i?.bonus), 0);
+
+			general = { wallet, commission, bonus };
+
+			let getHistory = await WalletHistory?.find({
+				type: "debit",
+				title: "wallet",
+				domain: req?.userDomain,
+				usage: { $nin: ["wallet"] },
+			});
+			let getHistoryCommission = await WalletHistory?.find({
+				type: "credit",
+				title: "commission",
+				domain: req?.userDomain,
+			});
+			let getHistoryWallet = await WalletHistory?.find({
+				type: "credit",
+				title: "wallet",
+				domain: req?.userDomain,
+			});
+
+			let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
+			// console.log({ getHistory, purchase });
+			let commissionTotal = getHistoryCommission?.reduce(
+				(ac, i) => (ac += i?.amount),
+				0
+			);
+			let walletTotal = getHistoryWallet?.reduce(
+				(ac, i) => (ac += i?.amount),
+				0
+			);
+
+			totalGeneral = { purchase, commissionTotal, walletTotal };
+		}
+		// console.log({ dash2, dash1 });
+		res.json({
+			msg: "Wallet details successfully retrieved",
+			data: {
+				...wallet?._doc,
+				virtual:
+					req?.userDomain === "live" && billerKey
+						? resMon?.data?.responseBody
+							? resMon?.data?.responseBody
+							: null
+						: null,
+				purchase,
+				commissionTotal,
+				walletTotal,
+				bonusTotal,
+				transactions: {
+					day: dash2?.find(
+						item =>
+							item?._id?.day == moment().dayOfYear() &&
+							item?._id?.month == moment().format("M") &&
+							item?._id?.year == moment().format("YYYY")
+					)?.total,
+					month: dash1?.find(
+						item =>
+							item?._id?.month == moment().format("M") &&
+							item?._id?.year == moment().format("YYYY")
+					)?.total,
+					total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
+					agent: req?.user?.isAdmin
+						? {
+								day: dash4?.find(
+									item =>
+										item?._id?.day == moment().dayOfYear() &&
+										item?._id?.month == moment().format("M") &&
+										item?._id?.year == moment().format("YYYY")
+								)?.total,
+								month: dash3?.find(
+									item =>
+										item?._id?.month == moment().format("M") &&
+										item?._id?.year == moment().format("YYYY")
+								)?.total,
+								total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
+						  }
+						: null,
+				},
+				general,
+				totalGeneral,
+			},
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+// export const fundWalletMonnify = async (req, res) => {
+// 	try {
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		let { payment_data, amount } = req.body,
+// 			errArr = [];
+
+// var tokenBiller = await BillerModel.findOne({
+// 					billerId: { $regex: "monnify", $options: "i" },
+// 				}),
+// 				billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+// 				billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+// 		try {
+// 			var resAuth = await axios.post(
+// 				`/api/v1/auth/login`,
+// 				{},
+// 				{
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					auth: {
+// 						username: billerApi,
+// 						password: billerKey,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ error: error.message });
+// 			console.log({ errorAPIMonnify: error.response?.data });
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.error_description
+// 					? error?.response?.data?.error_description
+// 					: error?.message
+// 			);
+// 		}
+// 		console.log({ req: req.header, req1: req?.headers });
+// 		let dataRes = {},
+// 			reference = `REF||${getUniquePasscode(10)}||${amount}`;
+
+// 		try {
+// 			let data = {
+// 				email: req?.user?.email,
+// 				amount,
+// 				transactionReference: reference,
+// 				collectionChannel: "API_NOTIFICATION",
+// 				deviceInformation: {
+// 					httpBrowserLanguage: "en-US",
+// 					httpBrowserJavaEnabled: false,
+// 					httpBrowserJavaScriptEnabled: true,
+// 					httpBrowserColorDepth: 24,
+// 					httpBrowserScreenHeight: 1203,
+// 					httpBrowserScreenWidth: 2138,
+// 					httpBrowserTimeDifference: "",
+// 					userAgentBrowserValue: req?.header?.("user-agent"),
+// 				},
+// 			};
+
+// 			if (!payment_data?.card_number)
+// 				errArr?.push({ msg: "Card number required", param: "card_number" });
+// 			if (!payment_data?.card_cvv)
+// 				errArr?.push({ msg: "Card CVV required", param: "card_cvv" });
+// 			if (!payment_data?.card_expiry)
+// 				errArr?.push({
+// 					msg: "Card expiry required",
+// 					param: "card_expiry",
+// 				});
+// 			if (!payment_data?.card_pin)
+// 				errArr?.push({
+// 					msg: "Card pin required",
+// 					param: "card_pin",
+// 				});
+
+// 			if (errArr?.length > 0)
+// 				return ErrorResponse(res, 400, null, null, errArr);
+
+// 			data = {
+// 				...data,
+// 				card: {
+// 					number: payment_data?.card_number?.split(" ")?.join(""),
+// 					cvv: payment_data?.card_cvv,
+// 					pin: payment_data?.card_pin,
+// 					expiryYear: `${moment()
+// 						.format("YYYY")
+// 						?.slice(0, 2)}${payment_data?.card_expiry?.split("/")[1]?.trim()}`,
+// 					expiryMonth: payment_data?.card_expiry?.split("/")[0]?.trim(),
+// 				},
+// 			};
+
+// 			var res3 = await axios.post(
+// 				`/api/v1/merchant/cards/charge`,
+// 				{ ...data },
+// 				{
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					headers: {
+// 						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+// 					},
+// 				}
+// 			);
+// 			// console.log({ res3: res3?.data?.data });
+
+// 			dataRes = await { ...res3?.data?.responseBody };
+// 		} catch (error) {
+// 			console.log({ error: error?.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.responseMessage
+// 					? error?.response?.data?.responseMessage
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message
+// 			);
+// 		}
+
+// 		if (res3?.data?.responseBody?.status?.toLowerCase() === "success") {
+// 			let successKey = ["OVERPAID", "PAID"];
+
+// 			try {
+// 				var res1 = await axios.get(`/api/v2/transactions/${reference}`, {
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					headers: {
+// 						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+// 					},
+// 				});
+// 				// console.log({ res1: res1?.data });
+// 			} catch (error) {
+// 				console.log({ error: error.response?.data });
+// 				return ErrorResponse(
+// 					res,
+// 					400,
+// 					error?.response?.data?.message
+// 						? error?.response?.data?.message
+// 						: error?.message
+// 				);
+// 			}
+// 			if (!successKey?.includes(res1?.data?.responseBody?.paymentStatus))
+// 				return ErrorResponse(res, 400, "Transaction not found");
+
+// 			if (successKey?.includes(res1?.data?.responseBody?.paymentStatus)) {
+// 				let checkCard = await CardModel.findOne({
+// 					card_number: payment_data?.card_number,
+// 					user: req?.user?._id,
+// 				});
+
+// 				if (!checkCard) {
+// 					let newCard = new CardModel({
+// 						card_number: payment_data?.card_number,
+// 						card_cvv: payment_data?.card_cvv,
+// 						card_expiry: payment_data?.card_expiry,
+// 						user: req?.user?._id,
+// 					});
+
+// 					await newCard?.save();
+// 				}
+
+// 				var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+// 				var newWallet = new WalletHistory({
+// 					user: req?.user?._id,
+// 					prevBalance: walletId?.available,
+// 					balance: walletId?.available + Number(amount),
+// 					type: "credit",
+// 					title: "wallet",
+// 					usage: "wallet",
+// 					description: "User funded wallet",
+// 					data: dataRes,
+// 					amount,
+// 				});
+// 				await newWallet?.save();
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available: Number(walletId?.available) + Number(amount),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+
+// 		res.json({
+// 			msg: `Your wallet funding ${res3?.data?.responseBody?.message}`,
+// 			data: newWallet ? newWallet : dataRes,
+// 			status: res3?.data?.responseBody?.message,
+// 		});
+// 	} catch (error) {
+// 		if (newWallet) {
+// 			await WalletHistory.findByIdAndDelete(newWallet?._id);
+// 			await WalletModel.findOneAndUpdate(
+// 				{ user: req?.user?._id },
+// 				{
+// 					available: Number(walletId?.available) - Number(amount),
+// 				},
+// 				{ new: true }
+// 			);
+// 		}
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+// export const updateWalletFundingMonnify = async (req, res) => {
+// 	try {
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		let { reference, token, tokenId } = req.body;
+
+// 		let data = { transactionReference: reference, tokenId, token };
+
+// 	var tokenBiller = await BillerModel.findOne({
+// 					billerId: { $regex: "monnify", $options: "i" },
+// 				}),
+// 				billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+// 				billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+// 		try {
+// 			var resAuth = await axios.post(
+// 				`/api/v1/auth/login`,
+// 				{},
+// 				{
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					auth: {
+// 						username: billerApi,
+// 						password: billerKey,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ error: error.message });
+// 			console.log({ errorAPIMonnify: error.response?.data });
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.error_description
+// 					? error?.response?.data?.error_description
+// 					: error?.message
+// 			);
+// 		}
+
+// 		try {
+// 			var res3 = await axios.post(
+// 				`/api/v1/merchant/cards/otp/authorize`,
+// 				{ ...data },
+// 				{
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					headers: {
+// 						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.data?.message
+// 					? error?.response?.data?.data?.message
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message
+// 			);
+// 		}
+
+// 		if (res3?.data?.responseBody?.status?.toLowerCase() === "success") {
+// 			let successKey = ["OVERPAID", "PAID"];
+
+// 			try {
+// 				var res1 = await axios.get(`/api/v2/transactions/${reference}`, {
+// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+// 					headers: {
+// 						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+// 					},
+// 				});
+// 				// console.log({ res1: res1?.data });
+// 			} catch (error) {
+// 				console.log({ error: error.response?.data });
+// 				return ErrorResponse(
+// 					res,
+// 					400,
+// 					error?.response?.data?.message
+// 						? error?.response?.data?.message
+// 						: error?.message
+// 				);
+// 			}
+// 			if (!successKey?.includes(res1?.data?.responseBody?.paymentStatus))
+// 				return ErrorResponse(res, 400, "Transaction not found");
+// 		}
+
+// 		res.json({
+// 			msg: `Your wallet funding ${res3?.data?.responseBody?.message}`,
+// 			data: res3?.data?.responseBody,
+// 		});
+// 	} catch (error) {
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+export const getCardSaved = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+		let cards = await CardModel.find({ user: req?.user?._id });
+
+		res.json({ msg: "Saved card successfully retrieved", data: cards });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteCardSaved = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let checkBank = await CardModel.findOne({
+			user: req?.user?._id,
+			_id: req?.query?.cardId,
+		});
+
+		if (checkBank) await CardModel.findByIdAndDelete(checkBank?._id);
+		else return ErrorResponse(res, 404, "Card not found", "card");
+
+		res.json({
+			msg: `${checkBank?.card_number}, deleted`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletManualHistory = async (req, res) => {
+	try {
+		let find = { case: "manual", domain: req?.userDomain };
+
+		let features = new APIfeatures(
+			WalletHistory.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query.populate("user transaction");
+
+		let totalData = await WalletHistory.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data?.length
+		);
+
+		res.json({
+			msg: "Wallet successfully retrieved",
+			data,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletBonusHistory = async (req, res) => {
+	try {
+		let find = {
+			domain: req?.userDomain,
+		};
+
+		let features = new APIfeatures(
+			BonusModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query.populate("user recipients");
+
+		let totalData = await BonusModel.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data?.length
+		);
+
+		res.json({
+			msg: "Wallet successfully retrieved",
+			data,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const generateVirtualAccount = async (req, res) => {
+	try {
+		let { firstName, lastName, email } = req.user;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "monnify", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+			billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		try {
+			var resAuth = await axios.post(
+				`/api/v1/auth/login`,
+				{},
+				{
+					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					auth: {
+						username: billerApi,
+						password: billerKey,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ error: error.message });
+			console.log({ errorAPIMonnify: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.error_description
+					? error?.response?.data?.error_description
+					: error?.message
+			);
+		}
+
+		try {
+			var resMonCheck = await axios.get(
+				`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+				{
+					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ error: error.message });
+			console.log({ errorAPIMonnify: error.response?.data });
+		}
+
+		if (!resMonCheck?.data?.responseBody) {
+			try {
+				let data = {
+					accountReference: wallet?.wallet_id,
+					accountName: `${lastName} ${firstName}`,
+					currencyCode: "NGN",
+					contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+					customerEmail: email,
+					customerName: `${lastName} ${firstName}`,
+					getAllAvailableBanks: true,
+				};
+
+				var resMon = await axios.post(
+					`/api/v2/bank-transfer/reserved-accounts`,
+					data,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.responseMessage
+						? error?.response?.data?.responseMessage
+						: error?.message
+				);
+			}
+		}
+
+		res.status(201).json({
+			status: "Okay",
+			msg: resMonCheck?.data?.responseBody
+				? `Virtual account exist`
+				: `Virtual account successfully generated`,
+			data: resMonCheck?.data?.responseBody
+				? resMonCheck?.data?.responseBody
+				: null,
+		});
+	} catch (error) {
+		console.log(error.message);
+
+		if (billerKey) {
+			if (resMon?.data?.responseBody) {
+				await axios.delete(
+					`/api/v1/bank-transfer/reserved-accounts/reference/${wallet?.wallet_id}`,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			}
+		}
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const generateWalletAccount = async (req, res) => {
+	try {
+		let { email, telephone } = req.body;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		let user = await UserModel.findOne({ email });
+
+		if (!user) return ErrorResponse(res, 404, "User does not exist", "email");
+
+		var wallet = await WalletModel.findOne({ user: user?._id });
+
+		if (wallet) return ErrorResponse(res, 404, "User wallet exist", "wallet");
+
+		try {
+			var levelCheck = 1;
+			do {
+				var wallet_id =
+					levelCheck === 1 && telephone
+						? telephone?.slice(telephone?.length - 10)
+						: getUniquePasscode(10);
+
+				var checkWalletId = await WalletModel.findOne({ wallet_id });
+				levelCheck = levelCheck + 1;
+			} while (checkWalletId);
+
+			var newWallet = new WalletModel({
+				user: user?._id,
+				wallet_id,
+			});
+			await newWallet.save();
+		} catch (error) {
+			await WalletModel.findByIdAndDelete(newWallet?._id);
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message, "wallet");
+		}
+
+		res.status(201).json({
+			status: "Okay",
+			msg: wallet
+				? `Wallet account exist`
+				: `Wallet account successfully generated`,
+			data: newWallet,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookFlutterwave = async (req, res) => {
+	try {
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "flutterwave", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+			billerApi =
+				tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY;
+		let hash = billerApi;
+
+		let { data, event } = req?.body;
+		console.log(
+			{ body: data, event, headers: req.headers["verif-hash"], hash },
+			"flutterwave-webhook"
+		);
+
+		if (hash !== req.headers["verif-hash"]) {
+			return ErrorResponse(res, 400, "Invalid signature");
+		}
+
+		var usecase = await UseCaseModel.find();
+
+		let userFind = await UserModel.findOne({ email: data?.customer?.email });
+
+		var walletId = await WalletModel.findOne({
+			user: userFind?._id,
+		});
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.flw_ref": data?.flw_ref,
+		});
+
+		if (!findPender && walletId && data?.status?.includes("success")) {
+			const flw = new Flutterwave(billerApi, billerKey);
+
+			try {
+				const transactionId = data?.id;
+				var res1 = await flw.Transaction.verify({
+					id: transactionId?.toString(),
+				});
+			} catch (error) {
+				console.log({ error: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.message
+						? error?.response?.data?.message
+						: error?.message
+				);
+			}
+
+			if (res1 && res1?.data?.status === "successful") {
+				try {
+					var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+						user: walletId?.user,
+						title: "wallet",
+					});
+				} catch (error) {
+					console.log({ error: error.message });
+					return ErrorResponse(res, 400, error.message);
+				}
+
+				let factorAmount = Number(data?.amount) - Number(data?.app_fee);
+
+				var newWallet = new WalletHistory({
+					user: walletId?.user,
+					prevBalance: walletId?.available,
+					balance: walletId?.available + Number(factorAmount),
+					type: "credit",
+					title: "wallet",
+					usage: "wallet",
+					description: `User funded wallet through ${data?.payment_type}, (flutterwave)`,
+					data,
+					amount: Number(factorAmount),
+					item_id: wallet_item_id,
+					status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+					statusText:
+						usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+				});
+				await newWallet?.save();
+				if (usecase?.[0]?.autoFund === "enable") {
+					await WalletModel.findOneAndUpdate(
+						{ user: walletId?.user },
+						{
+							available: Number(walletId?.available) + Number(factorAmount),
+						},
+						{ new: true }
+					);
+				}
+
+				let newNotification = new NotificationModel({
+					user: walletId?.user,
+					title: "Flutterwave",
+					recipients: [walletId?.user],
+					message: `Wallet funding ${
+						data?.payment_type
+					} of NGN ${numberWithCommas(factorAmount)} ${data?.status}: ${
+						data?.narration
+					}`,
+				});
+				await newNotification?.save();
+
+				let dd = {
+					data,
+					user: walletId?.user,
+					amount: factorAmount,
+					statusText: data?.status,
+					status: true,
+					type: data?.payment_type,
+					action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+					provider: "flutterwave",
+				};
+				let pender = new PendingHistoryModel(
+					newWallet ? { ...dd, wallet: newWallet } : dd
+				);
+
+				await pender?.save();
+			}
+		}
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookLinkPaystack = async (req, res) => {
+	try {
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "paystack", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY;
+
+		let hash = crypto
+			.createHmac("sha512", billerKey)
+			.update(JSON.stringify(req.body))
+			.digest("hex");
+		let { event, data } = req?.body;
+		console.log({ data, event }, "webhook");
+
+		if (hash !== req.headers["x-paystack-signature"]) {
+			return ErrorResponse(res, 400, "Invalid signature");
+		}
+		let eventSplit = event?.split(".");
+
+		if (eventSplit?.[0] === "customeridentification") {
+			let user = await UserModel?.findOne({ email: data?.email }),
+				wallet = await WalletModel?.findOne({ user: user?._id });
+
+			await WalletModel?.findByIdAndUpdate(
+				wallet?._id,
+				{
+					customeridentification:
+						eventSplit?.[1] === "failed"
+							? { ...data, reason: req?.body?.reason }
+							: data,
+				},
+				{ new: true }
+			);
+			if (eventSplit?.[1] === "failed") {
+				let findAgent = await UserModel?.findOne({ privilege: "agent" });
+				let newNotification = new NotificationModel({
+					user: user?._id,
+					title: "Paystack",
+					recipients: [findAgent?._id, user?._id],
+					message: `Customer identification failed: ${req?.body?.reason}`,
+				});
+
+				await newNotification?.save();
+			}
+		}
+
+		if (eventSplit?.[0] === "charge") {
+			let findPender = await PendingHistoryModel?.findOne({
+				"data?.authorization?.authorization_code":
+					data?.authorization?.authorization_code,
+			});
+			if (findPender) {
+				if (findPender?.statusText?.toLowerCase() !== "success") {
+					await PendingHistoryModel?.findByIdAndUpdate(
+						findPender?._id,
+						{
+							status:
+								eventSplit?.[1]?.toLowerCase() === "success" ? true : false,
+							statusText: eventSplit?.[1],
+							data: req?.body?.reason
+								? { ...data, reason: req?.body?.reason }
+								: data,
+						},
+						{ new: true }
+					);
+					if (eventSplit?.[1] === "success") {
+						var walletId = await WalletModel.findOne({
+							user: findPender?.user,
+						});
+
+						try {
+							var wallet_item_id = await getSerialNo(
+								res,
+								WalletHistory,
+								`WH|W`,
+								{
+									user: findPender?.user,
+									title: "wallet",
+								}
+							);
+						} catch (error) {
+							console.log({ error: error.message });
+							return ErrorResponse(res, 400, error.message);
+						}
+
+						var newWallet = new WalletHistory({
+							user: findPender?.user,
+							prevBalance: walletId?.available,
+							balance: walletId?.available + Number(findPender?.amount),
+							type: "credit",
+							title: "wallet",
+							usage: "wallet",
+							description: `User funded wallet: ${data?.gateway_response} through card payment`,
+							data: dataRes,
+							amount: findPender?.amount,
+							item_id: wallet_item_id,
+						});
+						await newWallet?.save();
+						await WalletModel.findOneAndUpdate(
+							{ user: findPender?.user },
+							{
+								available:
+									Number(walletId?.available) + Number(findPender?.amount),
+							},
+							{ new: true }
+						);
+					}
+					let newNotification = new NotificationModel({
+						user: findPender?.user,
+						title: "Paystack",
+						recipients: [findPender?.user],
+						message: `Transaction wallet funding of NGN ${numberWithCommas(
+							findPender?.amount
+						)} ${eventSplit?.[1]}: ${data?.gateway_response}`,
+					});
+					await newNotification?.save();
+				}
+			}
+			if (!findPender) {
+				let userFind = await UserModel?.findOne({
+					email: data?.customer?.email,
+				});
+				if (eventSplit?.[1] === "success") {
+					var walletId = await WalletModel.findOne({ user: userFind?._id });
+
+					try {
+						var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+							user: userFind?._id,
+							title: "wallet",
+						});
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					var newWallet = new WalletHistory({
+						user: userFind?._id,
+						prevBalance: walletId?.available,
+						balance: walletId?.available + Number(data?.amount / 100),
+						type: "credit",
+						title: "wallet",
+						usage: "wallet",
+						description: "User funded wallet through card payment",
+						data,
+						amount: Number(data?.amount / 100),
+						item_id: wallet_item_id,
+					});
+					await newWallet?.save();
+					await WalletModel.findOneAndUpdate(
+						{ user: userFind?._id },
+						{
+							available:
+								Number(walletId?.available) + Number(data?.amount / 100),
+						},
+						{ new: true }
+					);
+
+					let pender = new PendingHistoryModel({
+						data: data,
+						user: userFind?._id,
+						amount: data?.amount / 100,
+						statusText: data?.status,
+						status: true,
+					});
+
+					await pender?.save();
+				}
+				let newNotification = new NotificationModel({
+					user: userFind?._id,
+					title: "Paystack",
+					recipients: [userFind?._id],
+					message: `Wallet funding of NGN ${numberWithCommas(
+						data?.amount / 100
+					)} ${eventSplit?.[1]}: ${data?.reason}`,
+				});
+				await newNotification?.save();
+			}
+		}
+
+		if (eventSplit?.[0] === "transfer") {
+			let findPender = await PendingHistoryModel?.findOne({
+				"data?.transfer_code": data?.transfer_code,
+			});
+
+			if (findPender?.statusText?.toLowerCase() !== "success") {
+				await PendingHistoryModel?.findByIdAndUpdate(
+					findPender?._id,
+					{
+						status: eventSplit?.[1]?.toLowerCase() === "success" ? true : false,
+						statusText: eventSplit?.[1],
+						data: req?.body?.reason
+							? { ...data, reason: req?.body?.reason }
+							: data,
+					},
+					{ new: true }
+				);
+			}
+
+			let newNotification = new NotificationModel({
+				user: findPender?.user,
+				title: "Paystack",
+				recipients: [findPender?.user],
+				message: `Withdrawal of NGN ${numberWithCommas(findPender?.amount)} ${
+					eventSplit?.[1]
+				}: ${data?.reason}`,
+			});
+			await newNotification?.save();
+		}
+
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+const computeHash = async requestBody => {
+	var tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "monnify", $options: "i" },
+		}),
+		billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY;
+	const result = sha512.sha512.hmac(billerKey, requestBody);
+	return result;
+};
+
+export const WebhookMonnify = async (req, res) => {
+	try {
+		let hash = await computeHash(JSON.stringify(req?.body));
+
+		if (hash !== req.headers["monnify-signature"]) {
+			return ErrorResponse(res, 400, "Invalid signature");
+		}
+		let { eventData, eventType } = req?.body;
+		console.log(
+			{ body: eventData, customer: eventData?.customer, eventType },
+			"monnify-webhook"
+		);
+
+		var usecase = await UseCaseModel.find();
+
+		var walletId = await WalletModel.findOne({
+			wallet_id: eventData?.product?.reference,
+		});
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.transactionReference": eventData?.transactionReference,
+		});
+
+		if (!findPender && walletId) {
+			try {
+				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+					user: walletId?.user,
+					title: "wallet",
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+
+			var newWallet = new WalletHistory({
+				user: walletId?.user,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(eventData?.settlementAmount),
+				type: "credit",
+				title: "wallet",
+				usage: "wallet",
+				description: "User funded wallet through virtual account",
+				data: eventData,
+				amount: Number(eventData?.settlementAmount),
+				item_id: wallet_item_id,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: walletId?.user },
+					{
+						available:
+							Number(walletId?.available) + Number(eventData?.settlementAmount),
+					},
+					{ new: true }
+				);
+			}
+			let pender = new PendingHistoryModel({
+				data: eventData,
+				user: walletId?.user,
+				amount: eventData?.settlementAmount,
+				statusText: eventType,
+				status: true,
+				type: "virtual",
+				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+				wallet: newWallet,
+				provider: "monnify",
+			});
+
+			await pender?.save();
+
+			let newNotification = new NotificationModel({
+				user: walletId?.user,
+				title: "Monnify",
+				recipients: [walletId?.user],
+				message: `Wallet funding ${
+					eventData?.paymentMethod
+				} of NGN ${numberWithCommas(
+					eventData?.settlementAmount
+				)} ${eventType}: ${eventData?.paymentDescription}`,
+			});
+			await newNotification?.save();
+		}
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookBudpay = async (req, res) => {
+	try {
+		let { data } = req?.body;
+		console.log(
+			{
+				main: req?.body,
+				customer: req?.body?.data?.customer,
+			},
+			"budpay-webhook"
+		);
+
+		let userFind = await UserModel.findOne({
+			email: data?.customer?.email,
+			telephone: data?.customer?.phone,
+		});
+
+		var usecase = await UseCaseModel.find();
+
+		var walletId = await WalletModel.findOne({
+			user: userFind?._id,
+		});
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.reference": data?.reference,
+		});
+
+		if (!findPender && walletId && data?.status === "success") {
+			var newWallet = new WalletHistory({
+				user: walletId?.user,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(data?.requested_amount),
+				type: "credit",
+				title: "wallet",
+				usage: "wallet",
+				description: `User funded wallet through budpay $${data?.channel}`,
+				data,
+				amount: Number(data?.requested_amount),
+				item_id: data?.reference,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: walletId?.user },
+					{
+						available:
+							Number(walletId?.available) + Number(data?.requested_amount),
+					},
+					{ new: true }
+				);
+			}
+			let pender = new PendingHistoryModel({
+				data: data,
+				user: walletId?.user,
+				amount: data?.requested_amount,
+				statusText: data?.status,
+				status: true,
+				type: data?.channel,
+				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+				wallet: newWallet,
+				provider: "budpay",
+			});
+
+			await pender?.save();
+
+			let newNotification = new NotificationModel({
+				user: walletId?.user,
+				title: "Budpay",
+				recipients: [walletId?.user],
+				message: `Wallet funding ${data?.channel} of NGN ${numberWithCommas(
+					data?.requested_amount
+				)} ${data?.status}: ${data?.message}`,
+			});
+			await newNotification?.save();
+		}
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const fundWallet = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "paystack", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY;
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+
+		if (usecase?.[0]?.fundWalletPaystack !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWalletPaystack"
+			);
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"paystack"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { reference } = req.body;
+		console.log({ paystack: req?.body });
+		let dataRes = {};
+
+		try {
+			var res1 = await axios.get(`/transaction/verify/${reference}`, {
+				baseURL: "https://api.paystack.co",
+				headers: { Authorization: `Bearer ${billerKey}` },
+			});
+			// console.log({ res1: res1?.data });
+			dataRes = res1?.data?.data;
+		} catch (error) {
+			console.log({ error: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message,
+				"paystack"
+			);
+		}
+		if (!res1?.data?.status)
+			return ErrorResponse(res, 400, "Transaction not found");
+
+		if (res1?.data?.data?.status !== "success")
+			return ErrorResponse(
+				res,
+				400,
+				res1?.data?.data?.gateway_response,
+				"payment"
+			);
+
+		// console.log({ dataRes });
+
+		if (dataRes?.status === "success") {
+			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+			try {
+				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+					user: req?.user?._id,
+					title: "wallet",
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+			let checkRef = `WH|W`?.split("|")?.join(""),
+				refDate = reference?.split(checkRef)?.[1],
+				refDate2 = refDate?.indexOf(moment()?.format("YYYY")),
+				refDate3 = refDate?.slice(0, refDate2),
+				refDate4 = refDate?.slice(refDate2),
+				newCheckRef = `WH|W|${refDate3}|${refDate4}`;
+
+			var newWallet = new WalletHistory({
+				user: req?.user?._id,
+				prevBalance: walletId?.available,
+				balance:
+					walletId?.available +
+					Number(Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)),
+				type: "credit",
+				deviceProperties: req?.deviceInfo,
+				title: "wallet",
+				usage: "wallet",
+				description: "User funded wallet through card payment(paystack)",
+				data: dataRes,
+				amount: Number(
+					Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
+				),
+				item_id: reference?.includes(checkRef) ? newCheckRef : wallet_item_id,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{
+						available:
+							Number(walletId?.available) +
+							Number(
+								Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
+							),
+					},
+					{ new: true }
+				);
+			}
+		}
+		console.log({
+			msg: `Your wallet funding ${
+				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+			}`,
+			data: newWallet ? newWallet : dataRes,
+			status: dataRes?.gateway_response
+				? dataRes?.gateway_response
+				: dataRes?.status,
+		});
+
+		let dd = {
+			data: dataRes,
+			user: req?.user?._id,
+			amount: Number(dataRes?.amount / 100),
+			statusText: dataRes?.status,
+			type: "card",
+			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+			provider: "paystack",
+		};
+		var pender = new PendingHistoryModel(
+			dataRes?.status === "success" ? { ...dd, wallet: newWallet?._id } : dd
+		);
+
+		await pender?.save();
+
+		res.json({
+			msg: `Your wallet funding ${
+				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+			}`,
+			data: newWallet ? newWallet : dataRes,
+			status: dataRes?.gateway_response
+				? dataRes?.gateway_response
+				: dataRes?.status,
+		});
+	} catch (error) {
+		if (newWallet) {
+			await WalletHistory.findByIdAndDelete(newWallet?._id);
+			if (usecase?.[0]?.autoFund !== "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{
+						available: Number(walletId?.available) - Number(amount),
+					},
+					{ new: true }
+				);
+			}
+		}
+		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+// export const fundWallet = async (req, res) => {
+// 	try {
+// 		var usecase = await UseCaseModel.find();
+
+// 		if (usecase?.[0]?.fundWallet !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWallet"
+// 			);
+
+// 		if (usecase?.[0]?.fundWalletPaystack !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWalletPaystack"
+// 			);
+
+// 		if (req?.userDomain === "test")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service not available for test channel",
+// 				"domain"
+// 			);
+
+// var tokenBiller = await BillerModel.findOne({
+// 	billerId: { $regex: "paystack", $options: "i" },
+// }),
+// billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY
+
+// 		if (!billerKey)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"paystack"
+// 			);
+
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		var { payment_data, amount } = req.body,
+// 			errArr = [];
+
+// 		if (Number(amount) <= 0)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"Invalid amount, kindly double check",
+// 				"amount"
+// 			);
+
+// 		if (usecase?.[0]?.cardFundingMini > Number(amount))
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+// 					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+// 				)}`,
+// 				"cardFundingMini"
+// 			);
+// 		if (usecase?.[0]?.cardFundingMax < Number(amount))
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+// 					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+// 				)}`,
+// 				"cardFundingMax"
+// 			);
+
+// 		let dataRes = {},
+// 			reference = `REF-${getUniquePasscode(10)}-${amount}-${Date.now()}`;
+
+// 		try {
+// 			let data = {
+// 				email: req?.user?.email,
+// 				amount: Number(amount) * 100,
+// 				reference,
+// 			};
+
+// 			if (!payment_data?.card_number)
+// 				errArr?.push({ msg: "Card number required", param: "card_number" });
+// 			if (!payment_data?.card_cvv)
+// 				errArr?.push({ msg: "Card CVV required", param: "card_cvv" });
+// 			if (!payment_data?.card_expiry)
+// 				errArr?.push({
+// 					msg: "Card expiry required",
+// 					param: "card_expiry",
+// 				});
+
+// 			if (errArr?.length > 0)
+// 				return ErrorResponse(res, 400, null, null, errArr);
+
+// 			data = {
+// 				...data,
+// 				card: {
+// 					number: payment_data?.card_number?.split(" ")?.join(""),
+// 					cvv: payment_data?.card_cvv,
+// 					expiry_year: `${moment()
+// 						.format("YYYY")
+// 						?.slice(0, 2)}${payment_data?.card_expiry?.split("/")[1]?.trim()}`,
+// 					expiry_month: payment_data?.card_expiry?.split("/")[0]?.trim(),
+// 				},
+// 			};
+
+// 			var res3 = await axios.post(
+// 				`/charge`,
+// 				{ ...data },
+// 				{
+// 					baseURL: "https://api.paystack.co",
+// 					headers: { Authorization: `Bearer ${billerKey}` },
+// 				}
+// 			);
+
+// 			dataRes = await { ...res3?.data?.data };
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.data?.message
+// 					? error?.response?.data?.data?.message
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message,
+// 				"paystack"
+// 			);
+// 		}
+
+// 		try {
+// 			var res1 = await axios.get(`/transaction/verify/${reference}`, {
+// 				baseURL: "https://api.paystack.co",
+// 				headers: { Authorization: `Bearer ${billerKey}` },
+// 			});
+// 			// console.log({ res1: res1?.data });
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data });
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message,
+// 				"paystack"
+// 			);
+// 		}
+// 		if (!res1?.data?.status)
+// 			return ErrorResponse(res, 400, "Transaction not found");
+
+// 		if (dataRes?.status === "success") {
+// 			let checkCard = await CardModel.findOne({
+// 				card_number: payment_data?.card_number,
+// 				user: req?.user?._id,
+// 			});
+
+// 			if (!checkCard) {
+// 				try {
+// 					var resBrand = await axios.get(
+// 						`/decision/bin/${payment_data?.card_number
+// 							?.split(" ")
+// 							?.join("")
+// 							?.slice(0, 6)}`,
+// 						{
+// 							baseURL: "https://api.paystack.co",
+// 							headers: { Authorization: `Bearer ${billerKey}` },
+// 						}
+// 					);
+// 					// console.log({ res1: res1?.data });
+// 				} catch (error) {
+// 					console.log({ error: error.response?.data });
+// 					return ErrorResponse(
+// 						res,
+// 						400,
+// 						error?.response?.data?.message
+// 							? error?.response?.data?.message
+// 							: error?.message,
+// 						"paystack"
+// 					);
+// 				}
+
+// 				let newCard = new CardModel({
+// 					card_number: payment_data?.card_number,
+// 					card_cvv: payment_data?.card_cvv,
+// 					card_expiry: payment_data?.card_expiry,
+// 					user: req?.user?._id,
+// 					brand: resBrand?.data?.data?.brand,
+// 					bank: resBrand?.data?.data?.bank,
+// 				});
+
+// 				await newCard?.save();
+// 			}
+// 		}
+
+// 		if (dataRes?.status === "success") {
+// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+// 			try {
+// 				var wallet_item_id = await getSerialNo(
+// 					res,
+// 					WalletHistory,
+// 					`WH|W`,
+// 					{
+// 						user: req?.user?._id,
+// 						title: "wallet",
+// 					}
+// 				);
+// 			} catch (error) {
+// 				console.log({ error: error.message });
+// 				return ErrorResponse(res, 400, error.message);
+// 			}
+
+// 			var newWallet = new WalletHistory({
+// 				user: req?.user?._id,
+// 				prevBalance: walletId?.available,
+// 				balance:
+// 					walletId?.available +
+// 					Number(Number(amount) - Number(dataRes?.fees / 100)),
+// 				type: "credit",
+// 				title: "wallet",
+// 				usage: "wallet",
+// 				description: "User funded wallet through card payment(paystack)",
+// 				data: dataRes,
+// 				amount: Number(Number(amount) - Number(dataRes?.fees / 100)),
+// 				item_id: wallet_item_id,
+// 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+// 				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+// 			});
+// 			await newWallet?.save();
+// 			if (usecase?.[0]?.autoFund === "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available:
+// 							Number(walletId?.available) +
+// 							Number(Number(amount) - Number(dataRes?.fees / 100)),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		console.log({
+// 			msg: `Your wallet funding ${
+// 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+// 			}`,
+// 			data: newWallet ? newWallet : dataRes,
+// 			status: dataRes?.gateway_response
+// 				? dataRes?.gateway_response
+// 				: dataRes?.status,
+// 		});
+
+// 		if (dataRes?.status === "open_url")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"Your request could not be processed",
+// 				"status"
+// 			);
+// 		let dd = {
+// 			data: dataRes,
+// 			user: req?.user?._id,
+// 			amount,
+// 			statusText: dataRes?.status,
+// 			type: "card",
+// 			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+// 			provider: "paystack",
+// 		};
+// 		var pender = new PendingHistoryModel(
+// 			dataRes?.status === "success" ? { ...dd, wallet: newWallet?._id } : dd
+// 		);
+
+// 		await pender?.save();
+
+// 		res.json({
+// 			msg: `Your wallet funding ${
+// 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+// 			}`,
+// 			data: newWallet ? newWallet : dataRes,
+// 			status: dataRes?.gateway_response
+// 				? dataRes?.gateway_response
+// 				: dataRes?.status,
+// 		});
+// 	} catch (error) {
+// 		if (newWallet) {
+// 			await WalletHistory.findByIdAndDelete(newWallet?._id);
+// 			if (usecase?.[0]?.autoFund !== "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available: Number(walletId?.available) - Number(amount),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+// export const updateWalletFunding = async (req, res) => {
+// 	try {
+// 		var usecase = await UseCaseModel.find();
+
+// 		if (usecase?.[0]?.fundWallet !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWallet"
+// 			);
+
+// 		if (usecase?.[0]?.fundWalletPaystack !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWalletPaystack"
+// 			);
+
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		if (req?.userDomain === "test")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service not available for test channel",
+// 				"domain"
+// 			);
+
+// var tokenBiller = await BillerModel.findOne({
+// 	billerId: { $regex: "paystack", $options: "i" },
+// }),
+// billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY
+
+// 		if (!billerKey)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"paystack"
+// 			);
+
+// 		let { reference, pin, otp, phone, birthday, status } = req.body;
+
+// 		let typeArr = ["send_birthday", "send_phone", "send_otp", "send_pin"];
+
+// 		if (!typeArr?.includes(status))
+// 			return ErrorResponse(res, 400, null, null, [
+// 				{
+// 					msg: "Validation status not valid",
+// 					param: "status",
+// 					suggestions: typeArr,
+// 				},
+// 			]);
+
+// 		let data = { reference },
+// 			typeParam = "submit_birthday";
+
+// 		if (status === typeArr[0]) {
+// 			data = { ...data, birthday: moment(birthday).add(1, "h").toISOString() };
+// 			typeParam = "submit_birthday";
+// 		} else if (status === typeArr[1]) {
+// 			data = { ...data, phone };
+// 			typeParam = "submit_phone";
+// 		} else if (status === typeArr[2]) {
+// 			data = { ...data, otp };
+// 			typeParam = "submit_otp";
+// 		} else if (status === typeArr[3]) {
+// 			data = { ...data, pin };
+// 			typeParam = "submit_pin";
+// 		}
+// 		let dataRes;
+// 		try {
+// 			var res3 = await axios.post(
+// 				`/charge/${typeParam}`,
+// 				{ ...data },
+// 				{
+// 					baseURL: "https://api.paystack.co",
+// 					headers: { Authorization: `Bearer ${billerKey}` },
+// 				}
+// 			);
+// 			dataRes = { ...res3?.data?.data };
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.data?.message
+// 					? error?.response?.data?.data?.message
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message
+// 			);
+// 		}
+
+// 		if (dataRes?.status === "success") {
+// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+// 			console.log({ walletId });
+// 			try {
+// 				var wallet_item_id = await getSerialNo(
+// 					res,
+// 					WalletHistory,
+// 					`WH|W`,
+// 					{
+// 						user: req?.user?._id,
+// 						title: "wallet",
+// 					}
+// 				);
+// 			} catch (error) {
+// 				console.log({ error: error.message });
+// 				return ErrorResponse(res, 400, error.message);
+// 			}
+// 			var newWallet = new WalletHistory({
+// 				user: req?.user?._id,
+// 				prevBalance: Number(walletId?.available),
+// 				balance:
+// 					Number(walletId?.available) +
+// 					Number(Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)),
+// 				type: "credit",
+// 				title: "wallet",
+// 				usage: "wallet",
+// 				description: "User funded wallet through card payment(paystack)",
+// 				data: dataRes,
+// 				amount: Number(
+// 					Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
+// 				),
+// 				item_id: wallet_item_id,
+// 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+// 				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+// 			});
+// 			await newWallet?.save();
+// 			if (usecase?.[0]?.autoFund === "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available:
+// 							Number(walletId?.available) +
+// 							Number(
+// 								Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
+// 							),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		let dd = {
+// 			data: dataRes,
+// 			statusText: dataRes?.status,
+// 			type: "card",
+// 			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+// 			provider: "paystack",
+// 		};
+// 		await PendingHistoryModel.findOneAndUpdate(
+// 			{ "data.reference": reference, "user": req?.user?._id },
+// 			dataRes?.status === "success" ? { ...dd, wallet: newWallet?._id } : dd,
+// 			{ new: true }
+// 		);
+// 		console.log({
+// 			msg: `Your wallet funding ${
+// 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+// 			}`,
+// 			data: newWallet ? newWallet : dataRes,
+// 			status: dataRes?.gateway_response
+// 				? dataRes?.gateway_response
+// 				: dataRes?.status,
+// 		});
+
+// 		res.json({
+// 			msg: `Your wallet funding ${
+// 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
+// 			}`,
+// 			data: newWallet ? newWallet : dataRes,
+// 			status: dataRes?.gateway_response
+// 				? dataRes?.gateway_response
+// 				: dataRes?.status,
+// 		});
+// 	} catch (error) {
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+export const giveBonus = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { amount, user, description, title, category } = req?.body,
+			completedUser = [],
+			users = [];
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+		console.log({ body: req?.body });
+		if (user) {
+			let checkId = isValidObjectId(user);
+
+			if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
+			let findUser = await UserModel.findById(user);
+			if (!findUser) return ErrorResponse(res, 404, "User not found");
+			users = [findUser];
+		} else if (category) {
+			let CategoryArr = [
+				"all",
+				"admins",
+				"non-admins",
+				"superadmin",
+				"manager",
+				"accountant",
+				"developer",
+				"reseller",
+				"topuser",
+				"user",
+				"marketer",
+			];
+
+			if (!CategoryArr?.includes(category))
+				return ErrorResponse(res, 404, "Invalid user category", null, [
+					{
+						msg: "Invalid user category",
+						param: "category",
+						suggestions: CategoryArr,
+					},
+				]);
+			users = await UserModel.find(
+				category === "all"
+					? {}
+					: category === "admins"
+					? { isAdmin: true }
+					: category === "non-admins"
+					? { isAdmin: false }
+					: { privilege: category }
+			);
+		} else users = await UserModel.find();
+
+		for (let i = 0; i < users.length; i++) {
+			var findWallet = await WalletModel.findOne({ user: users?.[i]?._id });
+
+			try {
+				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|B`, {
+					user: users?.[i]?._id,
+					title: "bonus",
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+
+			var newWallet = new WalletHistory({
+				user: users?.[i]?._id,
+				prevBalance:
+					req?.userDomain === "test"
+						? findWallet?.test_bonus
+						: findWallet?.bonus,
+				balance:
+					req?.userDomain === "test"
+						? findWallet?.test_bonus
+						: findWallet?.bonus + Number(amount),
+				type: "credit",
+				title: "bonus",
+				usage: title ? title : "bonus",
+				description: description ? description : "Agent bonus to users",
+				amount,
+				item_id: wallet_item_id,
+				domain: req?.userDomain,
+				deviceProperties: req?.deviceInfo,
+				channel: req?.userAuth,
+			});
+			await newWallet?.save();
+			let update =
+				req?.userDomain === "test"
+					? { test_bonus: findWallet?.test_bonus + Number(amount) }
+					: { bonus: findWallet?.bonus + Number(amount) };
+			await WalletModel.findOneAndUpdate({ user: users?.[i]?._id }, update);
+
+			completedUser?.push({
+				user: users?.[i]?._id?.toString(),
+				history: newWallet?._id,
+			});
+		}
+
+		let newBonus = new BonusModel({
+			title,
+			amount,
+			recipients: users,
+			description,
+			user: req?.user?._id,
+			deviceProperties: req?.deviceInfo,
+			category: user ? "single" : category ? category : "all",
+			domain: req?.userDomain,
+		});
+		await newBonus.save();
+		res.json({
+			msg: `NGN ${numberWithCommas(
+				Number(amount).toFixed(2)
+			)} bonus given successfully`,
+			data: newBonus,
+		});
+	} catch (error) {
+		if (completedUser?.length > 0) {
+			for (let i = 0; i < completedUser.length; i++) {
+				var findWallet = await WalletModel.findOne({
+					user: completedUser?.[i]?.user,
+				});
+
+				await WalletHistory.findOneAndDelete({
+					user: completedUser?.[i]?.user,
+					_id: completedUser?.[i]?.history,
+				});
+				let update =
+					req?.userDomain === "test"
+						? { test_bonus: findWallet?.test_bonus - Number(amount) }
+						: { bonus: findWallet?.bonus - Number(amount) };
+				await WalletModel.findOneAndUpdate(
+					{ user: completedUser?.[i]?.user },
+					update
+				);
+			}
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const moveReferral = async (req, res) => {
+	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		if (findWallet?.referral === 0)
+			return ErrorResponse(res, 400, "You do not have any referral available");
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|R`, {
+				user: req?.user?._id,
+				title: "referral",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: findWallet?.referral,
+			balance: 0,
+			type: "debit",
+			title: "referral",
+			usage: "referral",
+			description: "Moved referral to available amount",
+			deviceProperties: req?.deviceInfo,
+			amount: findWallet?.referral,
+			item_id: wallet_item_id,
+		});
+		await newWallet?.save();
+
+		try {
+			var wallet_item_id2 = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newWallet2 = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: findWallet?.available,
+			balance: findWallet?.available + Number(findWallet?.referral),
+			type: "credit",
+			title: "wallet",
+			usage: "fund",
+			description: "Moved referral to available amount",
+			amount: findWallet?.referral,
+			deviceProperties: req?.deviceInfo,
+			item_id: wallet_item_id2,
+		});
+		await newWallet2?.save();
+
+		await WalletModel.findOneAndUpdate(
+			{ user: req?.user?._id },
+			{
+				available: findWallet?.available + Number(findWallet?.referral),
+				referral: 0,
+			}
+		);
+
+		res.json({ msg: "Referral moved successfully" });
+	} catch (error) {
+		if (newWallet) await WalletHistory.findByIdAndDelete(newWallet?._id);
+		if (newWallet2) {
+			await WalletHistory.findByIdAndDelete(newWallet2?._id);
+			await WalletModel.findOneAndUpdate(
+				{ user: req?.user?._id },
+				{
+					available: findWallet?.available - Number(findWallet?.referral),
+					referral: findWallet?.referral,
+				}
+			);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+// export const fundWalletFlutterwave = async (req, res) => {
+// 	try {
+// 		var usecase = await UseCaseModel.find();
+
+// 		if (usecase?.[0]?.fundWallet !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWallet"
+// 			);
+
+// 		if (usecase?.[0]?.fundWalletFlutterwave !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWalletFlutterwave"
+// 			);
+
+//var tokenBiller = await BillerModel.findOne({
+// 	billerId: { $regex: "flutterwave", $options: "i" },
+// }),
+// billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+// billerApi = tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY
+
+// 		if (!billerKey)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"flutterwave"
+// 			);
+
+// 		if (req?.userDomain === "test")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service not available for test channel",
+// 				"domain"
+// 			);
+
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		var { payment_data, amount } = req.body,
+// 			errArr = [];
+
+// 		if (Number(amount) <= 0)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"Invalid amount, kindly double check",
+// 				"amount"
+// 			);
+
+// 		if (usecase?.[0]?.cardFundingMini > Number(amount))
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+// 					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+// 				)}`,
+// 				"cardFundingMini"
+// 			);
+// 		if (usecase?.[0]?.cardFundingMax < Number(amount))
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+// 					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+// 				)}`,
+// 				"cardFundingMax"
+// 			);
+
+// 		let dataRes = {},
+// 			reference = `REF-${getUniquePasscode(10)}-${amount}-${Date.now()}`;
+
+// 		const flw = new Flutterwave(
+// 			billerApi,
+// 			billerKey
+// 		);
+
+// 		try {
+// 			let data = {
+// 				email: req?.user?.email,
+// 				amount: Number(amount),
+// 				tx_ref: reference,
+// 				fullname: `${req?.user?.firstName} ${req?.user?.lastName}`,
+// 				currency: "NGN",
+// 				enckey: process.env.FLUTTERWAVE_ENCRYPTION_KEY,
+// 			};
+
+// 			if (!payment_data?.card_number)
+// 				errArr?.push({ msg: "Card number required", param: "card_number" });
+// 			if (!payment_data?.card_cvv)
+// 				errArr?.push({ msg: "Card CVV required", param: "card_cvv" });
+// 			if (!payment_data?.card_pin)
+// 				errArr?.push({ msg: "Card Pin required", param: "card_pin" });
+// 			if (!payment_data?.card_expiry)
+// 				errArr?.push({
+// 					msg: "Card expiry required",
+// 					param: "card_expiry",
+// 				});
+
+// 			if (errArr?.length > 0)
+// 				return ErrorResponse(res, 400, null, null, errArr);
+
+// 			data = {
+// 				...data,
+// 				card_number: payment_data?.card_number?.split(" ")?.join(""),
+// 				cvv: payment_data?.card_cvv,
+// 				expiry_year: `${moment()
+// 					.format("YYYY")
+// 					?.slice(0, 2)}${payment_data?.card_expiry?.split("/")[1]?.trim()}`,
+// 				expiry_month: payment_data?.card_expiry?.split("/")[0]?.trim(),
+// 				authorization: {
+// 					mode: "pin",
+// 					pin: payment_data?.card_pin,
+// 				},
+// 			};
+
+// 			var res3 = await flw.Charge.card(data);
+
+// 			if (res3?.status !== "success")
+// 				return ErrorResponse(res, 400, res3?.message, "flutterwave");
+
+// 			dataRes = await { ...res3?.data };
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.data?.message
+// 					? error?.response?.data?.data?.message
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message,
+// 				"flutterwave"
+// 			);
+// 		}
+
+// 		if (!res3?.data)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"Your request could not be processed at this moment, please try again later",
+// 				"flutterwave"
+// 			);
+
+// 		if (res3?.meta?.authorization?.mode === "redirect")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"Your request could not be processed at this moment, please try again later",
+// 				"flutterwave"
+// 			);
+
+// 		if (res3?.data) {
+// 			try {
+// 				const transactionId = dataRes?.id;
+// 				var res1 = await flw.Transaction.verify({ id: transactionId?.toString(), });
+// 			} catch (error) {
+// 				console.log({ error: error.response?.data });
+// 				return ErrorResponse(
+// 					res,
+// 					400,
+// 					error?.response?.data?.message
+// 						? error?.response?.data?.message
+// 						: error?.message
+// 				);
+// 			}
+// 		}
+
+// 		if (res1 && res1?.data?.status === "successful") {
+// 			let checkCard = await CardModel.findOne({
+// 				card_number: payment_data?.card_number,
+// 				user: req?.user?._id,
+// 			});
+
+// 			if (!checkCard) {
+// 				try {
+// 					var resBrand = await axios.get(
+// 						`/decision/bin/${payment_data?.card_number
+// 							?.split(" ")
+// 							?.join("")
+// 							?.slice(0, 6)}`,
+// 						{
+// 							baseURL: "https://api.paystack.co",
+// 							headers: {
+// 								Authorization: `Bearer ${
+// 									process.env?.TEMP_PAYSTACK_KEY
+// 										? process.env?.TEMP_PAYSTACK_KEY
+// 										: process.env?.PAYSTACK_KEY
+// 								}`,
+// 							},
+// 						}
+// 					);
+// 					// console.log({ res1: res1?.data });
+// 				} catch (error) {
+// 					console.log({ error: error.response?.data });
+// 					return ErrorResponse(
+// 						res,
+// 						400,
+// 						error?.response?.data?.message
+// 							? error?.response?.data?.message
+// 							: error?.message
+// 					);
+// 				}
+
+// 				let newCard = new CardModel({
+// 					card_number: payment_data?.card_number,
+// 					card_cvv: payment_data?.card_cvv,
+// 					card_expiry: payment_data?.card_expiry,
+// 					user: req?.user?._id,
+// 					brand: resBrand?.data?.data?.brand,
+// 					bank: resBrand?.data?.data?.bank,
+// 				});
+
+// 				await newCard?.save();
+// 			}
+// 		}
+
+// 		if (res1 && res1?.data?.status === "successful") {
+// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+// 			try {
+// 				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+// 					user: req?.user?._id,
+// 					title: "wallet",
+// 				});
+// 			} catch (error) {
+// 				console.log({ error: error.message });
+// 				return ErrorResponse(res, 400, error.message);
+// 			}
+
+// 			var newWallet = new WalletHistory({
+// 				user: req?.user?._id,
+// 				prevBalance: walletId?.available,
+// 				balance:
+// 					walletId?.available +
+// 					Number(res1?.data?.amount_settled),
+// 				type: "credit",
+// 				title: "wallet",
+// 				usage: "wallet",
+// 				description: `User funded wallet through card payment(flutterwave)`,
+// 				data: res1?.data,
+// 				amount: Number(res1?.data?.amount_settled),
+// 				item_id: wallet_item_id,
+// 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+// 				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+// 			});
+// 			await newWallet?.save();
+// 			if (usecase?.[0]?.autoFund === "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available:
+// 							Number(walletId?.available) +
+// 							Number(res1?.data?.amount_settled),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		console.log({
+// 			msg: `Your wallet funding ${res3?.data?.processor_response}`,
+// 			data: newWallet
+// 				? null
+// 				: {
+// 						reference: dataRes?.flw_ref,
+// 						status: res3?.meta?.authorization?.mode,
+// 						authorization: res3?.meta?.authorization,
+// 				  },
+// 			status: res3?.meta?.authorization?.mode,
+// 		});
+
+// 		let dd = {
+// 			data: dataRes,
+// 			user: req?.user?._id,
+// 			amount: Number(res1?.data?.amount_settled),
+// 			statusText: dataRes?.status,
+// 			type: dataRes?.payment_type,
+// 			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+// 			provider: "flutterwave",
+// 		};
+// 		var pender = new PendingHistoryModel(
+// 			dataRes?.status === "successful" ? { ...dd, wallet: newWallet?._id } : dd
+// 		);
+
+// 		await pender?.save();
+
+// 		res.json({
+// 			msg: `Your wallet funding ${res3?.data?.processor_response}`,
+// 			data: newWallet
+// 				? newWallet
+// 				: {
+// 						reference: dataRes?.flw_ref,
+// 						status: res3?.meta?.authorization?.mode,
+// 						authorization: res3?.meta?.authorization,
+// 				  },
+// 			status: res3?.meta?.authorization?.mode,
+// 		});
+// 	} catch (error) {
+// 		if (newWallet) {
+// 			await WalletHistory.findByIdAndDelete(newWallet?._id);
+// 			if (usecase?.[0]?.autoFund !== "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available: Number(walletId?.available) - Number(amount),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+// export const updateWalletFundingFlutterwave = async (req, res) => {
+// 	try {
+// 		var usecase = await UseCaseModel.find();
+
+// 		if (usecase?.[0]?.fundWallet !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWallet"
+// 			);
+// 		if (usecase?.[0]?.fundWalletFlutterwave !== "enable")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"fundWalletFlutterwave"
+// 			);
+
+// 		if (req?.userDomain === "test")
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service not available for test channel",
+// 				"domain"
+// 			);
+
+// var tokenBiller = await BillerModel.findOne({
+// 					billerId: { $regex: "flutterwave", $options: "i" },
+// 				}),
+// 				billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+// 				billerApi = tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY
+
+// 		if (!billerKey)
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				"This service is currently not available, please try again later",
+// 				"flutterwave"
+// 			);
+
+// 		let errors = validationResult(req);
+// 		if (!errors.isEmpty())
+// 			return res.status(400).json({
+// 				error: errors.array(),
+// 			});
+
+// 		let { reference, pin, otp, status } = req.body;
+
+// 		let typeArr = ["otp", "pin"];
+
+// 		if (!typeArr?.includes(status))
+// 			return ErrorResponse(res, 400, null, null, [
+// 				{
+// 					msg: "Validation status not valid",
+// 					param: "status",
+// 					suggestions: typeArr,
+// 				},
+// 			]);
+
+// 		let data = { flw_ref: reference };
+
+// 		const flw = new Flutterwave(
+// 			billerApi,
+// 			billerKey
+// 		);
+
+// 		if (status === typeArr[1]) {
+// 			data = { ...data, pin };
+// 		} else if (status === typeArr[0]) {
+// 			data = { ...data, otp };
+// 		}
+// 		let dataRes;
+// 		try {
+// 			var res3 = await flw.Charge.validate({
+// 				...data,
+// 			});
+
+// 			console.log({ res3 });
+// 			dataRes = { ...res3?.data };
+// 		} catch (error) {
+// 			console.log({ error: error.response?.data }, "two");
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				error?.response?.data?.data?.message
+// 					? error?.response?.data?.data?.message
+// 					: error?.response?.data?.message
+// 					? error?.response?.data?.message
+// 					: error?.message,
+// 				"flutterwave"
+// 			);
+// 		}
+
+// 		if (dataRes?.status === "successful") {
+// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+// 			try {
+// 				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+// 					user: req?.user?._id,
+// 					title: "wallet",
+// 				});
+// 			} catch (error) {
+// 				console.log({ error: error.message });
+// 				return ErrorResponse(res, 400, error.message);
+// 			}
+// 			var newWallet = new WalletHistory({
+// 				user: req?.user?._id,
+// 				prevBalance: Number(walletId?.available),
+// 				balance:
+// 					Number(walletId?.available) +
+// 					Number(Number(dataRes?.amount) - Number(dataRes?.app_fee)),
+// 				type: "credit",
+// 				title: "wallet",
+// 				usage: "wallet",
+// 				description: "User funded wallet through card payment(flutterwave)",
+// 				data: dataRes,
+// 				amount: Number(Number(dataRes?.amount) - Number(dataRes?.app_fee)),
+// 				item_id: wallet_item_id,
+// 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+// 				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+// 			});
+// 			await newWallet?.save();
+// 			if (usecase?.[0]?.autoFund === "enable") {
+// 				await WalletModel.findOneAndUpdate(
+// 					{ user: req?.user?._id },
+// 					{
+// 						available:
+// 							Number(walletId?.available) +
+// 							Number(Number(dataRes?.amount) - Number(dataRes?.app_fee)),
+// 					},
+// 					{ new: true }
+// 				);
+// 			}
+// 		}
+// 		let dd = {
+// 			provider: "flutterwave",
+// 			data: dataRes,
+// 			statusText: dataRes?.status,
+// 			type: "card",
+// 			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+// 		};
+// 		await PendingHistoryModel.findOneAndUpdate(
+// 			{ "data.flw_ref": reference, "user": req?.user?._id },
+// 			dataRes?.status === "successful" ? { ...dd, wallet: newWallet?._id } : dd,
+// 			{ new: true }
+// 		);
+
+// 		let sende = {
+// 			msg: `Your wallet funding: ${res3?.data?.processor_response}`,
+// 			data: newWallet
+// 				? newWallet
+// 				: {
+// 						reference: dataRes?.flw_ref,
+// 						status: res3?.meta?.authorization?.mode
+// 							? res3?.meta?.authorization?.mode
+// 							: dataRes?.status,
+// 				  },
+// 			status: res3?.meta?.authorization?.mode
+// 				? res3?.meta?.authorization?.mode
+// 				: dataRes?.status,
+// 		};
+
+// 		res.json({
+// 			...sende,
+// 		});
+// 	} catch (error) {
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+// 		});
+// 	}
+// };
+
+export const fundWalletFlutterwave = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+
+		if (usecase?.[0]?.fundWalletFlutterwave !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWalletFlutterwave"
+			);
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "flutterwave", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+			billerApi =
+				tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"flutterwave"
+			);
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { flw_ref, amount, transaction_id } = req.body;
+		console.log({ flutter: req?.body });
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		if (usecase?.[0]?.cardFundingMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+				)}`,
+				"cardFundingMini"
+			);
+		if (usecase?.[0]?.cardFundingMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+				)}`,
+				"cardFundingMax"
+			);
+
+		const flw = new Flutterwave(billerApi, billerKey);
+
+		try {
+			const transactionId = transaction_id;
+			var res1 = await flw.Transaction.verify({
+				id: transactionId?.toString(),
+			});
+		} catch (error) {
+			console.log({ error: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message
+			);
+		}
+
+		if (!res1 || res1?.data?.status !== "successful")
+			return ErrorResponse(
+				res,
+				400,
+				res1?.data?.processor_response
+					? res1?.data?.processor_response
+					: `Your request could not be completed at this moment, please check back later`,
+				"status"
+			);
+
+		let findTransaction = await WalletHistory.findOne({
+			"data.flw_ref": flw_ref,
+		});
+
+		if (findTransaction)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please check back later`,
+				"flw_ref"
+			);
+
+		if (res1 && res1?.data?.status === "successful") {
+			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+			try {
+				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+					user: req?.user?._id,
+					title: "wallet",
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+
+			var newWallet = new WalletHistory({
+				user: req?.user?._id,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(res1?.data?.amount_settled),
+				type: "credit",
+				title: "wallet",
+				deviceProperties: req?.deviceInfo,
+				usage: "wallet",
+				description: `User funded wallet through card payment(flutterwave)`,
+				data: res1?.data,
+				amount: Number(res1?.data?.amount_settled),
+				item_id: res1?.data?.tx_ref?.includes(`WH|W`)
+					? res1?.data?.tx_ref
+					: wallet_item_id,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{
+						available:
+							Number(walletId?.available) + Number(res1?.data?.amount_settled),
+					},
+					{ new: true }
+				);
+			}
+		}
+		console.log({
+			msg: `Your wallet funding ${res1?.data?.processor_response}`,
+			data: newWallet,
+			status: res1?.data?.status,
+		});
+
+		let dd = {
+			data: res1?.data,
+			user: req?.user?._id,
+			amount: Number(res1?.data?.amount_settled),
+			statusText: res1?.data?.status,
+			type: res1?.data?.payment_type,
+			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+			provider: "flutterwave",
+		};
+		var pender = new PendingHistoryModel(
+			res1?.data?.status === "successful"
+				? { ...dd, wallet: newWallet?._id }
+				: dd
+		);
+
+		await pender?.save();
+
+		res.json({
+			msg: `Your wallet funding ${res1?.data?.processor_response}`,
+			data: newWallet,
+			status: res1?.data?.status,
+		});
+	} catch (error) {
+		if (newWallet) {
+			await WalletHistory.findByIdAndDelete(newWallet?._id);
+			if (usecase?.[0]?.autoFund !== "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{
+						available:
+							Number(walletId?.available) - Number(res1?.data?.amount_settled),
+					},
+					{ new: true }
+				);
+			}
+		}
+		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const generateTransactionReference = async (req, res) => {
+	try {
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		res.json({
+			msg: "Transaction reference generated successfully",
+			data: wallet_item_id,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletProviderStat = async (req, res) => {
+	try {
+		let { year } = req?.query;
+
+		if (!year) year = moment().format("YYYY");
+
+		let nFind = [
+				{
+					$group: {
+						_id: {
+							month: { $month: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			nFindDaily = [
+				{
+					$group: {
+						_id: {
+							day: { $dayOfYear: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			nFindWeekly = [
+				{
+					$group: {
+						_id: {
+							week: { $week: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			mFind = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "monnify",
+				},
+			},
+			mFindPaystack = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "paystack",
+				},
+			},
+			mFindFlutterwave = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "flutterwave",
+				},
+			},
+			mFindBudpay = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "budpay",
+				},
+			},
+			mFindManual = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "manual",
+				},
+			},
+			find1F = [mFindFlutterwave, ...nFind],
+			find2F = [mFindFlutterwave, ...nFindDaily],
+			find3F = [mFindFlutterwave, ...nFindWeekly],
+			find1M = [mFind, ...nFind],
+			find2M = [mFind, ...nFindDaily],
+			find3M = [mFind, ...nFindWeekly],
+			find1P = [mFindPaystack, ...nFind],
+			find2P = [mFindPaystack, ...nFindDaily],
+			find3P = [mFindPaystack, ...nFindWeekly],
+			find1B = [mFindBudpay, ...nFind],
+			find2B = [mFindBudpay, ...nFindDaily],
+			find3B = [mFindBudpay, ...nFindWeekly],
+			find1I = [mFindManual, ...nFind],
+			find2I = [mFindManual, ...nFindDaily],
+			find3I = [mFindManual, ...nFindWeekly];
+
+		let dash1Flutter = await PendingHistoryModel.aggregate(find1F),
+			dash2Flutter = await PendingHistoryModel.aggregate(find2F),
+			dash3Flutter = await PendingHistoryModel.aggregate(find3F),
+			dash1Monnify = await PendingHistoryModel.aggregate(find1M),
+			dash2Monnify = await PendingHistoryModel.aggregate(find2M),
+			dash3Monnify = await PendingHistoryModel.aggregate(find3M),
+			dash1Paystack = await PendingHistoryModel.aggregate(find1P),
+			dash2Paystack = await PendingHistoryModel.aggregate(find2P),
+			dash3Paystack = await PendingHistoryModel.aggregate(find3P),
+			dash1Budpay = await PendingHistoryModel.aggregate(find1B),
+			dash2Budpay = await PendingHistoryModel.aggregate(find2B),
+			dash3Budpay = await PendingHistoryModel.aggregate(find3B),
+			dash1Manual = await PendingHistoryModel.aggregate(find1I),
+			dash2Manual = await PendingHistoryModel.aggregate(find2I),
+			dash3Manual = await PendingHistoryModel.aggregate(find3I);
+
+		let daily = [],
+			weekly = [],
+			monthly = [];
+
+		for (let m = 1; m < 13; m++) {
+			let findFlutterMonthly = dash1Flutter?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findMonnifyMonthly = dash1Monnify?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findPaystackMonthly = dash1Paystack?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBudpayMonthly = dash1Budpay?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findManualMonthly = dash1Manual?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			monthly?.push({
+				month: m,
+				monnifyCount: findMonnifyMonthly?.count ? findMonnifyMonthly?.count : 0,
+				monnifyTotal: findMonnifyMonthly?.total ? findMonnifyMonthly?.total : 0,
+				flutterCount: findFlutterMonthly?.count ? findFlutterMonthly?.count : 0,
+				flutterTotal: findFlutterMonthly?.total ? findFlutterMonthly?.total : 0,
+				paystackCount: findPaystackMonthly?.count
+					? findPaystackMonthly?.count
+					: 0,
+				paystackTotal: findPaystackMonthly?.total
+					? findPaystackMonthly?.total
+					: 0,
+				budpayCount: findBudpayMonthly?.count ? findBudpayMonthly?.count : 0,
+				budpayTotal: findBudpayMonthly?.total ? findBudpayMonthly?.total : 0,
+				manualCount: findManualMonthly?.count ? findManualMonthly?.count : 0,
+				manualTotal: findManualMonthly?.total ? findManualMonthly?.total : 0,
+			});
+		}
+		for (let w = 1; w < 53; w++) {
+			let findFlutterWeekly = dash3Flutter?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findMonnifyWeekly = dash3Monnify?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findPaystackWeekly = dash3Paystack?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBudpayWeekly = dash3Budpay?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findManualWeekly = dash3Manual?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			weekly?.push({
+				week: w,
+				monnifyCount: findMonnifyWeekly?.count ? findMonnifyWeekly?.count : 0,
+				monnifyTotal: findMonnifyWeekly?.total ? findMonnifyWeekly?.total : 0,
+				flutterCount: findFlutterWeekly?.count ? findFlutterWeekly?.count : 0,
+				flutterTotal: findFlutterWeekly?.total ? findFlutterWeekly?.total : 0,
+				paystackCount: findPaystackWeekly?.count
+					? findPaystackWeekly?.count
+					: 0,
+				paystackTotal: findPaystackWeekly?.total
+					? findPaystackWeekly?.total
+					: 0,
+				budpayCount: findBudpayWeekly?.count ? findBudpayWeekly?.count : 0,
+				budpayTotal: findBudpayWeekly?.total ? findBudpayWeekly?.total : 0,
+				manualCount: findManualWeekly?.count ? findManualWeekly?.count : 0,
+				manualTotal: findManualWeekly?.total ? findManualWeekly?.total : 0,
+			});
+		}
+		for (let d = 1; d < 367; d++) {
+			let findFlutterDaily = dash2Flutter?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findMonnifyDaily = dash2Monnify?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findPaystackDaily = dash2Paystack?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBudpayDaily = dash2Budpay?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findManualDaily = dash2Manual?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			daily?.push({
+				day: d,
+				monnifyCount: findMonnifyDaily?.count ? findMonnifyDaily?.count : 0,
+				monnifyTotal: findMonnifyDaily?.total ? findMonnifyDaily?.total : 0,
+				flutterCount: findFlutterDaily?.count ? findFlutterDaily?.count : 0,
+				flutterTotal: findFlutterDaily?.total ? findFlutterDaily?.total : 0,
+				paystackCount: findPaystackDaily?.count ? findPaystackDaily?.count : 0,
+				paystackTotal: findPaystackDaily?.total ? findPaystackDaily?.total : 0,
+				budpayCount: findBudpayDaily?.count ? findBudpayDaily?.count : 0,
+				budpayTotal: findBudpayDaily?.total ? findBudpayDaily?.total : 0,
+				manualCount: findManualDaily?.count ? findManualDaily?.count : 0,
+				manualTotal: findManualDaily?.total ? findManualDaily?.total : 0,
+			});
+		}
+
+		// console.log({ dash2, dash1 });
+		res.json({
+			msg: "Wallet statistics successfully retrieved",
+			data: {
+				monthly,
+				weekly,
+				daily,
+			},
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const initiateBudpayFunding = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+
+		if (usecase?.[0]?.fundWalletBudpay !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWalletBudpay"
+			);
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "budpay", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"budpay"
+			);
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { amount } = req.body;
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		if (usecase?.[0]?.cardFundingMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+				)}`,
+				"cardFundingMini"
+			);
+		if (usecase?.[0]?.cardFundingMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+				)}`,
+				"cardFundingMax"
+			);
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		let data = {
+			amount,
+			email: req?.user?.email,
+			reference: wallet_item_id,
+			first_name: req?.user?.firstName,
+			last_name: req?.user?.lastName,
+			user_id: req?.user?._id,
+			phone: req?.user?.telephone,
+		};
+
+		try {
+			var resp = await axios.post(
+				`https://api.budpay.com/api/v2/transaction/initialize`,
+				data,
+				{
+					headers: {
+						Authorization: `Bearer ${billerKey}`,
+					},
+				}
+			);
+			console.log({ resp: resp?.data });
+		} catch (error) {
+			console.log({ error: error.response?.data }, "two");
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.data?.message
+					? error?.response?.data?.data?.message
+					: error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message
+			);
+		}
+		res.json({
+			msg: resp?.data?.message,
+			data: resp?.data?.data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const verifyBudpay = async (req, res) => {
+	try {
+		try {
+			var tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "budpay", $options: "i" },
+				}),
+				billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
+			var resp = await axios.get(
+				`https://api.budpay.ng/api/v2/payments/query/HONOUR|WORLD|19|1234567809876540987654321q2345`,
+				{
+					headers: {
+						Authorization: `Bearer ${billerKey}`,
+					},
+				}
+			);
+			console.log({ data: resp?.data });
+		} catch (error) {
+			console.log({ error: error?.response?.data });
+			return res.status(400).json({
+				error: [{ msg: error.message, param: "budpay" }],
+			});
+		}
+		res.json({ data: resp?.data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const generateBudpayVirtualAccount = async (req, res) => {
+	try {
+		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		try {
+			var tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "budpay", $options: "i" },
+				}),
+				billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
+			var resp = await axios.post(
+				`https://api.budpay.ng/api/v2/virtual-accounts`,
+				{
+					reference: wallet?.wallet_id,
+					email: req?.user?.email,
+					currency: "NGN",
+					country: "NG",
+					secondApiKey: "",
+				},
+				{
+					headers: {
+						Authorization: `Bearer ${billerKey}`,
+					},
+				}
+			);
+			console.log({ data: resp?.data });
+		} catch (error) {
+			console.log({ error: error?.response?.data });
+			return res.status(400).json({
+				error: [{ msg: error.message, param: "budpay" }],
+			});
+		}
+		res.json({ data: resp?.data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const debitWallet = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { amount, user, type } = req?.body;
+
+		let typeArr = ["wallet", "email", "telephone"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, "ID type not", "type", [
+				{
+					msg: "ID type not valid",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		let findUser;
+		if (type !== "wallet") {
+			findUser = await UserModel.findOne(
+				type === "email" ? { email: user } : { telephone: user }
+			);
+
+			if (!findUser) return ErrorResponse(res, 404, "User not found", "user");
+		} else {
+			let findUse = await WalletModel.findOne({ wallet_id: user });
+
+			if (!findUse)
+				return ErrorResponse(res, 404, "User wallet ID not found", "user");
+
+			findUser = await UserModel?.findById(findUse?.user);
+		}
+
+		var findWallet = await WalletModel.findOne(
+			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
+		);
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: findUser?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		let debitWallet =
+			req?.userDomain === "test"
+				? findWallet?.test_available
+				: findWallet?.available;
+
+		var newWallet = new WalletHistory({
+			user: findWallet?.user,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(amount),
+			type: "credit",
+			deviceProperties: req?.deviceInfo,
+			description: "Manual wallet deduction by the agent",
+			amount,
+			case: "manual",
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			item_id: wallet_item_id,
+			data: req?.body,
+		});
+		await newWallet?.save();
+
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_available: Number(findWallet?.test_available) - Number(amount),
+				  }
+				: { available: Number(findWallet?.available) - Number(amount) };
+		await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
+
+		res.json({
+			msg: `${findUser?.lastName} ${
+				findUser?.firstName
+			} wallet debitted with NGN ${numberWithCommas(
+				Number(amount).toFixed(2)
+			)}`,
+			data: {
+				...newWallet?._doc,
+				user: {
+					email: findUser?.email,
+					lastName: findUser?.lastName,
+					firstName: findUser?.firstName,
+					telephone: findUser?.telephone,
+				},
+			},
+		});
+	} catch (error) {
+		if (newWallet) {
+			await WalletHistory.findByIdAndDelete(newWallet?._id);
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available:
+								Number(findWallet?.test_available) - Number(amount),
+					  }
+					: { available: Number(findWallet?.available) - Number(amount) };
+			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

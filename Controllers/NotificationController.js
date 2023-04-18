@@ -1,0 +1,583 @@
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import {
+	APIfeatures,
+	ErrorResponse,
+	pagination,
+} from "../Middlewares/ClassExports.cjs";
+import NotificationModel from "../Models/NotificationModel.js";
+import UserModel from "../Models/UserModel.js";
+import axios from "axios";
+import { createNotification } from "../Middlewares/Mailer.js";
+import { mailProcessUser } from "./UserController.js";
+
+export const createNotify = async (req, res) => {
+	try {
+		let { recipients, message, title, user, type } = req.body;
+
+		let typeArr = ["email", "sms", "notification", "push"],
+			userArr = [
+				"all",
+				"admins",
+				"non-admins",
+				"superadmin",
+				"manager",
+				"accountant",
+				"developer",
+				"reseller",
+				"topuser",
+				"user",
+				"marketer",
+			],
+			errArr = [];
+
+		if (!typeArr.includes(type))
+			errArr.push({
+				msg: "Notification type invalid",
+				param: "type",
+				suggestions: typeArr,
+			});
+		if (user)
+			if (!userArr.includes(user))
+				errArr.push({
+					msg: "Notification user invalid",
+					param: "user",
+					suggestions: userArr,
+				});
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		if (
+			type?.toLowerCase() === typeArr?.[3] ||
+			type?.toLowerCase() === typeArr?.[1]
+		)
+			return ErrorResponse(
+				res,
+				400,
+				`${type} notification is currently unavailable`,
+				type
+			);
+
+		let users = await UserModel.find(
+				user === "all"
+					? {}
+					: user === "admins"
+					? { isAdmin: true }
+					: user === "non-admins"
+					? { isAdmin: false }
+					: { privilege: user }
+			).select("_id privilege firstName lastName email telephone"),
+			newUser = [],
+			sendTo = [];
+
+		if (recipients) {
+			if (Array.isArray(recipients)) {
+				for (let i = 0; i < recipients.length; i++) {
+					if (!isValidObjectId(recipients?.[i]))
+						return ErrorResponse(
+							res,
+							400,
+							"No notification receivers not a valid _id",
+							["recipients"]
+						);
+				}
+				sendTo = recipients;
+			} else {
+				let newSend = recipients?.split(",");
+
+				for (let i = 0; i < newSend.length; i++) {
+					if (!isValidObjectId(newSend?.[i]))
+						return ErrorResponse(
+							res,
+							400,
+							"No notification receivers not a valid _id",
+							["recipients"]
+						);
+				}
+				sendTo = newSend;
+			}
+		} else {
+			for (let i = 0; i < users.length; i++) {
+				newUser.push(users?.[i]?._id);
+			}
+			sendTo = newUser;
+		}
+
+		if (!sendTo || sendTo?.length === 0)
+			return ErrorResponse(res, 400, "No notification receivers", [
+				"user",
+				"recipients",
+			]);
+
+		try {
+			var newNotification = new NotificationModel({
+				user: req?.user?._id,
+				recipients: sendTo,
+				message,
+				priority: true,
+				title,
+				type,
+			});
+			await newNotification.save();
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		if (type === typeArr?.[0]) {
+			for (let i = 0; i < sendTo?.length; i++) {
+				let thisUser = await UserModel.findById(sendTo?.[i]).select(
+					"_id firstName lastName email telephone privilege"
+				);
+
+				try {
+					let mailSend = await mailProcessUser({
+						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
+						email: thisUser?.email,
+						subject: `Honour World: ${title}`,
+						message,
+						privilege: thisUser?.privilege,
+						type: "notification",
+					});
+
+					if (!mailSend && typeof mailSend !== "undefined")
+						return ErrorResponse(
+							res,
+							400,
+							"Technical issue with mailing system"
+						);
+				} catch (error) {
+					await NotificationModel.findByIdAndDelete(newNotification?._id);
+					console.log({ error: error.message });
+					if (error) return ErrorResponse(res, 400, error.message);
+				}
+			}
+		}
+
+		if (type === typeArr?.[1]) {
+			for (let i = 0; i < sendTo?.length; i++) {
+				let thisUser = await UserModel.findById(sendTo?.[i]).select(
+					"_id firstName lastName email telephone privilege smsTelephone"
+				);
+				if (thisUser?.smsTelephone) {
+					try {
+						var data = {
+							to: [smsTelephone],
+							from: process.env.TERMII_API_SENDER
+								? process.env.TERMII_API_SENDER
+								: "Honour World",
+							sms: message,
+							type: "plain",
+							api_key: process.env.TERMII_API_KEY,
+							channel: "generic",
+						};
+
+						try {
+							await axios.post(
+								`https://api.ng.termii.com/api/sms/send`,
+								{ ...data },
+								{
+									"Content-Type": ["application/json", "application/json"],
+								}
+							);
+						} catch (error) {
+							console.log({ error: error?.response?.data?.message });
+							return ErrorResponse(res, 400, error?.response?.data?.message);
+						}
+					} catch (error) {
+						await NotificationModel.findByIdAndDelete(newNotification?._id);
+						console.log({ error: error.message });
+						if (error) return ErrorResponse(res, 400, error.message);
+					}
+				}
+			}
+		}
+
+		if (type === typeArr?.[3]) {
+			try {
+				await createNotification(
+					{
+						message,
+						type: title ? title : "Notification",
+						payload: { _id: newNotification?._id },
+					},
+					sendTo,
+					"push"
+				);
+			} catch (error) {
+				await NotificationModel.findByIdAndDelete(newNotification?._id);
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message);
+			}
+		}
+
+		let sendNotification = await NotificationModel.findById(
+			newNotification?._id
+		).populate(
+			"user",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+		);
+
+		return res.json({ data: sendNotification, msg: `${type} sent` });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getAllNotifications = async (req, res) => {
+	try {
+		let find = {
+			recipients: {
+				$in: [req?.user?._id?.toString()],
+			},
+			type: "notification",
+		};
+
+		let features = new APIfeatures(
+			NotificationModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let notifications = await features.query
+			.populate(
+				"user",
+				"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+			)
+			.select("-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin");
+
+		if (notifications.length > 0) {
+			for (let i = 0; i < notifications.length; i++) {
+				let noty = [...notifications?.[i]?.isDeliveredTo, req?.user?._id];
+				await NotificationModel.findOneAndUpdate(
+					{ _id: notifications?.[i]?._id },
+					{
+						isDeliveredTo: [...new Set(noty.map(item => item.toString()))],
+					}
+				);
+			}
+		}
+
+		let totalNotify = await NotificationModel.find(find);
+
+		let paginate = pagination(
+			totalNotify?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			notifications.length
+		);
+
+		res.json({
+			data: notifications,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getAdminNotifications = async (req, res) => {
+	try {
+		let type = ["from", "to"];
+
+		if (!type.includes(req?.query?.type))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Notification get type invalid",
+					param: "type",
+					suggestions: type,
+				},
+			]);
+
+		let find =
+			req?.query?.type === "from"
+				? {
+						priority: true,
+				  }
+				: {
+						toAdmin: true,
+				  };
+
+		let features = new APIfeatures(
+			NotificationModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let notification = await features.query.populate(
+			"user isRead isDeliveredTo",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+		);
+
+		if (notification.length > 0) {
+			for (let i = 0; i < notification.length; i++) {
+				let noty = [req?.user?._id];
+				for (let j = 0; j < notification?.[i]?.isDeliveredTo?.length; j++) {
+					noty.push(notification?.[i]?.isDeliveredTo?.[j]?._id);
+				}
+				await NotificationModel.findOneAndUpdate(
+					{ _id: notification?.[i]?._id },
+					{
+						isDeliveredTo: [...new Set(noty.map(item => item.toString()))],
+					}
+				);
+			}
+		}
+
+		let totalNotify = await NotificationModel.find(find);
+
+		let paginate = pagination(
+			totalNotify?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			notification.length
+		);
+
+		res.json({
+			data: notification,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getUserNotificationAdmin = async (req, res) => {
+	try {
+		let find = {
+			recipients: req?.params?.id,
+			priority: true,
+		};
+
+		let features = new APIfeatures(
+			NotificationModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let notifications = await features.query.populate(
+			"user recipients",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		);
+
+		let totalNotify = await NotificationModel.find(find);
+
+		let paginate = pagination(
+			totalNotify?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			notifications.length
+		);
+
+		res.json({
+			msg: "Notifications successfully retrieved",
+			data: notifications,
+			paginate,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const markAsRead = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let notification = await NotificationModel.findOne({
+			_id: req.params.id,
+			recipients: {
+				$in: [req?.user?._id?.toString()],
+			},
+			type: "notification",
+		});
+
+		if (!notification) return ErrorResponse(res, 404, "Notification not found");
+
+		if (notification) {
+			let noty = [...notification?.isRead, req?.user?._id];
+			await NotificationModel.findOneAndUpdate(
+				{ _id: notification?._id },
+				{
+					isRead: [...new Set(noty.map(item => item.toString()))],
+				}
+			);
+		}
+
+		let reNotif = await NotificationModel.findById(req?.params?.id).populate(
+			"user recipients",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		);
+
+		return res.json({ msg: "Notification marked", data: reNotif });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteNotificationsForMe = async (req, res) => {
+	try {
+		var notifications = await NotificationModel.updateMany(
+			{
+				recipients: {
+					$in: [req?.user?._id?.toString()],
+				},
+				type: "notification",
+			},
+			{
+				$pull: { recipients: req?.user?._id },
+				$pull: { isRead: req?.user?._id },
+				$pull: { isDeliveredTo: req?.user?._id },
+			}
+		);
+
+		if (!notifications)
+			return ErrorResponse(res, 404, "Notification not found");
+
+		return res.json({ msg: "Notification removed" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const markAllAsReadForMe = async (req, res) => {
+	try {
+		var notification = await NotificationModel.find({
+			recipients: {
+				$in: [req?.user?._id?.toString()],
+			},
+			type: "notification",
+		});
+		if (notification.length > 0) {
+			for (let i = 0; i < notification.length; i++) {
+				let noty = [...notification?.[i]?.isRead, req?.user?._id];
+				await NotificationModel.findOneAndUpdate(
+					{ _id: notification?.[i]?._id },
+					{
+						isRead: [...new Set(noty.map(item => item.toString()))],
+					}
+				);
+			}
+		}
+		res.json({ msg: "Notifications marked read successfully" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const markAsNotified = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let notification = await NotificationModel.findOne({
+			_id: req.params.id,
+			recipients: {
+				$in: [req?.user?._id?.toString()],
+			},
+			type: "notification",
+		});
+
+		if (!notification) return ErrorResponse(res, 404, "Notification not found");
+
+		if (notification) {
+			let noty = [...notification?.isNotifiedTo, req?.user?._id];
+			await NotificationModel.findOneAndUpdate(
+				{ _id: notification?._id },
+				{
+					isNotifiedTo: [...new Set(noty.map(item => item.toString()))],
+				}
+			);
+		}
+
+		let reNotif = await NotificationModel.findById(req?.params?.id).populate(
+			"user recipients",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		);
+
+		return res.json({
+			msg: "Notification marked as notified to",
+			data: reNotif,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteNotifications = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { id } = req?.params;
+
+		let checkId = isValidObjectId(id);
+		if (!checkId)
+			return ErrorResponse(res, 400, "Notification not found", "id");
+
+		let findThisIn = await NotificationModel.findOne({
+			_id: id,
+			domain: req?.userDomain,
+		});
+
+		if (!findThisIn)
+			return ErrorResponse(res, 404, "Notification not found", "id");
+
+		if (findThisIn?.user?.toString() !== req?.user?._id?.toString())
+			return ErrorResponse(
+				res,
+				400,
+				"User not unauthorised to delete this notification",
+				"id"
+			);
+
+		await NotificationModel.findByIdAndDelete(findThisIn?._id, { new: true });
+
+		res.json({
+			msg: "Notification successfully deleted",
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

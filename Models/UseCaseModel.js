@@ -1,0 +1,113 @@
+import mongoose from "mongoose";
+
+const UsecaseSchema = new mongoose.Schema(
+	{
+		registration: {
+			type: String,
+			default: "enable",
+		},
+		otpRegistration: {
+			type: String,
+			default: "enable",
+		},
+		transferFund: {
+			type: String,
+			default: "enable",
+		},
+		autoFund: {
+			type: String,
+			default: "enable",
+		},
+		fundWallet: {
+			type: String,
+			default: "enable",
+		},
+		fundWalletPaystack: {
+			type: String,
+			default: "enable",
+		},
+		fundWalletFlutterwave: {
+			type: String,
+			default: "disable",
+		},
+		fundWalletBudpay: {
+			type: String,
+			default: "enable",
+		},
+		airtime: {
+			type: String,
+			default: "enable",
+		},
+		electricity: {
+			type: String,
+			default: "enable",
+		},
+		education: {
+			type: String,
+			default: "enable",
+		},
+		cables: {
+			type: String,
+			default: "enable",
+		},
+		data: {
+			type: String,
+			default: "enable",
+		},
+		airtimeMini: {
+			type: Number,
+			default: 100,
+		},
+		airtimeMax: {
+			type: Number,
+			default: 5000,
+		},
+		airtimeToCash: {
+			type: String,
+			default: "enable",
+		},
+		airtimeToCashMini: {
+			type: Number,
+			default: 100,
+		},
+		airtimeToCashMax: {
+			type: Number,
+			default: 5000,
+		},
+		cardFundingMini: {
+			type: Number,
+			default: 100,
+		},
+		cardFundingMax: {
+			type: Number,
+			default: 5000,
+		},
+		resellerUpgrade: {
+			type: String,
+			default: "enable",
+		},
+		resellerUpgradeFee: {
+			type: Number,
+			default: 1000,
+		},
+		topuserUpgrade: {
+			type: String,
+			default: "enable",
+		},
+		topuserUpgradeFee: {
+			type: Number,
+			default: 1000,
+		},
+		bizReseller: {
+			type: Number,
+			default: 100,
+		},
+		bizUser: {
+			type: Number,
+			default: 100,
+		},
+	},
+	{ timestamps: true }
+);
+
+export default mongoose.model("Usecase", UsecaseSchema);

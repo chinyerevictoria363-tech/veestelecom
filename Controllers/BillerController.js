@@ -1,0 +1,1753 @@
+import axios from "axios";
+import { validationResult } from "express-validator";
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import {
+	ErrorResponse,
+	numberWithCommas,
+} from "../Middlewares/ClassExports.cjs";
+import ActivityModel from "../Models/ActivityModel.js";
+import BillerFundingModel from "../Models/BillerFundingModel.js";
+import BillerModel from "../Models/BillerModel.js";
+import DataPlanModel from "../Models/DataBundleModel.js";
+import moment from "moment";
+
+export const getRingoDataPlans = async (req, res) => {
+	try {
+		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
+			returnedData = [];
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "ringo", $options: "i" },
+		});
+
+		for (let n = 0; n < networkArr.length; n++) {
+			try {
+				var resp = await axios.post(
+					"https://www.api.ringo.ng/api/agent/p2",
+					{
+						serviceCode: "DTA",
+						network: networkArr?.[n],
+					},
+					{
+						headers: {
+							email: `${
+								tokenBiller?.email
+									? tokenBiller?.email
+									: process.env.RINGO_EMAIL
+							}`,
+							password: `${
+								tokenBiller?.password
+									? tokenBiller?.password
+									: process.env.RINGO_PASSWORD
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data,
+					newData = [];
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						networkId: data?.[s]?.network,
+						planId: data?.[s]?.product_id,
+					});
+				}
+				returnedData = [...returnedData, ...newData];
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+
+		res.json({
+			msg: "Ringo data retrieved successfully",
+			length: returnedData?.length,
+			data: returnedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getOgdamsDataPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "ogdams", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+					"https://simhosting.ogdams.ng/api/v2/get/data/plans",
+					{
+						headers: {
+							Authorization: `Bearer ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.OGDAMS_KEY
+							}`,
+						},
+					}
+				),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = [];
+
+			if (data?.["1"]) {
+				data?.["1"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 1,
+						network: "MTN",
+					})
+				);
+			}
+			if (data?.["2"]) {
+				data?.["2"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 2,
+						network: "AIRTEL",
+					})
+				);
+			}
+			if (data?.["3"]) {
+				data?.["3"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 3,
+						network: "GLO",
+					})
+				);
+			}
+			if (data?.["4"]) {
+				data?.["4"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 4,
+						network: "9MOBILE",
+					})
+				);
+			}
+			if (data?.["5"]) {
+				data?.["5"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 5,
+					})
+				);
+			}
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Ogdams data retrieved successfully",
+			length: returnedData?.length,
+			data: returnedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getSMEPlugPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "smeplug", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://smeplug.ng/api/v1/data/plans", {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.SMEPLUG_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = [];
+
+			if (data?.["1"]) {
+				data?.["1"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 1,
+						planId: item?.id,
+						network: "MTN",
+					})
+				);
+			}
+			if (data?.["2"]) {
+				data?.["2"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 2,
+						planId: item?.id,
+						network: "AIRTEL",
+					})
+				);
+			}
+			if (data?.["3"]) {
+				data?.["3"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 3,
+						planId: item?.id,
+						network: "9MOBILE",
+					})
+				);
+			}
+			if (data?.["4"]) {
+				data?.["4"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 4,
+						planId: item?.id,
+						network: "GLO",
+					})
+				);
+			}
+			if (data?.["5"]) {
+				data?.["5"]?.forEach(item =>
+					returnedData?.push({
+						...item,
+						networkId: 5,
+						planId: item?.id,
+						network: "",
+					})
+				);
+			}
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "SME-PLUG data retrieved successfully",
+			length: returnedData?.length,
+			data: returnedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getUzoBestPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "uzobest", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://uzobestgsm.ng/api/v1/dataplans", {
+					headers: {
+						Authorization: tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.UZOBEST_KEY,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = [];
+
+			data?.forEach(item =>
+				returnedData?.push({
+					...item,
+					networkId:
+						item?.network === "9MOBILE"
+							? 3
+							: item?.network === "GLO"
+							? 4
+							: item?.network === "AIRTEL"
+							? 2
+							: 1,
+				})
+			);
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Uzobest data retrieved successfully",
+			length: returnedData?.length,
+			data: returnedData,
+			main: data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getVtpassDataPlans = async (req, res) => {
+	try {
+		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
+			returnedData = [];
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "vtpass", $options: "i" },
+		});
+
+		for (let n = 0; n < networkArr.length; n++) {
+			try {
+				var resp = await axios.get(
+					`https://sandbox.vtpass.com/api/service-variations?serviceID=${
+						networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
+					}-data`,
+					{
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY
+							}`,
+							"public-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.thirdApiKey
+									: process.env.VTPASS_PUBLIC_KEY
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.content?.varations
+						? resp?.data?.content?.varations
+						: resp?.data,
+					newData = [];
+
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						networkId: networkArr?.[n],
+						planId: data?.[s]?.variation_code,
+						network: networkArr?.[n]?.toUpperCase(),
+					});
+				}
+				returnedData = [...returnedData, ...newData];
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+
+		let cablesArr = ["dstv", "gotv", "startimes"],
+			returnedCables = {};
+
+		for (let n = 0; n < cablesArr.length; n++) {
+			try {
+				var resp = await axios.get(
+					`https://sandbox.vtpass.com/api/service-variations?serviceID=${cablesArr?.[n]}`,
+					{
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY
+							}`,
+							"public-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.thirdApiKey
+									: process.env.VTPASS_PUBLIC_KEY
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.content?.varations
+						? resp?.data?.content?.varations
+						: resp?.data,
+					newData = [];
+
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						code: data?.[s]?.variation_code,
+						price: data?.[s]?.variation_amount,
+						cable: cablesArr?.[n]?.toUpperCase(),
+					});
+				}
+				returnedCables = {
+					...returnedCables,
+					[cablesArr?.[n]]: newData,
+				};
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+
+		res.json({
+			msg: "Vtpass data retrieved successfully",
+			data: { data: returnedData, cables: returnedCables },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHonourworldBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "honourworld", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				"https://api.honourworld.com/api/v1/fetch/balance",
+				{
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Honourworld balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHonourworldDataPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "honourworld", $options: "i" },
+		});
+
+		try {
+			var resPackage = await axios.get(
+				`https://api.honourworld.com/api/v1/fetch/packages`,
+				{
+					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+
+		try {
+			var resTypes = await axios.get(
+				`https://api.honourworld.com/api/v1/tv/types`,
+				{
+					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+
+		try {
+			var resDisco = await axios.get(
+				`https://api.honourworld.com/api/v1/disco/types`,
+				{
+					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+
+		try {
+			var resData = await axios.get(
+				`https://api.honourworld.com/api/v1/get/data/plans`,
+				{
+					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+
+		// console.log({ data: resPackage?.data });
+		let dstv, gotv, startimes;
+		for (let i = 0; i < resPackage?.data?.length; i++) {
+			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("dstv")) {
+				dstv = resPackage?.data?.[i];
+			}
+			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("gotv")) {
+				gotv = resPackage?.data?.[i];
+			}
+			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("star")) {
+				startimes = resPackage?.data?.[i];
+			}
+			// console.log({ i: resPackage?.data?.[i] }, i);
+		}
+
+		res.json({
+			msg: "Honourworld data retrieved successfully",
+			data: {
+				cables: {
+					packages: { dstv, gotv, startimes },
+					types: [
+						...resTypes.data?.map(item => item?.slice(0, item?.indexOf("["))),
+					],
+				},
+				electricity: [
+					...resDisco.data?.map(item => item?.slice(0, item?.indexOf("["))),
+				],
+				data: [
+					...resData?.data?.map(item => {
+						return { ...item, networkId: item?.name };
+					}),
+				],
+			},
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getChosenPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "chosen", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://thechosendata.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.CHOOSENDATA_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = {},
+				returnedExam = [],
+				returnedCables = {},
+				dataPLan = data?.Dataplans,
+				cablePLan = data?.Cableplan,
+				examPLan = data?.Exam;
+
+			// Exam Sorting
+			if (examPLan?.WAEC) {
+				returnedExam?.push({
+					name: "WAEC",
+					amount: examPLan?.WAEC?.amount,
+				});
+			}
+			if (examPLan?.NECO) {
+				returnedExam?.push({
+					name: "NECO",
+					amount: examPLan?.NECO?.amount,
+				});
+			}
+			if (examPLan?.JAMB) {
+				returnedExam?.push({
+					name: "JAMB",
+					amount: examPLan?.JAMB?.amount,
+				});
+			}
+
+			// Cables sorting
+			if (cablePLan?.GOTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					gotv: [
+						...cablePLan?.GOTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 1,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.DSTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					dstv: [
+						...cablePLan?.DSTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 2,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.STARTIMEPLAN) {
+				returnedCables = {
+					...returnedCables,
+					startimes: [
+						...cablePLan?.STARTIMEPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 3,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedData = {
+					...returnedData,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedData = {
+					...returnedData,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedData = {
+					...returnedData,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedData = {
+					...returnedData,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			returnedData = {
+				...returnedData,
+				all: [
+					...returnedData?.mtn,
+					...returnedData?.glo,
+					...returnedData?.airtel,
+					...returnedData?.["9mobile"],
+				],
+			};
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Choosen data retrieved successfully",
+			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getRPIPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "rpi", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://www.rpidatang.com/api/user/", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.RPIDATA_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = {},
+				returnedExam = [],
+				returnedCables = {},
+				dataPLan = data?.Dataplans,
+				cablePLan = data?.Cableplan,
+				examPLan = data?.Exam;
+
+			// Exam Sorting
+			if (examPLan?.WAEC) {
+				returnedExam?.push({
+					name: "WAEC",
+					amount: examPLan?.WAEC?.amount,
+				});
+			}
+			if (examPLan?.NECO) {
+				returnedExam?.push({
+					name: "NECO",
+					amount: examPLan?.NECO?.amount,
+				});
+			}
+			if (examPLan?.JAMB) {
+				returnedExam?.push({
+					name: "JAMB",
+					amount: examPLan?.JAMB?.amount,
+				});
+			}
+
+			// Cables sorting
+			if (cablePLan?.GOTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					gotv: [
+						...cablePLan?.GOTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 1,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.DSTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					dstv: [
+						...cablePLan?.DSTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 2,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.STARTIMEPLAN) {
+				returnedCables = {
+					...returnedCables,
+					startime: [
+						...cablePLan?.STARTIMEPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 3,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedData = {
+					...returnedData,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedData = {
+					...returnedData,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedData = {
+					...returnedData,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedData = {
+					...returnedData,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			returnedData = {
+				...returnedData,
+				all: [
+					...returnedData?.mtn,
+					...returnedData?.glo,
+					...returnedData?.airtel,
+					...returnedData?.["9mobile"],
+				],
+			};
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "RPi data retrieved successfully",
+			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const addBiller = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { name, apiKey, email, password, secondApiKey, thirdApiKey } =
+			req?.body;
+
+		let billerArr = [
+				"ringo",
+				"smeplug",
+				"chosen",
+				"ogdams",
+				"rpi",
+				"mcd",
+				"uzobest",
+				"honourworld",
+				"husmo",
+				"vtpass",
+			],
+			checked = [],
+			checkedName = [];
+
+		for (let b = 0; b < billerArr.length; b++) {
+			if (!name?.toLowerCase()?.includes(billerArr?.[b])) checked?.push(false);
+			else {
+				checked?.push(true);
+				checkedName?.push(billerArr?.[b]);
+			}
+		}
+
+		if (checked?.every(item => !item))
+			return ErrorResponse(
+				res,
+				400,
+				"Name not a preprocessed biller name",
+				"name"
+			);
+
+		let findBillerExist = await BillerModel.findOne({
+			name: name?.toLowerCase(),
+		});
+
+		if (findBillerExist)
+			return ErrorResponse(res, 400, "Biller name exist", "name");
+		console.log({ checked, checkedName });
+		if (checkedName?.length > 0) {
+			for (let c = 0; c < checkedName.length; c++) {
+				let checker = await BillerModel.findOne({
+					billerId: { $regex: checkedName?.[c], $options: "i" },
+				});
+
+				if (checker)
+					return ErrorResponse(
+						res,
+						400,
+						`A semblance of biller name exist: '${checkedName?.[c]}'`,
+						"name"
+					);
+			}
+		}
+
+		let newBiller = new BillerModel({
+			name: name?.toLowerCase(),
+			apiKey,
+			email,
+			password,
+			billerId: checkedName?.[0],
+			secondApiKey,
+			thirdApiKey,
+		});
+
+		await newBiller?.save();
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `added biller ${name?.toUpperCase()}`,
+			domain: req?.userDomain,
+			reference: newBiller?._id,
+			IdPath: "Biller",
+			data: newBiller,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Biller ${name} included`,
+			data: { ...newBiller?._doc, user: req?.user },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getBiller = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let priArr = ["superadmin", "developer", "manager"];
+
+		let billers = await BillerModel.find().select(
+			priArr?.includes(req?.user?.privilege) ? "" : "name slug"
+		);
+
+		res.json({
+			msg: `Billers' retrieved successfully`,
+			data: billers,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const updateBiller = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { apiKey, email, password, name, secondApiKey, thirdApiKey } =
+				req?.body,
+			{ biller } = req?.params;
+
+		let errArr = [];
+
+		let checkIdBiller = isValidObjectId(biller);
+		if (!checkIdBiller)
+			errArr.push({
+				msg: "Invalid biller id",
+				param: "biller",
+			});
+		if (checkIdBiller) {
+			var findBiller = await BillerModel.findById(biller);
+
+			if (!findBiller)
+				errArr.push({
+					msg: "Invalid biller id",
+					param: "biller",
+				});
+		}
+
+		let findBillerExist = await BillerModel.findOne({
+			name: name?.toLowerCase(),
+		});
+
+		if (findBillerExist && findBillerExist?._id?.toString() !== biller)
+			return ErrorResponse(res, 400, "Biller name exist", "name");
+
+		await BillerModel.findByIdAndUpdate(
+			biller,
+			{
+				password: password ? password : findBiller?.password,
+				apiKey: apiKey ? apiKey : findBiller?.apiKey,
+				thirdApiKey: thirdApiKey ? thirdApiKey : findBiller?.thirdApiKey,
+				secondApiKey: secondApiKey ? secondApiKey : findBiller?.secondApiKey,
+				email: email ? email : findBiller?.email,
+				name: name ? name?.toLowerCase() : findBiller?.name,
+			},
+			{ new: true }
+		);
+
+		let updatedData = await BillerModel.findById(biller);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `updated biller ${updatedData?.name?.toUpperCase()} entries`,
+			domain: req?.userDomain,
+			reference: updatedData?._id,
+			IdPath: "Biller",
+			data: findBiller,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Biller ${updatedData?.name} detail updated`,
+			data: updatedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const deleteBiller = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { biller } = req?.params;
+
+		let errArr = [];
+
+		let checkIdBiller = isValidObjectId(biller);
+		if (!checkIdBiller)
+			errArr.push({
+				msg: "Invalid biller id",
+				param: "biller",
+			});
+		if (checkIdBiller) {
+			var findBiller = await BillerModel.findById(biller).populate();
+
+			if (!findBiller)
+				errArr.push({
+					msg: "Invalid biller id",
+					param: "biller",
+				});
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
+
+		await DataPlanModel.deleteMany({ biller });
+
+		await BillerModel.findByIdAndDelete(biller, { new: true });
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `deleted biller ${findBiller?.name?.toUpperCase()}`,
+			domain: req?.userDomain,
+			reference: findBiller?._id,
+			IdPath: "Biller",
+			data: findBiller,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `${findBiller?.name} deleted successfully`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getRingoBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "ringo", $options: "i" },
+		});
+
+		try {
+			var resp = await axios.post(
+				"https://www.api.ringo.ng/api/agent/p2",
+				{
+					serviceCode: "INFO",
+				},
+				{
+					headers: {
+						email: `${
+							tokenBiller?.email ? tokenBiller?.email : process.env.RINGO_EMAIL
+						}`,
+						password: `${
+							tokenBiller?.password
+								? tokenBiller?.password
+								: process.env.RINGO_PASSWORD
+						}`,
+					},
+				}
+			);
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Ringo balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getOgdamsBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "ogdams", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+					"https://simhosting.ogdams.ng/api/v1/get/balances",
+					{
+						headers: {
+							Authorization: `Bearer ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.OGDAMS_KEY
+							}`,
+						},
+					}
+				),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Ogdams balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getRPIBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "rpi", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://www.rpidatang.com/api/user/", {
+				headers: {
+					Authorization: `Token ${
+						tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.RPIDATA_KEY
+					}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "RPI balance retrieved successfully",
+			data: data?.user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getChosenBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "chosen", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://thechosendata.com/api/user", {
+				headers: {
+					Authorization: `Token ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.CHOOSENDATA_KEY
+					}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Choosen balance retrieved successfully",
+			data: data?.user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getMCDBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "mcd", $options: "i" },
+		});
+		try {
+			var resp = await axios.post(
+				"https://integration.mcd.5starcompany.com.ng/api/reseller/me",
+				{ service: "balance" },
+				{
+					headers: {
+						Authorization: `${
+							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.MCD_KEY
+						}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "MCD balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const addBillerFunding = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { amount, biller } = req?.body,
+			errArr = [];
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		let checkIdBiller = isValidObjectId(biller);
+		if (!checkIdBiller)
+			errArr.push({
+				msg: "Invalid biller id",
+				param: "biller",
+			});
+		if (checkIdBiller) {
+			var findBiller = await BillerModel.findById(biller);
+
+			if (!findBiller)
+				errArr.push({
+					msg: "Invalid biller id",
+					param: "biller",
+				});
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let newBillerFund = new BillerFundingModel({
+			amount,
+			biller,
+			user: req?.user?._id,
+			deviceProperties: req?.deviceInfo,
+			billerId: findBiller?.billerId,
+		});
+
+		await newBillerFund?.save();
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `added ${numberWithCommas(
+				amount
+			)} fund for biller ${findBiller?.name?.toUpperCase()}`,
+			domain: req?.userDomain,
+			reference: newBillerFund?._id,
+			IdPath: "BillerFunding",
+			data: newBillerFund,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Biller ${findBiller?.name} fund of ${numberWithCommas(
+				amount
+			)} included`,
+			data: { ...newBillerFund?._doc, user: req?.user },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getBillerFunding = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { year } = req?.query;
+
+		if (!year) year = moment().format("YYYY");
+
+		let billers = await BillerFundingModel.find({
+			createdAt: {
+				$gte: new Date(Number(year), 1, 1),
+				$lt: new Date(Number(year) + 1, 1, 1),
+			},
+		})
+			.populate("biller user")
+			.sort("-createdAt");
+
+		res.json({
+			msg: `Billers' funding retrieved successfully`,
+			data: billers,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHusmoBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "husmo", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://husmodataapi.com/api/user", {
+				headers: {
+					Authorization: `Token ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.HUSMODATA_KEY
+					}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Husmo balance retrieved successfully",
+			data: data?.user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHusmoPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "husmo", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://husmodataapi.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = {},
+				returnedExam = [],
+				returnedRecharge = [],
+				returnedCables = {},
+				dataPLan = data?.Dataplans,
+				rechargePLan = data?.recharge,
+				cablePLan = data?.Cableplan,
+				examPLan = data?.Exam;
+
+			// Exam Sorting
+			if (Array?.isArray(examPLan)) {
+				examPLan?.map(item =>
+					returnedExam?.push({ name: item?.exam_name, amount: item.amount })
+				);
+			}
+
+			// Cables sorting
+			if (cablePLan?.GOTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					gotv: [
+						...cablePLan?.GOTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 1,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.DSTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					dstv: [
+						...cablePLan?.DSTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 2,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.STARTIME) {
+				returnedCables = {
+					...returnedCables,
+					startimes: [
+						...cablePLan?.STARTIME?.map(item => {
+							return {
+								...item,
+								cablenameId: 3,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedData = {
+					...returnedData,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedData = {
+					...returnedData,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedData = {
+					...returnedData,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedData = {
+					...returnedData,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (rechargePLan?.mtn_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.mtn_pin];
+			}
+			if (rechargePLan?.glo_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.glo_pin];
+			}
+			if (rechargePLan?.airtel_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.airtel_pin];
+			}
+			if (rechargePLan?.["9mobile_pin"]) {
+				returnedRecharge = [
+					...returnedRecharge,
+					...rechargePLan?.["9mobile_pin"],
+				];
+			}
+			returnedData = {
+				...returnedData,
+				all: [
+					...returnedData?.mtn,
+					...returnedData?.glo,
+					...returnedData?.airtel,
+					...returnedData?.["9mobile"],
+				],
+			};
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "RPi data retrieved successfully",
+			data: {
+				data: returnedData,
+				exam: returnedExam,
+				cables: returnedCables,
+				recharge: returnedRecharge,
+			},
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};

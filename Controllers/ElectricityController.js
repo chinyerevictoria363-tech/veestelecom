@@ -1,0 +1,1679 @@
+import axios from "axios";
+import { validationResult } from "express-validator";
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import {
+	ErrorResponse,
+	getUniquePasscode,
+	numberWithCommas,
+} from "../Middlewares/ClassExports.cjs";
+import BillerModel from "../Models/BillerModel.js";
+import CategoryModel from "../Models/CategoryModel.js";
+import ContentModel from "../Models/ContentModel.js";
+import ElectricityModel from "../Models/ElectricityModel.js";
+import TransactionModel from "../Models/TransactionModel.js";
+import WalletModel from "../Models/WalletModel.js";
+import { dataValidationControl } from "./UserController.js";
+import { getSerialNo } from "./DataController.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import SettingsModel from "../Models/SettingsModel.js";
+import ActivityModel from "../Models/ActivityModel.js";
+
+export const buyElectricity = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { type, disco, phoneNumber, amount, meterNo } = req?.body;
+
+		let typeArr = ["PREPAID", "POSTPAID"],
+			errArr = [];
+
+		type = type?.toUpperCase();
+		disco = disco?.toUpperCase();
+
+		if (!typeArr?.includes(type))
+			errArr?.push([
+				{
+					msg: "Invalid meter type",
+					param: "type",
+					suggesstions: typeArr,
+				},
+			]);
+
+		var findDiscoId = await ElectricityModel.findOne({
+			disco: disco?.toUpperCase(),
+		});
+
+		if (!findDiscoId)
+			errArr?.push([
+				{
+					msg: "Disco not found, kindly double check",
+					param: "disco",
+				},
+			]);
+
+		if (findDiscoId) {
+			if (findDiscoId?.enabler !== "enable")
+				errArr?.push([
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "disco",
+					},
+				]);
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
+
+		var findPlanId = await CategoryModel.findById(
+			findDiscoId?.category
+		).populate("biller");
+
+		if (!findPlanId)
+			return ErrorResponse(
+				res,
+				400,
+				"Disco category not found, kindly double check",
+				"category"
+			);
+
+		if (findPlanId?.enabler !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"Service is not available at the moment, kindly check back later",
+				"network"
+			);
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			factorPrice = Number(amount);
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, "TN|E", {
+				user: req?.user?._id,
+				type: "electricity",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		let nameType = "",
+			resBuy,
+			dataRes;
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+			nameType = "ringo";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+			nameType = "rpi";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			nameType = "chosen";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+			nameType = "uzobest";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
+			nameType = "honourworld";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+			nameType = "vtpass";
+		}
+
+		if (!nameType)
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Service is not available at the moment, kindly check back later",
+					param: "biller",
+					details: "No biller available for this service",
+				},
+			]);
+
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
+
+		if (req?.userDomain === "test") {
+			if (Number(factorPrice) >= Number(wallet?.test_available))
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+		}
+
+		if (req?.userDomain === "live") {
+			if (Number(factorPrice) >= Number(wallet?.available))
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+		}
+
+		let update1 =
+			req?.userDomain === "test"
+				? {
+						test_available:
+							Number(wallet?.test_available) - Number(factorPrice),
+				  }
+				: {
+						available: Number(wallet?.available) - Number(factorPrice),
+				  };
+
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+
+		if (req?.userDomain === "live") {
+			if (nameType === "chosen" || nameType === "rpi") {
+				try {
+					let MeterType = 1;
+
+					if (type === typeArr[1]) MeterType = 2;
+					resBuy = await axios.post(
+						nameType === "chosen"
+							? `https://thechosendata.com/api/topup/`
+							: `https://www.rpidatang.com/api/billpayment/`,
+						{
+							disco_name: disco,
+							MeterType,
+							meter_number: meterNo,
+							amount,
+						},
+						{
+							headers: {
+								Authorization:
+									nameType === "chosen"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.CHOOSENDATA_KEY
+										  }`
+										: `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.RPIDATA_KEY
+										  }`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.code === 200
+								? 200
+								: resBuy?.data?.code === 424
+								? 300
+								: 400,
+						reference: resBuy?.data?.data?.ref,
+						message: resBuy?.data?.data?.msg,
+					};
+					console.log({ electricity: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "electricity",
+						transactionType: findPlanId?.categoryId,
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes: {
+								code: resErr?.data?.code === 424 ? 300 : 400,
+								reference: item_id,
+								msg: resErr?.error?.[0],
+							},
+						},
+						code: resErr?.data?.code === 424 ? 300 : 400,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference ? resErr?.reference : item_id,
+						statusText: resErr?.error?.[0] ? resErr?.error?.[0] : "failed",
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+					});
+					newTransactionFailed?.save();
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+					console.log({ errorAPI: resErr }, "electricity", nameType);
+					let er = resErr?.error
+						? resErr?.error?.[0]
+						: error?.message
+						? error?.message
+						: error;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "ringo") {
+				try {
+					resBuy = await axios.post(
+						`https://www.api.ringo.ng/api/agent/p2`,
+						{
+							serviceCode: "P-ELECT",
+							disco,
+							meterNo,
+							type,
+							amount,
+							phonenumber: phoneNumber,
+							request_id: item_id,
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status === "200"
+								? 200
+								: resBuy?.data?.status === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.TransRef
+							? resBuy?.data?.TransRef
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ electricity: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status !== "200") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.TransRef
+								? resBuy?.data?.TransRef
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						newTransactionFailed?.save();
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update
+						);
+						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `electricity-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "electricity",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						transactionType: findPlanId?.categoryId,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.message ? resErr?.message : "failed",
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						code: resErr?.code ? resErr?.code : 300,
+					});
+					newTransactionFailed?.save();
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+					console.log({ errorAPI: resErr }, "electricity", nameType);
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code ? resErr?.code : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "uzobest") {
+				try {
+					resBuy = await axios.post(
+						`https://uzobestgsm.ng/api/v1/purchase_electricity`,
+						{
+							phone_number: phone?.split(" ")?.join(""),
+							meter_type: type?.toLowerCase(),
+							amount,
+							disco_name: disco,
+							meter_number: meterNo,
+							customer_reference: item_id,
+						},
+						{
+							headers: {
+								Authorization: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.UZOBEST_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toLowerCase() === "successful"
+								? 200
+								: resBuy?.data?.status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.transaction_id
+							? resBuy?.data?.transaction_id
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						transactionType: findPlanId?.categoryId,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "electricity",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes: {
+								code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+								reference: resErr?.transaction_id
+									? resErr?.transaction_id
+									: item_id,
+								msg: resErr?.message,
+							},
+						},
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.transaction_id
+							? resErr?.transaction_id
+							: item_id,
+						statusText: resErr?.message ? resErr?.message : "failed",
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+					});
+					newTransactionFailed?.save();
+
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr }, "electricity", nameType);
+					let er = resErr?.msg ? resErr?.msg : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "honourworld") {
+				try {
+					resBuy = await axios.post(
+						`https://api.honourworld.com/api/v1/purchase/disco`,
+						{
+							type,
+							disco,
+							phoneNumber: phoneNumber?.split(" ")?.join(""),
+							amount,
+							meterNo,
+						},
+						{
+							headers: {
+								Authorization: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.HONOURWORLD_API_KEY
+								}`,
+							},
+						}
+					);
+					console.log(
+						{
+							electricity: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toString() === "200"
+								? 200
+								: resBuy?.data?.status?.toString() === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference
+							? resBuy?.data?.reference
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+
+					if (resBuy?.data?.code?.toString() !== "200") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference
+								? resBuy?.data?.reference
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						newTransactionFailed?.save();
+						console.log({ errorAPI: resBuy?.data }, "electricity");
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									param: nameType,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						transactionType: findPlanId?.categoryId,
+						provider: nameType,
+						item_id,
+						user: req?.user?._id,
+						deviceProperties: req?.deviceInfo,
+						type: "electricity",
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						status: false,
+						code: resErr?.code ? resErr?.code : 300,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.message ? resErr?.message : "failed",
+						amount,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+					});
+					newTransactionFailed?.save();
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log(
+						{ errorAPI: resErr, message: error?.message },
+						"electricity"
+					);
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
+			if (nameType === "vtpass") {
+				try {
+					let serviceID = "ibadan";
+					if (disco?.toLowerCase()?.includes("ikedc")) {
+						serviceID = "ikeja";
+					}
+					if (disco?.toLowerCase()?.includes("ekedc")) {
+						serviceID = "eko";
+					}
+					if (disco?.toUpperCase()?.includes("KEDCO")) {
+						serviceID = "kano";
+					}
+					if (disco?.toUpperCase()?.includes("PHED")) {
+						serviceID = "portharcourt";
+					}
+					if (disco?.toUpperCase()?.includes("JEC")) {
+						serviceID = "jos";
+					}
+					if (disco?.toUpperCase()?.includes("KAEDCO")) {
+						serviceID = "kaduna";
+					}
+					if (disco?.toUpperCase()?.includes("AEDC")) {
+						serviceID = "abuja";
+					}
+					if (disco?.toUpperCase()?.includes("EEDC")) {
+						serviceID = "enugu";
+					}
+					if (disco?.toUpperCase()?.includes("BEDC")) {
+						serviceID = "benin";
+					}
+					if (disco?.toUpperCase()?.includes("IBEDC")) {
+						serviceID = "ibadan";
+					}
+
+					resBuy = await axios.post(
+						process.env?.MY_ENV === "production"
+							? `https://vtpass.com/api/pay`
+							: `https://sandbox.vtpass.com/api/pay`,
+						{
+							phone: phoneNumber?.split(" ")?.join(""),
+							serviceID: `${serviceID}-electric`,
+							request_id: item_id?.slice(item_id?.lastIndexOf("|") + 1),
+							amount,
+							variation_code: type,
+							billersCode: meterNo,
+						},
+						{
+							headers: {
+								"api-key": `${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.VTPASS_KEY
+								}`,
+								"secret-key": `${
+									tokenBiller?.apiKey
+										? tokenBiller?.secondApiKey
+										: process.env.VTPASS_SECRET_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.content?.transactions?.status === "delivered"
+								? 200
+								: resBuy?.data?.content?.transactions?.status === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.content?.transactions?.transactionId
+							? resBuy?.data?.content?.transactions?.transactionId
+							: item_id,
+						msg: resBuy?.data?.response_description,
+					};
+					console.log({ electricity: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference,
+							statusText: dataRes?.msg ? dataRes?.msg : "failed",
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+						newTransactionFailed?.save();
+
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
+						let er = dataRes?.msg;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `electricity-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "electricity",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resBuy?.data,
+						},
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						transactionType: findPlanId?.categoryId,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.reference ? resErr?.reference : item_id,
+						statusText: resErr?.message ? resErr?.message : "failed",
+						code: resErr?.code ? resErr?.code : 300,
+					});
+					newTransactionFailed?.save();
+
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					console.log({ errorAPI: resErr }, "electricity", nameType);
+					let er = resErr?.message ? resErr?.message : error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code ? resErr?.code : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+		}
+
+		if (req?.userDomain === "live")
+			if (!resBuy)
+				return ErrorResponse(
+					res,
+					400,
+					"Transaction could not be completed, please try again later",
+					nameType
+				);
+
+		var debitWallet =
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available,
+			actualAmount = factorPrice;
+
+		if (nameType === "ringo") {
+			actualAmount = resBuy?.data?.amountCharged;
+		}
+		if (nameType === "rpi") {
+			actualAmount = resBuy?.data?.paid_amount;
+		}
+		if (nameType === "vtpass") {
+			actualAmount = resBuy?.data?.content?.transactions?.total_amount;
+		}
+
+		var newTransaction = new TransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "electricity",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				disco,
+				type,
+				meterNo,
+				phoneNumber,
+				amount: factorPrice,
+				resData: resBuy?.data,
+				dataRes,
+				token: resBuy?.data?.Token ? resBuy?.data?.Token : resBuy?.data?.token,
+				unit: resBuy?.data?.Units ? resBuy?.data?.Units : resBuy?.data?.unit,
+			},
+			amount: factorPrice,
+			actualAmount,
+			reference: dataRes?.reference
+				? dataRes?.reference
+				: getUniquePasscode(10),
+			statusText: dataRes?.msg ? dataRes?.msg : "success",
+			description: `${type} ${findDiscoId?.disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			transactionType: findPlanId?.categoryId,
+		});
+		newTransaction?.save();
+
+		try {
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: req?.user?._id,
+				title: "wallet",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var newHistory = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: debitWallet,
+			balance: debitWallet - Number(factorPrice),
+			amount: factorPrice,
+			description: `${disco} electricity purchase`,
+			item_id: wallet_item_id,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			deviceProperties: req?.deviceInfo,
+			usage: "electricity",
+		});
+
+		await newHistory?.save();
+
+		let settings = await SettingsModel.find(),
+			commission = 1;
+
+		if (settings?.length > 0) {
+			commission = settings?.[0]?.electricityCommission;
+		}
+
+		var returnValue = (commission / 100) * Number(amount);
+
+		try {
+			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+				user: req?.user?._id,
+				title: "commission",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		var debitComm =
+			req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
+
+		var newHistory2 = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: Number(debitComm),
+			balance: Number(debitComm) + Number(returnValue),
+			title: "commission",
+			type: "credit",
+			usage: "electricity",
+			description: `${disco} electricity purchase`,
+			amount: returnValue,
+			item_id: commission_item_id,
+			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
+			channel: req?.userAuth,
+		});
+
+		await newHistory2?.save();
+
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_commission:
+							Number(wallet?.test_commission) + Number(returnValue),
+				  }
+				: {
+						commission: Number(wallet?.commission) + Number(returnValue),
+				  };
+
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+
+		res.json({
+			msg: `${type} ${
+				findDiscoId?.disco
+			} electricity purchase of NGN ${numberWithCommas(
+				Number(factorPrice).toFixed(2)
+			)} for ${meterNo} successful`,
+			data:
+				req?.userAuth === "api"
+					? {
+							...dataRes,
+							reference: item_id,
+							msg: newTransaction?.description,
+							token: resBuy?.data?.Token
+								? resBuy?.data?.Token
+								: resBuy?.data?.token,
+							unit: resBuy?.data?.Units
+								? resBuy?.data?.Units
+								: resBuy?.data?.unit,
+					  }
+					: { ...newTransaction?._doc, user: req?.user },
+		});
+	} catch (error) {
+		if (newHistory) {
+			await WalletHistory.findByIdAndDelete(newHistory?._id);
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available: Number(wallet?.test_available) + Number(amount),
+							test_commission:
+								Number(wallet?.test_commission) - Number(returnValue),
+					  }
+					: {
+							available: Number(wallet?.available) - Number(amount),
+							commission: Number(wallet?.commission) + Number(returnValue),
+					  };
+			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+		}
+		if (newTransaction)
+			await TransactionModel.findByIdAndDelete(newTransaction?._id);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const validateELectricityMeterNo = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { meterNo, type, disco } = req?.body;
+
+		let typeArr = ["PREPAID", "POSTPAID"];
+
+		type = type?.toUpperCase();
+		disco = disco?.toUpperCase();
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 404, "", "", [
+				{
+					msg: "Invalid electricity type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let nameType = "vtpass",
+			resBuy;
+
+		let tokenBiller = await BillerModel.findOne({
+			name: { $regex: nameType, $options: "i" },
+		});
+
+		if (nameType === "vtpass") {
+			try {
+				let serviceID = "ibadan";
+				if (disco?.toLowerCase()?.includes("ikedc")) {
+					serviceID = "ikeja";
+				}
+				if (disco?.toLowerCase()?.includes("ekedc")) {
+					serviceID = "eko";
+				}
+				if (disco?.toUpperCase()?.includes("KEDCO")) {
+					serviceID = "kano";
+				}
+				if (disco?.toUpperCase()?.includes("PHED")) {
+					serviceID = "portharcourt";
+				}
+				if (disco?.toUpperCase()?.includes("JEC")) {
+					serviceID = "jos";
+				}
+				if (disco?.toUpperCase()?.includes("KAEDCO")) {
+					serviceID = "kaduna";
+				}
+				if (disco?.toUpperCase()?.includes("AEDC")) {
+					serviceID = "abuja";
+				}
+				if (disco?.toUpperCase()?.includes("EEDC")) {
+					serviceID = "enugu";
+				}
+				if (disco?.toUpperCase()?.includes("BEDC")) {
+					serviceID = "benin";
+				}
+				if (disco?.toUpperCase()?.includes("IBEDC")) {
+					serviceID = "ibadan";
+				}
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/merchant-verify`
+						: `https://sandbox.vtpass.com/api/merchant-verify`;
+
+				resBuy = await axios.post(
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/merchant-verify`
+						: `https://sandbox.vtpass.com/api/merchant-verify`,
+					{
+						serviceID: `${serviceID}-electric`?.toLowerCase(),
+						type: type?.toLowerCase(),
+						billersCode: meterNo,
+					},
+					{
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY
+							}`,
+							"secret-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.secondApiKey
+									: process.env.VTPASS_SECRET_KEY
+							}`,
+						},
+					}
+				);
+				console.log({ electricity: resBuy?.data }, nameType);
+				if (resBuy?.data?.content?.error) {
+					console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
+					let er = resBuy?.data?.content?.error;
+					return ErrorResponse(res, 400, null, null, null, {
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			} catch (error) {
+				let resErr = error.response?.data;
+				console.log({ errorAPI: resErr }, "electricity", nameType);
+				let er = resErr?.message ? resErr?.message : error?.message;
+				return ErrorResponse(res, 400, null, null, null, {
+					code: resErr?.code ? resErr?.code : 300,
+					error: [
+						{
+							param: `electricity-${nameType}`,
+							msg:
+								er === "Server Error" || er?.includes("getaddrinfo")
+									? `Service currently unavailable, try again later.${
+											req?.user?.isAdmin
+												? ` ${nameType?.toUpperCase()} returned ${er}`
+												: ""
+									  }`
+									: er,
+						},
+					],
+				});
+			}
+		}
+
+		res.json({ msg: `${disco} validation successful`, data: resBuy?.data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getELectricityDisco = async (req, res) => {
+	try {
+		let find = {};
+		if (!req?.url?.includes("/direct-electricity"))
+			find = { enabler: "enable" };
+
+		let data = await ElectricityModel?.find(find)
+				.populate(`category`, "name")
+				.sort("disco category"),
+			returnedData = [];
+
+		for (let d = 0; d < data.length; d++) {
+			if (req?.userAuth === "api") {
+				let datum = {
+					image: data?.[d]?.image,
+					disco: data?.[d]?.disco,
+					fullname: data?.[d]?.fullname,
+				};
+				returnedData?.push(datum);
+			} else {
+				returnedData?.push(data?.[d]);
+			}
+		}
+
+		res.json({ msg: "Electricity retrieved successfully", data: returnedData });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const addDiscoType = async (req, res) => {
+	try {
+		let { image, disco, fullname, category } = req.body;
+
+		var finalData = [],
+			savedData = [],
+			errArr = [];
+
+		let checkIdCategory = isValidObjectId(category);
+		if (!checkIdCategory)
+			errArr.push({
+				msg: "Invalid category id",
+				param: "category",
+			});
+		if (checkIdCategory) {
+			var findCategory = await CategoryModel.findById(category);
+
+			if (!findCategory)
+				errArr.push({
+					msg: "Invalid category id",
+					param: "category",
+				});
+		}
+
+		await dataValidationControl(
+			res,
+			[image],
+			finalData,
+			savedData,
+			errArr,
+			"image"
+		);
+
+		let checkDP = await ElectricityModel.findOne({
+			disco: disco?.toUpperCase(),
+		});
+		if (checkDP)
+			errArr?.push({
+				msg: "Electricity disco exist",
+				param: "disco",
+			});
+		let checkDPFull = await ElectricityModel.findOne({
+			fullname: fullname?.toUpperCase(),
+		});
+		if (checkDPFull)
+			errArr?.push({
+				msg: "Electricity fullname exist",
+				param: "fullname",
+			});
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		var newSet = new ElectricityModel({
+			disco: disco?.toUpperCase(),
+			fullname,
+			image: savedData?.[0],
+			category,
+		});
+		await newSet.save();
+
+		for (let f = 0; f < savedData.length; f++) {
+			try {
+				await ContentModel.findByIdAndUpdate(
+					savedData[f],
+					{
+						reference: newSet?._id,
+						user: req?.user?._id,
+					},
+					{ new: true }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+		}
+
+		let sendIt = await ElectricityModel.findById(newSet?._id).populate(
+			`category`,
+			"name"
+		);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `added disco ${disco?.toUpperCase()}`,
+			domain: req?.userDomain,
+			reference: newSet?._id,
+			IdPath: "Electricity",
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Disco ${fullname} added`,
+			data: sendIt,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const editDiscoType = async (req, res) => {
+	try {
+		let { image, disco, fullname, enabler } = req.body,
+			{ electricity } = req?.params;
+
+		var finalData = [],
+			savedData = [],
+			errArr = [];
+
+		let checkIdElectricity = isValidObjectId(electricity);
+		if (!checkIdElectricity)
+			errArr.push({
+				msg: "Invalid electricity id",
+				param: "electricity",
+			});
+		if (checkIdElectricity) {
+			var findElectricity = await ElectricityModel.findById(electricity);
+
+			if (!findElectricity)
+				errArr.push({
+					msg: "Invalid electricity id",
+					param: "electricity",
+				});
+		}
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		if (!image?._id) {
+			await dataValidationControl(
+				res,
+				[image],
+				finalData,
+				savedData,
+				errArr,
+				"image"
+			);
+		}
+
+		let checkDP = await ElectricityModel.findOne({
+			disco: disco?.toUpperCase(),
+		});
+		if (checkDP && checkDP?._id?.toString() !== electricity)
+			errArr?.push({
+				msg: "Electricity disco exist",
+				param: "disco",
+			});
+		let checkDPFull = await ElectricityModel.findOne({
+			fullname,
+		});
+
+		if (checkDPFull && checkDPFull?._id?.toString() !== electricity)
+			errArr?.push({
+				msg: "Electricity fullname exist",
+				param: "fullname",
+			});
+
+		if (enabler) {
+			let enableArr = ["enable", "disable"];
+			if (!enableArr?.includes(enabler))
+				errArr.push({
+					msg: "Invalid enabler option, kindly double check",
+					param: "enabler",
+					suggestions: enableArr,
+				});
+		}
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		var newSet = await ElectricityModel.findByIdAndUpdate(
+			electricity,
+			{
+				disco: disco ? disco?.toUpperCase() : findElectricity?.disco,
+				fullname: fullname ? fullname : findElectricity?.fullname,
+				enabler: enabler ? enabler : findElectricity?.enabler,
+				image: !image?._id ? savedData?.[0] : findElectricity?.image,
+			},
+			{ new: true }
+		);
+
+		if (!image?._id) {
+			for (let f = 0; f < savedData.length; f++) {
+				try {
+					await ContentModel.findByIdAndUpdate(
+						savedData[f],
+						{
+							reference: newSet?._id,
+							user: req?.user?._id,
+						},
+						{ new: true }
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					return ErrorResponse(res, 400, error.message);
+				}
+			}
+		}
+
+		let sendIt = await ElectricityModel.findById(newSet?._id).populate(
+			`category`,
+			"name"
+		);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `edited disco ${sendIt?.disco?.toUpperCase()} entries`,
+			domain: req?.userDomain,
+			reference: sendIt?._id,
+			IdPath: "Electricity",
+			data: findElectricity,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Disco ${
+				fullname ? fullname : findElectricity?.fullname
+			} updated successfully`,
+			data: sendIt,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteELectricityPlan = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { electricity } = req?.params;
+
+		let errArr = [];
+
+		let checkId = isValidObjectId(electricity);
+		if (!checkId)
+			errArr.push({
+				msg: "Invalid electricity id",
+				param: "electricity",
+			});
+
+		if (checkId) {
+			var findId = await ElectricityModel.findById(electricity).populate(
+				"category"
+			);
+
+			if (!findId)
+				errArr.push({
+					msg: "Invalid electricity id",
+					param: "electricity",
+				});
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		await ElectricityModel.findByIdAndDelete(electricity, { new: true });
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `deleted disco ${findId?.disco?.toUpperCase()}`,
+			domain: req?.userDomain,
+			reference: findId?._id,
+			IdPath: "Electricity",
+			data: findId,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Electricity disco ${findId?.fullname} deleted successfully`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const toggleAllDiscoPlan = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { enabler } = req?.query;
+		let errArr = [];
+
+		if (enabler) {
+			let enableArr = ["enable", "disable"];
+			if (!enableArr?.includes(enabler))
+				errArr.push({
+					msg: "Invalid enabler option, kindly double check",
+					param: "enabler",
+					suggestions: enableArr,
+				});
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		await ElectricityModel.updateMany({}, { enabler }, { new: true });
+
+		let data = await ElectricityModel.find()
+			.populate(`category`, "name")
+			.sort("disco category");
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `toggled all disco status to ${enabler}d`,
+			domain: req?.userDomain,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `All disco ${enabler}d successfully`,
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};

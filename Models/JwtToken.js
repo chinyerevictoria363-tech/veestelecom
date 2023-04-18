@@ -1,0 +1,18 @@
+import mongoose from "mongoose";
+
+const JwtTokenSchema = new mongoose.Schema(
+	{
+		user: {
+			type: String,
+			required: true,
+		},
+		token: {
+			type: String,
+			required: true,
+		},
+		domain: { type: String, default: "live" },
+	},
+	{ timestamps: true }
+);
+
+export default mongoose.model("JwtToken", JwtTokenSchema);

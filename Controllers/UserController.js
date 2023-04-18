@@ -1,0 +1,1893 @@
+import bcrypt from "bcryptjs";
+import moment from "moment";
+import { validationResult } from "express-validator";
+import {
+	APIfeatures,
+	ErrorResponse,
+	getUniquePasscode,
+	pagination,
+} from "../Middlewares/ClassExports.cjs";
+import UserModel from "../Models/UserModel.js";
+import LoginModel from "../Models/LoginModel.js";
+import jwt from "jsonwebtoken";
+import ContentModel from "../Models/ContentModel.js";
+import { removeGeneral } from "../Routes/FileUpload.js";
+import { EmailGmail } from "../Middlewares/Mailer.js";
+import WalletModel from "../Models/WalletModel.js";
+import axios from "axios";
+import TransactionModel from "../Models/TransactionModel.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import { isValidObjectId } from "../Middlewares/Auth.js";
+import UseCaseModel from "../Models/UseCaseModel.js";
+import JwtToken from "../Models/JwtToken.js";
+
+export const RegisterUser = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.registration !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"registration"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { firstName, lastName, email, telephone, password } = req.body;
+
+		let errArr = [];
+
+		if (!validateEmail(email))
+			errArr.push({ msg: "Invalid email", param: "email" });
+
+		const checkEmail = await UserModel.findOne({ email });
+		if (checkEmail) errArr.push({ msg: "Email exist", param: "email" });
+
+		const checkTelephone = await UserModel.findOne({ telephone });
+		if (checkTelephone)
+			errArr.push({ msg: "Telephone number exist", param: "telephone" });
+
+		if (password.length < 6)
+			errArr.push({
+				msg: `${password}, Password length required of minimum length of 6...`,
+				param: "password",
+			});
+
+		if (
+			!/\d/.test(password) ||
+			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(password)
+		)
+			errArr.push({
+				msg: `${password}, Password must have at least a number and a special character`,
+				param: "password",
+			});
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		var newUser, token;
+		do {
+			token = getUniquePasscode(5);
+
+			var checkToken = await UserModel.findOne({ token });
+		} while (checkToken);
+
+		// Create salt && hash
+		// Encrypt password
+		let salt = await bcrypt.genSalt(12);
+		// Save password
+		let savePassword = await bcrypt.hash(password, salt);
+		// Save data in database
+
+		let datumm = {
+			firstName,
+			lastName,
+			email,
+			telephone,
+			password: savePassword,
+		};
+
+		newUser = new UserModel(
+			usecase?.[0]?.otpRegistration !== "enable"
+				? {
+						...datumm,
+						isEmailVerified: true,
+						status: true,
+						statusText: "activated",
+						case: "direct",
+				  }
+				: { ...datumm, token }
+		);
+
+		await newUser.save();
+		if (usecase?.[0]?.otpRegistration === "enable") {
+			try {
+				let mailSend = await mailProcessUser({
+					...newUser?._doc,
+				});
+
+				if (!mailSend && typeof mailSend !== "undefined")
+					return ErrorResponse(res, 400, "Technical issue with mailing system");
+			} catch (error) {
+				await UserModel.findByIdAndDelete(newUser?._id);
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "mail");
+			}
+		}
+		if (usecase?.[0]?.otpRegistration !== "enable") {
+			try {
+				var levelCheck = 1;
+				do {
+					var wallet_id =
+						levelCheck === 1
+							? telephone?.slice(telephone?.length - 10)
+							: getUniquePasscode(10);
+
+					var checkWalletId = await WalletModel.findOne({ wallet_id });
+					levelCheck = levelCheck + 1;
+				} while (checkWalletId);
+
+				var newWallet = new WalletModel({
+					user: newUser?._id,
+					wallet_id,
+				});
+				await newWallet.save();
+			} catch (error) {
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await UserModel.findByIdAndDelete(newUser?._id, { new: true });
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "wallet");
+			}
+
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				try {
+					var resAuth = await axios.post(
+						`/api/v1/auth/login`,
+						{},
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							auth: {
+								username: process?.env?.MONNIFY_API_KEY,
+								password: process?.env?.MONNIFY_SECRET_KEY,
+							},
+						}
+					);
+				} catch (error) {
+					await WalletModel.findByIdAndDelete(newWallet?._id);
+					await UserModel.findByIdAndUpdate(newUser?._id, { new: true });
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.error_description
+							? error?.response?.data?.error_description
+							: error?.message
+					);
+				}
+			}
+
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				try {
+					let data = {
+						accountReference: wallet_id,
+						accountName: `${newUser?.lastName} ${newUser?.firstName}`,
+						currencyCode: "NGN",
+						contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+						customerEmail: newUser?.email,
+						customerName: `${newUser?.lastName} ${newUser?.firstName}`,
+						getAllAvailableBanks: true,
+					};
+
+					var resMon = await axios.post(
+						`/api/v2/bank-transfer/reserved-accounts`,
+						data,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				} catch (error) {
+					await WalletModel.findByIdAndDelete(newWallet?._id);
+					await UserModel.findByIdAndUpdate(newUser?._id, { new: true });
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.responseMessage
+							? error?.response?.data?.responseMessage
+							: error?.message
+					);
+				}
+			}
+
+			await UserModel.findByIdAndUpdate(
+				newUser?._id,
+				{ wallet: newWallet?._id },
+				{ new: true }
+			);
+		}
+		console.log({ token, email }, "registration");
+		res.status(201).json({
+			status: "Okay",
+			msg: `Welcome ${lastName} ${firstName}${
+				usecase?.[0]?.otpRegistration !== "enable"
+					? "please login to continue"
+					: ", please visit your mail to verify your account"
+			}`,
+			data: usecase?.[0]?.otpRegistration,
+		});
+	} catch (error) {
+		if (usecase?.[0]?.otpRegistration !== "enable") {
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				if (resMon?.data?.responseBody) {
+					await axios.delete(
+						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				}
+			}
+		}
+		console.log(error.message);
+		await UserModel.findByIdAndDelete(newUser?._id);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+// @route POST /api/v1.1/user/login
+// @desc Login User
+// @access Public User
+export const LoginUser = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		// local-password @Pass4019
+
+		let { email, password } = req.body;
+
+		let userData = await UserModel.findOne({
+			$or: [{ telephone: email }, { email }],
+		});
+
+		// If no user in db
+		if (!userData) {
+			return ErrorResponse(res, 400, "Email/Telephone does not exist", "email");
+		}
+
+		// If no user in db
+		if (!userData.isEmailVerified) {
+			return ErrorResponse(
+				res,
+				400,
+				"Please verify your email to continue...",
+				"email"
+			);
+		}
+
+		// Know user found by email, comparing password
+		let isMatch = await bcrypt.compare(password, userData.password);
+		let findLogin = await LoginModel.findOne({ user: userData?._id });
+
+		if (findLogin && !findLogin?.status) {
+			if (moment(findLogin?.duration).diff(moment(), "m") <= 0) {
+				await LoginModel.findByIdAndUpdate(
+					findLogin?._id,
+					{
+						attempt: 0,
+						status: true,
+						statusText: "active",
+						duration: null,
+						no_of_suspension: findLogin?.no_of_suspension + 1,
+					},
+					{ new: true }
+				);
+			} else {
+				return ErrorResponse(
+					res,
+					400,
+					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
+						findLogin?.duration
+					)}`,
+					"login"
+				);
+			}
+		}
+
+		// If error
+		if (!isMatch) {
+			if (findLogin) {
+				await LoginModel.findByIdAndUpdate(
+					findLogin?._id,
+					{
+						attempt: findLogin?.attempt + 1,
+					},
+					{ new: true }
+				);
+			} else {
+				findLogin = new LoginModel({
+					user: userData?._id,
+					userPath: "User",
+					attempt: 1,
+				});
+
+				await findLogin.save();
+			}
+
+			if (Number(findLogin?.attempt) + 1 >= 5) {
+				await LoginModel.findByIdAndUpdate(
+					findLogin?._id,
+					{
+						status: false,
+						statusText: "suspended",
+						duration: moment().add(3, "h"),
+					},
+					{ new: true }
+				);
+				return ErrorResponse(
+					res,
+					400,
+					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
+						moment().add(3, "h")
+					)}`,
+					"login"
+				);
+			} else
+				return ErrorResponse(
+					res,
+					400,
+					`Invalid password...${
+						5 - (findLogin?.attempt + 1)
+					} attempt remaining`,
+					"password"
+				);
+		}
+
+		// If login success, create accesstoken
+		const accesstoken = createUserToken({
+			id: userData._id,
+			expAt: moment().add(1, "d"),
+		});
+		await UserModel.findOneAndUpdate(
+			{ _id: userData._id },
+			{ lastVisited: Date.now() }
+		);
+
+		await LoginModel.findOneAndUpdate(
+			{ user: userData?._id },
+			{ attempt: 0 },
+			{ new: true }
+		);
+
+		let userJwt = await JwtToken.findOne({ user: userData?._id });
+
+		if (userJwt) {
+			await JwtToken.findByIdAndUpdate(
+				userJwt?._id,
+				{ token: accesstoken },
+				{ new: true }
+			);
+		} else {
+			let newJwt = new JwtToken({ user: userData?._id, token: accesstoken });
+
+			await newJwt.save();
+		}
+
+		let user = await UserModel.findById(userData?._id)
+			.select(
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			});
+
+		res.json({
+			status: "Okay",
+			msg: `Welcome ${userData?.firstName} ${userData?.lastName}`,
+			token: accesstoken,
+			data: user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+// @route GET /api/v1.1/user
+// @desc Get User Details
+// @access Private Authenticated User
+export const getUserDetails = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let token = req.header("Authorization"),
+			verify = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET),
+			duration = moment
+				.duration(moment(verify?.expAt).diff(moment()))
+				.asHours();
+
+		if (duration < 6) {
+			var accesstoken = createUserToken({
+				id: req?.user?._id,
+				expAt: moment().add(1, "d"),
+			});
+
+			let userJwt = await JwtToken.findOne({ user: req?.user?._id });
+
+			if (userJwt) {
+				await JwtToken.findByIdAndUpdate(
+					userJwt?._id,
+					{ token: accesstoken },
+					{ new: true }
+				);
+			} else {
+				let newJwt = new JwtToken({ user: req?.user?._id, token: accesstoken });
+
+				await newJwt.save();
+			}
+		}
+
+		let user = await UserModel.findById(req?.user?._id)
+			.select(
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			});
+
+		res.json({
+			data: user,
+			token: duration < 6 ? accesstoken : null,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const createUserToken = (user, length) => {
+	return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, {
+		expiresIn: length ? length : "1d",
+	});
+};
+
+// @route GET /api/v1.1/user/activate/:email/:id
+// @desc Confirm User Mail Account
+// @access Public User
+export const confirmEmail = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { otp } = req.body;
+
+		var otpCheck = await UserModel.findOne({
+			token: otp,
+		});
+
+		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+
+		let getP = getUniquePasscode(),
+			password = `@Pass${getP}`;
+
+		// Create salt && hash
+		// Encrypt password
+		let salt = await bcrypt.genSalt(12);
+		// Save password
+		let savePassword = await bcrypt.hash(password, salt);
+		// Save data in database
+		console.log({ password, email: otpCheck?.email });
+		await UserModel.findByIdAndUpdate(
+			otpCheck?._id,
+			{
+				password: savePassword,
+				isEmailVerified: true,
+				token: "",
+			},
+			{ new: true }
+		);
+
+		try {
+			let mailSend = await mailProcessUser({
+				...newUser?._doc,
+				password,
+				type: "login",
+				subject: "Your login details",
+			});
+
+			if (!mailSend && typeof mailSend !== "undefined")
+				return ErrorResponse(res, 400, "Technical issue with mailing system");
+		} catch (error) {
+			await UserModel.findByIdAndUpdate(
+				otpCheck?._id,
+				{
+					isEmailVerified: false,
+					token: otpCheck?.token,
+				},
+				{ new: true }
+			);
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message);
+		}
+
+		res.json({
+			msg: "Account has been activated!, visit your mail for your login details",
+		});
+	} catch (error) {
+		await UserModel.findByIdAndUpdate(
+			otpCheck?._id,
+			{
+				isEmailVerified: false,
+				token: otpCheck?.token,
+			},
+			{ new: true }
+		);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const confirmEmail2 = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { otp } = req.body;
+
+		var otpCheck = await UserModel.findOne({
+			token: otp,
+		});
+
+		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+
+		if (otpCheck?.isAdmin) {
+			var getP = getUniquePasscode(),
+				password = `@Pass${getP}`;
+
+			// Create salt && hash
+			// Encrypt password
+			let salt = await bcrypt.genSalt(12);
+			// Save password
+			var savePassword = await bcrypt.hash(password, salt);
+			// Save data in database
+			console.log({ email: otpCheck?.email, password });
+		}
+
+		await UserModel.findByIdAndUpdate(
+			otpCheck?._id,
+			{
+				isEmailVerified: true,
+				token: "",
+				status: true,
+				statusText: "activated",
+				password: otpCheck?.isAdmin ? savePassword : otpCheck?.password,
+			},
+			{ new: true }
+		);
+
+		if (otpCheck?.isAdmin) {
+			try {
+				let mailSend = await mailProcessUser({
+					...otpCheck?._doc,
+					password,
+					type: "login",
+					subject: "Your login details",
+				});
+
+				if (!mailSend && typeof mailSend !== "undefined")
+					return ErrorResponse(res, 400, "Technical issue with mailing system");
+			} catch (error) {
+				await UserModel.findByIdAndUpdate(
+					otpCheck?._id,
+					{
+						isEmailVerified: false,
+						token: otpCheck?.token,
+						password: otpCheck?.password,
+						status: false,
+						statusText: "pending",
+					},
+					{ new: true }
+				);
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message);
+			}
+		}
+
+		var walletCheck = await WalletModel.findOne({ user: otpCheck?._id });
+
+		if (!walletCheck) {
+			try {
+				do {
+					var wallet_id = getUniquePasscode(10);
+
+					var checkWalletId = await WalletModel.findOne({ wallet_id });
+				} while (checkWalletId);
+
+				var newWallet = new WalletModel({
+					user: otpCheck?._id,
+					wallet_id,
+				});
+				await newWallet.save();
+			} catch (error) {
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await UserModel.findByIdAndUpdate(
+					otpCheck?._id,
+					{
+						isEmailVerified: false,
+						token: otpCheck?.token,
+						status: false,
+						statusText: "pending",
+						password: otpCheck?.password,
+					},
+					{ new: true }
+				);
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "wallet");
+			}
+
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				try {
+					var resAuth = await axios.post(
+						`/api/v1/auth/login`,
+						{},
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							auth: {
+								username: process?.env?.MONNIFY_API_KEY,
+								password: process?.env?.MONNIFY_SECRET_KEY,
+							},
+						}
+					);
+				} catch (error) {
+					await WalletModel.findByIdAndDelete(newWallet?._id);
+					await UserModel.findByIdAndUpdate(
+						otpCheck?._id,
+						{
+							isEmailVerified: false,
+							token: otpCheck?.token,
+							status: false,
+							statusText: "pending",
+							password: otpCheck?.password,
+						},
+						{ new: true }
+					);
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.error_description
+							? error?.response?.data?.error_description
+							: error?.message
+					);
+				}
+			}
+
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				try {
+					let data = {
+						accountReference: wallet_id,
+						accountName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
+						currencyCode: "NGN",
+						contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+						customerEmail: otpCheck?.email,
+						customerName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
+						getAllAvailableBanks: true,
+					};
+
+					var resMon = await axios.post(
+						`/api/v2/bank-transfer/reserved-accounts`,
+						data,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				} catch (error) {
+					await WalletModel.findByIdAndDelete(newWallet?._id);
+					await UserModel.findByIdAndUpdate(
+						otpCheck?._id,
+						{
+							isEmailVerified: false,
+							token: otpCheck?.token,
+							status: false,
+							statusText: "pending",
+							password: otpCheck?.password,
+						},
+						{ new: true }
+					);
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.responseMessage
+							? error?.response?.data?.responseMessage
+							: error?.message
+					);
+				}
+			}
+
+			await UserModel.findByIdAndUpdate(
+				otpCheck?._id,
+				{ wallet: newWallet?._id },
+				{ new: true }
+			);
+		}
+
+		res.json({
+			msg: `Account has been activated!, ${
+				otpCheck?.isAdmin
+					? "visit your mail for your login details"
+					: "you can now enjoy the service"
+			}`,
+		});
+	} catch (error) {
+		await UserModel.findByIdAndUpdate(
+			otpCheck?._id,
+			{
+				isEmailVerified: false,
+				token: otpCheck?.token,
+				status: false,
+				statusText: "pending",
+				password: otpCheck?.password,
+			},
+			{ new: true }
+		);
+		if (!walletCheck) {
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				if (resMon?.data?.responseBody) {
+					await axios.delete(
+						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				}
+			}
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export let mailProcessUser = async newDev => {
+	let mailT = `${process.env.DASHBOARD_ENDPOINT}/${
+		newDev?.type === "login" ? "login" : "activate"
+	}`;
+
+	let details = {
+		subject: newDev?.subject ? newDev?.subject : "Account Verification Link",
+		fullname: newDev?.fullname,
+		email: newDev?.email,
+		url: mailT,
+		// image: `${process.env.BACKEND_ENDPOINT}/Images/logo.png`,
+		type: newDev?.type,
+		password: newDev?.password,
+		token: newDev?.token,
+		privilege: newDev?.privilege ? newDev?.privilege : "user",
+	};
+
+	await EmailGmail(details);
+};
+
+export const resetPasswordUser = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { email } = req.body;
+
+		if (!validateEmail(email))
+			return res
+				.status(400)
+				.json({ error: [{ msg: "Invalid emails.", param: "email" }] });
+
+		let userData = await UserModel.findOne({ email });
+
+		// If no user in db
+		if (!userData)
+			return ErrorResponse(res, 404, "User does not exist", "email");
+
+		var token;
+		do {
+			token = getUniquePasscode(5);
+
+			var checkToken = await UserModel.findOne({ token });
+		} while (checkToken);
+		console.log({ token, email });
+		try {
+			let mailSend = await mailProcessUser({
+				fullname: `${userData?.lastName} ${userData?.lastName}`,
+				email,
+				token,
+				privilege: userData?.privilege,
+				subject: "Password Reset",
+				type: "reset",
+			});
+
+			if (!mailSend && typeof mailSend !== "undefined")
+				return ErrorResponse(res, 400, "Technical issue with mailing system");
+		} catch (error) {
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message);
+		}
+
+		await UserModel.findOneAndUpdate(
+			{ _id: userData._id },
+			{
+				token,
+				isToReset: true,
+			}
+		);
+
+		res.json({
+			msg: `Please input the token sent to you`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const validateResetOtp = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { otp, password } = req.body;
+
+		let otpCheck = await UserModel.findOne({
+			token: otp,
+		});
+
+		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+
+		let errArr = [];
+
+		if (!password || password.length < 6)
+			errArr.push({
+				msg: `${password}, Password length required of minimum length of 6...`,
+				param: "password",
+			});
+
+		if (
+			!/\d/.test(password) ||
+			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(password)
+		)
+			errArr.push({
+				msg: `${
+					password ? `${password}, ` : ""
+				}Password must have at least a number and a special character`,
+				param: "password",
+			});
+
+		let isMatch2 = await bcrypt.compare(password, otpCheck?.password);
+		// If error
+		if (isMatch2)
+			errArr.push({
+				msg: "Old password and intending new password cannot be the same...",
+				param: "password",
+			});
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		// Create salt && hash
+		// Encrypt password
+		let salt = await bcrypt.genSalt(12);
+		// Save password
+		let savePassword = await bcrypt.hash(password, salt);
+		// Save data in database
+
+		await UserModel.findOneAndUpdate(
+			{ _id: otpCheck?._id },
+			{
+				password: savePassword,
+				isToReset: false,
+				isThirdParty: false,
+				token: "",
+			},
+			{ new: true }
+		);
+
+		res.json({
+			msg: `Password reset successful`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const updateUserLogo = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { avatar } = req.body;
+
+		var finalData = [],
+			savedData = [],
+			errArr = [];
+
+		await dataValidationControl(
+			res,
+			[avatar],
+			finalData,
+			savedData,
+			errArr,
+			"avatar"
+		);
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		await UserModel.findOneAndUpdate(
+			{ _id: req?.user?._id },
+			{
+				avatar: savedData[0],
+			}
+		);
+
+		for (let f = 0; f < savedData.length; f++) {
+			try {
+				await ContentModel.findByIdAndUpdate(
+					savedData[f],
+					{
+						reference: req?.user?._id,
+						user: req?.user?._id,
+					},
+					{ new: true }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+		}
+		// console.log({ reqUser: req?.user });
+		if (req?.user?.avatar)
+			await ContentModel.findByIdAndDelete(req?.user?.avatar);
+
+		let user = await UserModel.findById(req?.user?._id)
+			.select(
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			});
+		res.json({ data: user, msg: "Profile picture updated successfully" });
+	} catch (error) {
+		if (savedData?.length > 0) {
+			await removeGeneral([avatar]);
+			for (let k = 0; k < savedData?.length; k++) {
+				await ContentModel.findByIdAndDelete(savedData[k]);
+			}
+		}
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const updateUserProfile = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { bio, firstName, lastName, date_of_birth, gender } = req.body;
+
+		let findUser = await UserModel.findById(req?.user?._id);
+
+		if (date_of_birth) {
+			var date = moment(date_of_birth);
+			if (!date.isValid())
+				return ErrorResponse(
+					res,
+					400,
+					"Date of birth format not valid",
+					"date_of_birth"
+				);
+
+			if (moment(date).diff(moment(), "d") > 0)
+				return ErrorResponse(
+					res,
+					400,
+					"Date of birth cannot be a future date",
+					"date_of_birth"
+				);
+		}
+
+		await UserModel.findOneAndUpdate(
+			{ _id: req?.user?._id },
+			{
+				bio: bio ? bio : findUser?.bio,
+				firstName: firstName ? firstName : findUser?.firstName,
+				lastName: lastName ? lastName : findUser?.lastName,
+				date_of_birth: date_of_birth
+					? moment(date_of_birth).add(moment().utcOffset() / 60, "h")
+					: findUser?.date_of_birth,
+				gender: gender ? gender?.toLowerCase() : findUser?.gender,
+			}
+		);
+
+		let user = await UserModel.findById(req?.user?._id)
+			.select(
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			});
+		res.json({ data: user, msg: "Profile updated successfully" });
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export let coundownTimer = time => {
+	let toDate = new Date(time).getTime(),
+		now = new Date().getTime(),
+		distance = toDate - now;
+
+	let hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+	let minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+
+	return `${hours}h:${minutes}m`;
+};
+
+export let validateEmail = email => {
+	const re =
+		/^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
+	return re.test(email);
+};
+
+export const dataValidationControl = async (
+	res,
+	data,
+	finalData,
+	savedData,
+	err,
+	title
+) => {
+	try {
+		for (let i = 0; i < data?.length; i++) {
+			if (!data[i]?.url)
+				err?.push({
+					msg: `Please check your ${
+						title ? title : "product"
+					} item, File response url  is required`,
+					param: "items",
+				});
+			if (!data[i]?.id)
+				err?.push({
+					msg: `Please check your ${
+						title ? title : "product"
+					} item, File response id  is required`,
+					param: "items",
+				});
+			if (!data[i]?.format)
+				err?.push({
+					msg: `Please check your ${
+						title ? title : "product"
+					} item, File response format  is required`,
+					param: "items",
+				});
+			if (!data[i]?.type)
+				err?.push({
+					msg: `Please check your ${
+						title ? title : "product"
+					} item, File response type  is required`,
+					param: "items",
+				});
+		}
+
+		for (let a = 0; a < data?.length; a++) {
+			let datum = {
+				url: data[a]?.url,
+				id: data[a]?.id,
+				format: data[a]?.format,
+				type: data[a]?.type,
+				name: data[a]?.name ? data[a]?.name : "",
+			};
+			finalData.push(datum);
+		}
+
+		if (err?.length > 0) return;
+
+		for (let s = 0; s < finalData?.length; s++) {
+			let saveMe = new ContentModel({
+				...finalData[s],
+			});
+
+			await saveMe.save();
+			savedData.push(saveMe._id);
+		}
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getUsers = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { search, type } = req?.query;
+
+		let typeArr = [
+			"superadmin",
+			"manager",
+			"accountant",
+			"developer",
+			"reseller",
+			"topuser",
+			"user",
+			"marketer",
+		];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Invalid user privilege type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let find = { privilege: type };
+
+		if (search) {
+			find = {
+				...find,
+				$or: [
+					{
+						firstName: { $regex: search, $options: "i" },
+					},
+					{
+						lastName: { $regex: search, $options: "i" },
+					},
+					{ email: { $regex: search, $options: "i" } },
+					{ telephone: { $regex: search, $options: "i" } },
+				],
+			};
+		}
+
+		let features = new APIfeatures(
+			UserModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query
+				.select("-password -token")
+				.populate("wallet"),
+			walletValue = [],
+			transactionValue = [];
+
+		let totalData = await UserModel.find(find).populate("wallet");
+
+		for (let i = 0; i < totalData.length; i++) {
+			if (totalData?.[i]?.wallet) {
+				walletValue?.push(totalData?.[i]?.wallet?.available);
+
+				let findTrans = await TransactionModel.find({
+					user: totalData?.[i]?._id,
+				});
+
+				let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
+
+				transactionValue?.push(amount);
+			}
+		}
+
+		let wallet = walletValue?.reduce((a, i) => (a += Number(i)), 0);
+		let transactions = transactionValue?.reduce((a, i) => (a += Number(i)), 0);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data.length
+		);
+
+		res.json({
+			data,
+			paginate,
+			wallet,
+			transactions,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const getUsersWalletPurchase = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { type } = req?.query,
+			{ user } = req?.params;
+
+		let typeArr = ["purchase", "wallet"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "invalid request type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let checkId = isValidObjectId(user);
+		if (!checkId) return ErrorResponse(res, 400, "User not found", "user");
+
+		let findThisIn = await UserModel.findById(user);
+
+		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
+
+		if (type === "purchase")
+			var purchaseHistory = await TransactionModel.find({
+				user,
+			})
+				.populate("user", "avatar lastName firstName email telephone")
+				.sort("-createdAt");
+		if (type === "wallet")
+			var walletHistory = await WalletHistory.find({
+				user,
+				title: "wallet",
+			})
+				.populate("user", "avatar lastName firstName email telephone")
+				.sort("-createdAt");
+
+		res.json({
+			msg: `${findThisIn?.lastName} ${type} history retrieved successfully`,
+			data: type === "wallet" ? walletHistory : purchaseHistory,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const RegisterAdmin = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { firstName, lastName, email, telephone, privilege } = req.body;
+
+		let typeArr = [
+			"superadmin",
+			"manager",
+			"accountant",
+			"developer",
+			// "reseller",
+			// "topuser",
+			// "user",
+			"marketer",
+		];
+
+		if (!typeArr?.includes(privilege))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Invalid user privilege type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let errArr = [];
+
+		if (!validateEmail(email))
+			errArr.push({ msg: "Invalid email", param: "email" });
+
+		const checkEmail = await UserModel.findOne({ email });
+		if (checkEmail)
+			errArr.push({
+				msg: `Email exist as a ${checkEmail?.privilege}`,
+				param: "email",
+			});
+
+		const checkTelephone = await UserModel.findOne({ telephone });
+		if (checkTelephone)
+			errArr.push({
+				msg: `Telephone number exist as a ${checkEmail?.privilege}`,
+				param: "telephone",
+			});
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		var newUser, token;
+		do {
+			token = getUniquePasscode(5);
+
+			var checkToken = await UserModel.findOne({ token });
+		} while (checkToken);
+
+		newUser = new UserModel({
+			firstName,
+			lastName,
+			email,
+			token,
+			telephone,
+			password: "@Pass4019",
+			privilege,
+			isAdmin: true,
+		});
+
+		await newUser.save();
+
+		try {
+			var levelCheck = 1;
+			do {
+				var wallet_id =
+					levelCheck === 1
+						? telephone?.slice(telephone?.length - 10)
+						: getUniquePasscode(10);
+
+				var checkWalletId = await WalletModel.findOne({ wallet_id });
+				levelCheck = levelCheck + 1;
+			} while (checkWalletId);
+
+			var newWallet = new WalletModel({
+				user: newUser?._id,
+				wallet_id,
+			});
+			await newWallet.save();
+		} catch (error) {
+			await WalletModel.findByIdAndDelete(newWallet?._id);
+			await UserModel.findByIdAndDelete(newUser?._id);
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message);
+		}
+
+		if (process.env?.MONNIFY_SECRET_KEY) {
+			try {
+				var resAuth = await axios.post(
+					`/api/v1/auth/login`,
+					{},
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						auth: {
+							username: process?.env?.MONNIFY_API_KEY,
+							password: process?.env?.MONNIFY_SECRET_KEY,
+						},
+					}
+				);
+			} catch (error) {
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await UserModel.findByIdAndDelete(newUser?._id);
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.error_description
+						? error?.response?.data?.error_description
+						: error?.message
+				);
+			}
+
+			try {
+				let data = {
+					accountReference: wallet_id,
+					accountName: `${lastName} ${firstName}`,
+					currencyCode: "NGN",
+					contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+					customerEmail: email,
+					customerName: `${lastName} ${firstName}`,
+					getAllAvailableBanks: true,
+				};
+
+				var resMon = await axios.post(
+					`/api/v2/bank-transfer/reserved-accounts`,
+					data,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			} catch (error) {
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await UserModel.findByIdAndDelete(newUser?._id);
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.responseMessage
+						? error?.response?.data?.responseMessage
+						: error?.message
+				);
+			}
+		}
+
+		try {
+			let mailSend = await mailProcessUser({
+				...newUser?._doc,
+				type: "admin",
+			});
+
+			if (!mailSend && typeof mailSend !== "undefined")
+				return ErrorResponse(res, 400, "Technical issue with mailing system");
+		} catch (error) {
+			await UserModel.findByIdAndDelete(newUser?._id);
+			await WalletModel.findByIdAndDelete(newWallet?._id);
+
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				await axios.delete(
+					`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			}
+
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message);
+		}
+		console.log({ token, email });
+
+		await UserModel.findByIdAndUpdate(
+			newUser?._id,
+			{ wallet: newWallet?._id },
+			{ new: true }
+		);
+
+		let newAdmin = await UserModel.findById(newUser?._id)
+			.select("-password -token")
+			.populate("wallet");
+
+		res.status(201).json({
+			status: "Okay",
+			msg: `If email exist, admin should visit mail to verify account`,
+			data: newAdmin,
+		});
+	} catch (error) {
+		console.log(error.message);
+		await UserModel.findByIdAndDelete(newUser?._id);
+		await WalletModel.findByIdAndDelete(newWallet?._id);
+
+		if (process.env?.MONNIFY_SECRET_KEY) {
+			if (resMon?.data?.responseBody) {
+				await axios.delete(
+					`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			}
+		}
+
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const updatePassword = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { oldPassword, newPassword } = req.body;
+		let userData = await UserModel.findById(req?.user?._id);
+		// Know user found by email, comparing password
+		let isMatch = await bcrypt.compare(oldPassword, userData.password);
+		let errArr = [];
+		// If error
+		if (!isMatch)
+			errArr.push({
+				msg: "Invalid old password...",
+				param: "oldPassword",
+			});
+
+		if (!newPassword || newPassword.length < 6)
+			errArr.push({
+				msg: `${newPassword}, Password length required of minimum length of 6...`,
+				param: "newPassword",
+			});
+
+		if (
+			!/\d/.test(newPassword) ||
+			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(newPassword)
+		)
+			errArr.push({
+				msg: `${
+					newPassword ? `${newPassword}, ` : ""
+				}Password must have at least a number and a special character`,
+				param: "newPassword",
+			});
+
+		let isMatch2 = await bcrypt.compare(newPassword, userData.password);
+
+		// If error
+		if (isMatch2)
+			errArr.push({
+				msg: "Old password and intending new password cannot be the same...",
+				param: "newPassword",
+			});
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		// Create salt && hash
+		// Encrypt password
+		let salt = await bcrypt.genSalt(12);
+		// Save password
+		let savePassword = await bcrypt.hash(newPassword, salt);
+		// Save data in database
+
+		await UserModel.findOneAndUpdate(
+			{ _id: req?.user?._id },
+			{
+				password: savePassword,
+			},
+			{ new: true }
+		);
+
+		res.json({ msg: "Password updated successfully" });
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const suspendRestoreUser = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { user } = req?.params;
+
+		let checkId = isValidObjectId(user);
+		if (!checkId) return ErrorResponse(res, 400, "User not found", "user");
+
+		let findThisIn = await UserModel.findById(user);
+
+		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
+
+		if (findThisIn?.privilege === "superadmin")
+			return ErrorResponse(res, 404, "User not valid", "user");
+
+		await UserModel.findByIdAndUpdate(
+			user,
+			{
+				status: !findThisIn?.status ? true : false,
+				statusText: !findThisIn?.status ? "activated" : "suspended",
+			},
+			{ new: true }
+		);
+
+		let data = await UserModel.findById(user)
+			.select("-password -token")
+			.populate("wallet");
+
+		res.json({
+			msg: `User ${!findThisIn?.status ? "activated" : "suspended"}`,
+			data,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const switchUserAgentUser = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { user } = req?.params,
+			{ type } = req?.query,
+			typeArr = ["user", "reseller", "topuser"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Privilege request not a valid privilege",
+					param: "privilege",
+					suggestions: typeArr,
+				},
+			]);
+
+		let checkId = isValidObjectId(user);
+		if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
+
+		let findThisIn = await UserModel.findById(user);
+
+		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
+
+		if (findThisIn?.privilege === "superadmin")
+			return ErrorResponse(res, 400, "User not valid", "user");
+
+		await UserModel.findByIdAndUpdate(
+			user,
+			{
+				privilege: type,
+			},
+			{ new: true }
+		);
+
+		let data = await UserModel.findById(user)
+			.select("-password -token")
+			.populate("wallet");
+
+		res.json({
+			msg: `User switched to ${type}`,
+			data,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const getAllUsers = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { search } = req?.query;
+
+		let find = {};
+
+		if (search) {
+			find = {
+				...find,
+				$or: [
+					{
+						firstName: { $regex: search, $options: "i" },
+					},
+					{
+						lastName: { $regex: search, $options: "i" },
+					},
+					{ email: { $regex: search, $options: "i" } },
+					{ telephone: { $regex: search, $options: "i" } },
+				],
+			};
+		}
+
+		let totalData = await UserModel.find(find)
+			.select("-password -token")
+			.populate("wallet")
+			.sort("-createdAt");
+
+		res.json({
+			result: totalData?.length,
+			data: totalData,
+		});
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};

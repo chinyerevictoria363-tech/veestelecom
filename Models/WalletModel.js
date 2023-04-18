@@ -1,0 +1,56 @@
+import mongoose from "mongoose";
+import slug from "mongoose-slug-updater";
+
+mongoose.plugin(slug);
+const { ObjectId } = mongoose.Schema;
+
+const WalletSchema = new mongoose.Schema(
+	{
+		slug: {
+			type: String,
+			unique: true,
+			slugPaddingSize: 7,
+			slug: ["wallet_id", "available_amount"],
+		},
+		wallet_id: {
+			type: String,
+			required: true,
+			trim: true,
+			unique: true,
+		},
+		user: {
+			type: ObjectId,
+			ref: "User",
+			unique: true,
+		},
+		bonus: {
+			type: Number,
+			default: 0,
+		},
+		commission: {
+			type: Number,
+			default: 0,
+		},
+		available: {
+			type: Number,
+			default: 0,
+		},
+		test_bonus: {
+			type: Number,
+			default: 0,
+		},
+		test_commission: {
+			type: Number,
+			default: 0,
+		},
+		test_available: {
+			type: Number,
+			default: 0,
+		},
+		statusText: { type: String, default: "active", trim: true },
+		status: { type: Boolean, default: true },
+	},
+	{ timestamps: true }
+);
+
+export default mongoose.model("Wallet", WalletSchema);
