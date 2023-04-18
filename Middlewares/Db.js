@@ -3,7 +3,7 @@ mongoose.set("strictQuery", true);
 
 const connectDB = async () => {
 	mongoose.connect(
-		process.env.MONGO_URI,
+		process.env.MONGO_URL,
 		{
 			useUnifiedTopology: true,
 			useNewUrlParser: true,
