@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" href="logo.png" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"
+		/>
+		<meta name="theme-color" content="#000000" />
+		<meta name="description" content="Honour World Superadmin" />
+		<link rel="apple-touch-icon" href="logo.png" />
+		<title>Honour World</title>
+		<style>
+			.preloader {
+				position: fixed;
+				width: 100%;
+				height: 100%;
+				z-index: 999999999 !important;
+				background: linear-gradient(90.18deg, #00eaff -52.19%, #3c8ce7 81.92%);
+				top: 0;
+				left: 0;
+				right: 0;
+				bottom: 0;
+			}
+			.spinner2 {
+				width: 150px;
+				height: 150px;
+				border-radius: 50%;
+				animation: round 0.5s linear infinite;
+				border-top: 8px solid white;
+			}
+			.center {
+				display: flex;
+				justify-content: center;
+				align-items: center;
+				height: 100%;
+			}
+			@keyframes round {
+				from {
+					rotate: 0deg;
+				}
+				to {
+					rotate: 360deg;
+				}
+			}
+		</style>
+	</head>
+
+	<body>
+		<noscript>You need to enable JavaScript to run this app.</noscript>
+		<div class="preloader preloader-dark">
+			<div class="lds-ellipsis center">
+				<div class="spinner2"></div>
+			</div>
+		</div>
+		<div id="root"></div>
+	</body>
+</html>

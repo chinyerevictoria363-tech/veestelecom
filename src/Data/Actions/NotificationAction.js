@@ -1,0 +1,187 @@
+import axios from "axios";
+import { toast } from "react-toastify";
+import { returnErrors } from "../Reducer/ErrorReducer";
+import {
+	ADD_SLIDER,
+	ADD_SLIDER_FAIL,
+	DELETE_SLIDER,
+	GET_SLIDER,
+	GET_SLIDER_FAIL,
+	SET_SUCCESS,
+	UPDATE_SLIDER,
+} from "./ActionTypes";
+import { imageUpload } from "./AuthActions";
+import {
+	GET_NOTIFICATION_FROM,
+	GET_NOTIFICATION_FROM_FAIL,
+	GET_NOTIFICATION_TO,
+	GET_NOTIFICATION_TO_FAIL,
+	GET_USER_NOTIFICATION,
+	GET_USER_NOTIFICATION_FAIL,
+	SEARCH_NOTIFICATION,
+	SEARCH_NOTIFICATION_FAIL,
+	SEARCH_NOTIFICATION_LOADING,
+	SEND_NOTIFICATION,
+	SEND_NOTIFICATION_FAIL,
+	UPDATE_NOTIFICATION,
+} from "./ActionTypes";
+
+export const getSlider = data => async dispatch => {
+	try {
+		let res = await axios.get(
+			`/api/v1/slider${!data ? "" : `?limit=${data.limit}`}`
+		);
+
+		dispatch({
+			type: GET_SLIDER,
+			payload: res.data,
+		});
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429) toast.error(err?.response?.data);
+		dispatch({
+			type: GET_SLIDER_FAIL,
+		});
+	}
+};
+
+export const manageSlider = (data, id, type) => async dispatch => {
+	try {
+		let res;
+		if (!id) {
+			let media = await imageUpload([data?.image]),
+				image = media[0];
+			res = await axios.post(`/api/v1/slider`, { ...data, image });
+		} else if (type === "delete")
+			res = await axios.delete(`/api/v1/slider/${id}`);
+		else {
+			let image;
+			if (data?.image)
+				if (!data?.image?._id) {
+					let media = await imageUpload([data?.image]);
+					image = media[0];
+				}
+			res = await axios.put(`/api/v1/slider/${id}`, {
+				...data,
+				image: image ? image : data?.image,
+			});
+		}
+		dispatch({
+			type: id
+				? type === "delete"
+					? DELETE_SLIDER
+					: UPDATE_SLIDER
+				: ADD_SLIDER,
+			payload: type === "delete" ? data : res.data?.data,
+		});
+
+		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: ADD_SLIDER_FAIL });
+	}
+};
+
+export const getNotificationsFrom =
+	(data, search = false) =>
+	async dispatch => {
+		if (search) dispatch({ type: SEARCH_NOTIFICATION_LOADING });
+		try {
+			let res1 = await axios.get(
+				`/api/v1/notification/manage-notifications?type=from
+						${!data?.limit ? "" : `&limit=${data.limit}`}
+						${!data?.search ? "" : `&search=${data?.search}`}
+						`
+			);
+			dispatch({
+				type: !search ? GET_NOTIFICATION_FROM : SEARCH_NOTIFICATION,
+				payload: res1.data,
+			});
+		} catch (err) {
+			if (err) console.log({ err });
+			if (err) console.log(err?.response ? err?.response?.data : err?.message);
+			dispatch({
+				type: !search ? GET_NOTIFICATION_FROM_FAIL : SEARCH_NOTIFICATION_FAIL,
+			});
+		}
+	};
+
+export const getNotificationsTo = data => async dispatch => {
+	try {
+		let res1 = await axios.get(
+			`/api/v1/notification/manage-notifications?type=to
+						${!data?.limit ? "" : `&limit=${data.limit}`}
+						${!data?.search ? "" : `&search=${data?.search}`}`
+		);
+
+		dispatch({
+			type: GET_NOTIFICATION_TO,
+			payload: res1.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+		dispatch({ type: GET_NOTIFICATION_TO_FAIL });
+	}
+};
+
+export const getNotificationsUser = data => async dispatch => {
+	try {
+		let res1 = await axios.get(
+			`/api/v1/notification/${data?.user}${
+				!data?.limit ? "" : `?limit=${data.limit}`
+			}`
+		);
+
+		dispatch({
+			type: GET_USER_NOTIFICATION,
+			payload: res1.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+		dispatch({ type: GET_USER_NOTIFICATION_FAIL });
+	}
+};
+
+export const sendNotification = data => async dispatch => {
+	try {
+		let res = await axios.post(`/api/v1/notification/manage-notifications`, {
+			...data,
+		});
+
+		dispatch({
+			type: SEND_NOTIFICATION,
+			payload: res.data?.data,
+		});
+		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err) console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: SEND_NOTIFICATION_FAIL });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+	}
+};
+
+export const readNotification = data => async dispatch => {
+	try {
+		let res = await axios.put(`/api/v1/notification/${data}`);
+
+		dispatch({
+			type: UPDATE_NOTIFICATION,
+			payload: res.data?.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+	}
+};
