@@ -145,10 +145,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(getManualBonusHistory("manage-bonus"));
 			dispatch(getManualBonusHistory("manual-funding"));
 			dispatch(getBillerFunding());
-			if (process.env.REACT_APP_NAME !== "Honour World") {
-				dispatch(getHonourworld());
-				dispatch(getBillerData("honourworld"));
-			}
+			// if (process.env.REACT_APP_NAME !== "Honour World") {
+			// 	dispatch(getHonourworld());
+			// 	dispatch(getBillerData("honourworld"));
+			// }
 		} else {
 			dispatch({ type: GET_USER_FAIL });
 		}
