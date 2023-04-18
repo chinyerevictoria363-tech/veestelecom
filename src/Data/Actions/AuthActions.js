@@ -32,17 +32,17 @@ import {
 	getBillerData,
 	getBillerFunding,
 	getCategory,
-	getChoosenServices,
+	// getChoosenServices,
 	getDataTransactionStat,
 	getHonourworld,
 	getHusmoBalance,
-	getMcd,
+	// getMcd,
 	getNetwork,
-	getOgdams,
+	// getOgdams,
 	getProducts,
 	getProviderStat,
-	getRingo,
-	getRpiData,
+	// getRingo,
+	// getRpiData,
 } from "./ProviderAction";
 import { getSettings } from "../Reducer/SettingsReducer";
 import { getUseCase } from "../Reducer/UseCaseReducer";
@@ -86,12 +86,12 @@ export const loadUser = () => async dispatch => {
 			dispatch(getProviderStat({ route: "/manage-transactions" }));
 			dispatch(getProviderStat({ route: "/manage-wallet-provider" }));
 			dispatch(getWalletBalance());
-			dispatch(getOgdams());
-			dispatch(getChoosenServices());
+			// dispatch(getOgdams());
+			// dispatch(getChoosenServices());
 			dispatch(getHusmoBalance());
-			dispatch(getRpiData());
-			dispatch(getRingo());
-			dispatch(getMcd());
+			// dispatch(getRpiData());
+			// dispatch(getRingo());
+			// dispatch(getMcd());
 			dispatch(getSettings());
 			dispatch(getNetwork());
 			dispatch(getUseCase());
@@ -105,13 +105,13 @@ export const loadUser = () => async dispatch => {
 			dispatch(getCablesTypes());
 			dispatch(getBiller());
 			dispatch(getSlider());
-			dispatch(getBillerData("ringo"));
-			dispatch(getBillerData("rpi"));
-			dispatch(getBillerData("chosen"));
+			// dispatch(getBillerData("ringo"));
+			// dispatch(getBillerData("rpi"));
+			// dispatch(getBillerData("chosen"));
 			dispatch(getBillerData("husmo"));
-			dispatch(getBillerData("ogdams"));
-			dispatch(getBillerData("smeplug"));
-			dispatch(getBillerData("uzobest"));
+			// dispatch(getBillerData("ogdams"));
+			// dispatch(getBillerData("smeplug"));
+			// dispatch(getBillerData("uzobest"));
 			dispatch(getBillerData("vtpass"));
 			dispatch(getServicesHistory("all"));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
