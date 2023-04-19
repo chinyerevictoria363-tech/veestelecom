@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
-import { BiTrashAlt } from "react-icons/bi";
+// import { BiTrashAlt } from "react-icons/bi";
 import { BsPen } from "react-icons/bs";
-import { ClipLoader } from "react-spinners";
+// import { ClipLoader } from "react-spinners";
 import { Container } from "reactstrap";
 import { ModalComponents } from "../../Components";
 import { GlobalState } from "../../Data/Context";
@@ -29,7 +29,7 @@ const ManageBillers = () => {
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
 				<h4 className="Lexend">All biller</h4>{" "}
-				<div className="btn-group">
+				{/* <div className="btn-group">
 					<Buttons
 						title={"create new"}
 						css="btn-primary1 text-capitalize py-md-3 py-2 px-4 px-lg-5 my-md-4 my-2 mb-0"
@@ -37,7 +37,7 @@ const ManageBillers = () => {
 						onClick={toggleInit}
 						style={{ borderRadius: "30px" }}
 					/>
-				</div>
+				</div> */}
 				<BillerDetails setData={setData} />
 			</Container>{" "}
 			<MakeBiller isOpen={isOpenInit} back={toggleInit} datum={data} />
@@ -48,9 +48,12 @@ const ManageBillers = () => {
 export default ManageBillers;
 
 const BillerDetails = ({ setData }) => {
-	let { biller, manageBiller } = useContext(GlobalState),
-		[state, setState] = useState(null),
-		[load2, setLoad2] = useState({ isLoad: false, loadData: "" });
+	let {
+			biller,
+			// manageBiller
+		} = useContext(GlobalState),
+		[state, setState] = useState(null);
+	// [load2, setLoad2] = useState({ isLoad: false, loadData: "" });
 
 	useEffect(() => {
 		if (biller?.isFound) setState(biller?.mainSearch);
@@ -84,7 +87,7 @@ const BillerDetails = ({ setData }) => {
 										className="btn btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
 										<BsPen />
 									</button>
-									<button
+									{/* <button
 										onClick={async () => {
 											setLoad2({ isLoad: true, loadData: item?._id });
 											await manageBiller(item, item?._id, "delete");
@@ -96,7 +99,7 @@ const BillerDetails = ({ setData }) => {
 										) : (
 											<BiTrashAlt />
 										)}
-									</button>
+									</button> */}
 								</div>
 							</div>
 						))
