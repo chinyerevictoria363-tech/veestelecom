@@ -7,9 +7,9 @@ import {
 	BsPhone,
 	BsTelephoneFill,
 	BsPlugFill,
-	BsShieldCheck,
+	// BsShieldCheck,
 } from "react-icons/bs";
-import { FaGraduationCap } from "react-icons/fa";
+// import { FaGraduationCap } from "react-icons/fa";
 import { IoTvSharp } from "react-icons/io5";
 import { AiOutlineSwap } from "react-icons/ai";
 import { SiCoderwall } from "react-icons/si";
@@ -52,12 +52,6 @@ export let productArr = [
 		icon: <IoTvSharp className="iconDash" />,
 	},
 	{
-		name: "Education",
-		link: "/education",
-		color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
-		icon: <FaGraduationCap className="iconDash" />,
-	},
-	{
 		name: "Generate airtime pin",
 		link: "/airtime_pin",
 		color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
@@ -65,19 +59,25 @@ export let productArr = [
 		icon: <SiCoderwall className="iconDash" />,
 	},
 	// {
+	// 	name: "Education",
+	// 	link: "/education",
+	// 	color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+	// 	icon: <FaGraduationCap className="iconDash" />,
+	// },
+	// {
 	// 	name: "Auto Buy",
 	// 	link: "/auto-buy",
 	// 	color: "linear-gradient(90deg, #F45F83 16.14%, #9E1A2A 101.45%)",
 	// 	textColor: "white",
 	// 	icon: <GiRecycle className="iconDash" />,
 	// },
-	{
-		name: "Business verification",
-		link: "/biz",
-		color: "linear-gradient(96.86deg, #53F293 18.88%, #9EFF00 125.77%)",
-		textColor: "black",
-		icon: <BsShieldCheck className="iconDash" />,
-	},
+	// {
+	// 	name: "Business verification",
+	// 	link: "/biz",
+	// 	color: "linear-gradient(96.86deg, #53F293 18.88%, #9EFF00 125.77%)",
+	// 	textColor: "black",
+	// 	icon: <BsShieldCheck className="iconDash" />,
+	// },
 ];
 
 const Products = () => {

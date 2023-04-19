@@ -34,7 +34,7 @@ import {
 	getCategory,
 	// getChoosenServices,
 	getDataTransactionStat,
-	// getHonourworld,
+	getHonourworld,
 	getHusmoBalance,
 	// getMcd,
 	getNetwork,
@@ -123,7 +123,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getServicesHistory("data"));
 			dispatch(getServicesHistory("airtime"));
 			dispatch(getServicesHistory("electricity"));
-			dispatch(getServicesHistory("biz"));
+			// dispatch(getServicesHistory("biz"));
 			dispatch(getUserPrivileges("user"));
 			dispatch(getUserPrivileges("reseller"));
 			dispatch(getUserPrivileges("topuser"));
@@ -145,10 +145,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(getManualBonusHistory("manage-bonus"));
 			dispatch(getManualBonusHistory("manual-funding"));
 			dispatch(getBillerFunding());
-			// if (process.env.REACT_APP_NAME !== "Honour World") {
-			// 	dispatch(getHonourworld());
-			// 	dispatch(getBillerData("honourworld"));
-			// }
+			if (process.env.REACT_APP_NAME !== "Honour World") {
+				dispatch(getHonourworld());
+				dispatch(getBillerData("honourworld"));
+			}
 		} else {
 			dispatch({ type: GET_USER_FAIL });
 		}
