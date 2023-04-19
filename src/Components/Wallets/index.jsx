@@ -19,8 +19,15 @@ import { WalletForm } from "../../Pages/wallets/manual";
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
 const Wallets = () => {
-	let { setStateName, wallet, numberWithCommas, auth, usecase, nairaSign } =
-		useContext(GlobalState);
+	let {
+		setStateName,
+		wallet,
+		numberWithCommas,
+		auth,
+		usecase,
+		nairaSign,
+		biller,
+	} = useContext(GlobalState);
 	let [isTransfer, setIsTransfer] = useState(false);
 	let [isWithdraw, setIsWithdraw] = useState(false);
 	let toggleTransfer = () => {
@@ -42,8 +49,26 @@ const Wallets = () => {
 		setIsCardType(!isCardType);
 	};
 	let [moveType, setMoveType] = useState(false),
+		[key, setKey] = useState({
+			flutterwave: process.env.REACT_APP_FLUTTERWAVE_PUBLIC_KEY,
+			paystack: process.env.REACT_APP_PAYSTACK_PUBLIC_KEY,
+		}),
 		[thisData, setThisData] = useState(false),
 		[active, setActive] = useState(0);
+
+	useEffect(() => {
+		if (biller) {
+			let value = biller?.data?.find(item =>
+				item?.name?.includes("flutterwave")
+			);
+			if (value)
+				if (value?.apiKey) setKey({ ...key, flutterwave: value?.apiKey });
+			let value2 = biller?.data?.find(item => item?.name?.includes("paystack"));
+			if (value2)
+				if (value2?.apiKey) setKey({ ...key, paystack: value2?.apiKey });
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [biller]);
 
 	useEffect(() => {
 		setStateName("my account");
@@ -281,7 +306,7 @@ const Wallets = () => {
 				back={toggleCardType}
 				setIsCard={setIsCard}
 			/>
-			{process.env.REACT_APP_FLUTTERWAVE_PUBLIC_KEY &&
+			{key?.flutterwave &&
 				usecase?.usecase?.fundWalletFlutterwave === "enable" &&
 				isCard === "flutterwave" && (
 					<MakeCardsFlutter
@@ -289,9 +314,10 @@ const Wallets = () => {
 						back={toggleCard}
 						back2={() => setIsCard("")}
 						value={isCard}
+						apiKey={key?.flutterwave}
 					/>
 				)}
-			{process.env.REACT_APP_PAYSTACK_PUBLIC_KEY &&
+			{key?.paystack &&
 				usecase?.usecase?.fundWalletPaystack === "enable" &&
 				isCard === "paystack" && (
 					<MakeCardsPaystack
@@ -299,9 +325,10 @@ const Wallets = () => {
 						back={toggleCard}
 						back2={() => setIsCard("")}
 						value={isCard}
+						apiKey={key?.paystack}
 					/>
 				)}
-			{usecase?.usecase?.fundWalletBudpay === "enable" &&
+			{/* {usecase?.usecase?.fundWalletBudpay === "enable" &&
 				isCard === "budpay" && (
 					<MakeCardsBudpay
 						isOpen={isCard === "budpay"}
@@ -309,7 +336,7 @@ const Wallets = () => {
 						back2={() => setIsCard("")}
 						value={isCard}
 					/>
-				)}
+				)} */}
 			<MakeVirtual isOpen={isVirtual} back={toggleVirtual} />
 			<MoveFund isOpen={moveType} back={() => setMoveType(false)} />
 		</div>
@@ -446,7 +473,7 @@ const MakeCardType = ({ isOpen, back, setIsCard }) => {
 									</div>
 								</div>
 							)}
-						{usecase?.usecase?.fundWalletBudpay === "enable" && (
+						{/* {usecase?.usecase?.fundWalletBudpay === "enable" && (
 							<div
 								onClick={() => setDetails("budpay")}
 								className={`my-3 d-flex align-items-center rounded10 myCursor flex-column p-3 ${
@@ -471,7 +498,7 @@ const MakeCardType = ({ isOpen, back, setIsCard }) => {
 									<h6 className="fw-bold text-dark Lexend text2p">Budpay</h6>
 								</div>
 							</div>
-						)}
+						)} */}
 					</div>
 					<Buttons
 						title={"proceed"}
@@ -490,7 +517,7 @@ const MakeCardType = ({ isOpen, back, setIsCard }) => {
 	);
 };
 
-const MakeCardsFlutter = ({ isOpen, back, back2 }) => {
+const MakeCardsFlutter = ({ isOpen, back, back2, apiKey }) => {
 	const {
 		wallet,
 		returnErrors,
@@ -504,7 +531,7 @@ const MakeCardsFlutter = ({ isOpen, back, back2 }) => {
 		[payment_data, setPaymentData] = useState(null),
 		[reference, setReference] = useState(Date.now()),
 		config = {
-			public_key: process.env.REACT_APP_FLUTTERWAVE_PUBLIC_KEY,
+			public_key: apiKey,
 			tx_ref: reference,
 			amount,
 			currency: "NGN",
@@ -585,7 +612,7 @@ const MakeCardsFlutter = ({ isOpen, back, back2 }) => {
 						},
 					],
 				});
-			if (!process.env.REACT_APP_FLUTTERWAVE_PUBLIC_KEY)
+			if (!apiKey)
 				return returnErrors({
 					error: [
 						{
@@ -654,103 +681,103 @@ const MakeCardsFlutter = ({ isOpen, back, back2 }) => {
 	);
 };
 
-export const MakeCardsBudpay = ({ isOpen, back, back2 }) => {
-	const { returnErrors, usecase, nairaSignNeutral } = useContext(GlobalState);
+// export const MakeCardsBudpay = ({ isOpen, back, back2 }) => {
+// 	const { returnErrors, usecase, nairaSignNeutral } = useContext(GlobalState);
 
-	let [amount, setAmount] = useState(""),
-		[paymentData, setPaymentData] = useState(null);
+// 	let [amount, setAmount] = useState(""),
+// 		[paymentData, setPaymentData] = useState(null);
 
-	useEffect(() => {
-		if (paymentData) back2();
-		setPaymentData(null);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [paymentData]);
+// 	useEffect(() => {
+// 		if (paymentData) back2();
+// 		setPaymentData(null);
+// 		// eslint-disable-next-line react-hooks/exhaustive-deps
+// 	}, [paymentData]);
 
-	let [loading, setLoading] = useState(false),
-		handleSubmit = async e => {
-			e?.preventDefault();
-			if (Number(amount) <= 0)
-				return returnErrors({
-					error: [
-						{
-							msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
-							param: "amount",
-						},
-					],
-				});
-			if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
-				return returnErrors({
-					error: [
-						{
-							msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
-								usecase?.usecase?.cardFundingMini
-							)}`,
-							param: "amount",
-						},
-					],
-				});
-			if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
-				return returnErrors({
-					error: [
-						{
-							msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
-								usecase?.usecase?.cardFundingMax
-							)}`,
-							param: "amount",
-						},
-					],
-				});
-			// console.log({ payment_data });
-			try {
-				setLoading(true);
-				var resp = await axios.post(`/api/v2/wallet/manage-budpay`, { amount });
-				setPaymentData(resp?.data?.data);
-				setLoading(false);
-				window.open(resp?.data?.data?.authorization_url, "_blank");
-			} catch (err) {
-				setLoading(false);
-				console.log({ err });
-				let error = err.response?.data?.error;
-				if (error) {
-					returnErrors({ error, status: err?.response?.status });
-				}
-				if (err?.response?.status === 429) toast.error(err?.response?.data);
-			}
-		};
+// 	let [loading, setLoading] = useState(false),
+// 		handleSubmit = async e => {
+// 			e?.preventDefault();
+// 			if (Number(amount) <= 0)
+// 				return returnErrors({
+// 					error: [
+// 						{
+// 							msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+// 							param: "amount",
+// 						},
+// 					],
+// 				});
+// 			if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
+// 				return returnErrors({
+// 					error: [
+// 						{
+// 							msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
+// 								usecase?.usecase?.cardFundingMini
+// 							)}`,
+// 							param: "amount",
+// 						},
+// 					],
+// 				});
+// 			if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
+// 				return returnErrors({
+// 					error: [
+// 						{
+// 							msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
+// 								usecase?.usecase?.cardFundingMax
+// 							)}`,
+// 							param: "amount",
+// 						},
+// 					],
+// 				});
+// 			// console.log({ payment_data });
+// 			try {
+// 				setLoading(true);
+// 				var resp = await axios.post(`/api/v2/wallet/manage-budpay`, { amount });
+// 				setPaymentData(resp?.data?.data);
+// 				setLoading(false);
+// 				window.open(resp?.data?.data?.authorization_url, "_blank");
+// 			} catch (err) {
+// 				setLoading(false);
+// 				console.log({ err });
+// 				let error = err.response?.data?.error;
+// 				if (error) {
+// 					returnErrors({ error, status: err?.response?.status });
+// 				}
+// 				if (err?.response?.status === 429) toast.error(err?.response?.data);
+// 			}
+// 		};
 
-	// console.log({ wal: wallet?.data, updateValue });
-	return (
-		<>
-			<ModalComponents
-				isOpen={isOpen ? true : false}
-				back={back}
-				title="Budpay checkout process">
-				<form>
-					<div className="mb-3">
-						<label htmlFor="value">Amount</label>
-						<input
-							type={"number"}
-							placeholder="50000"
-							className="form-control py-3 rounded10"
-							value={amount}
-							onChange={e => setAmount(e.target.value)}
-						/>
-					</div>
-					<Buttons
-						title={"fund"}
-						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-						width={"w-50"}
-						style={{ borderRadius: "30px" }}
-						loading={loading}
-						onClick={() => handleSubmit()}
-					/>
-				</form>
-			</ModalComponents>
-		</>
-	);
-};
+// 	// console.log({ wal: wallet?.data, updateValue });
+// 	return (
+// 		<>
+// 			<ModalComponents
+// 				isOpen={isOpen ? true : false}
+// 				back={back}
+// 				title="Budpay checkout process">
+// 				<form>
+// 					<div className="mb-3">
+// 						<label htmlFor="value">Amount</label>
+// 						<input
+// 							type={"number"}
+// 							placeholder="50000"
+// 							className="form-control py-3 rounded10"
+// 							value={amount}
+// 							onChange={e => setAmount(e.target.value)}
+// 						/>
+// 					</div>
+// 					<Buttons
+// 						title={"fund"}
+// 						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+// 						width={"w-50"}
+// 						style={{ borderRadius: "30px" }}
+// 						loading={loading}
+// 						onClick={() => handleSubmit()}
+// 					/>
+// 				</form>
+// 			</ModalComponents>
+// 		</>
+// 	);
+// };
 
-export const MakeCardsPaystack = ({ isOpen, back, back2 }) => {
+export const MakeCardsPaystack = ({ isOpen, back, back2, apiKey }) => {
 	const {
 		wallet,
 		returnErrors,
@@ -765,7 +792,7 @@ export const MakeCardsPaystack = ({ isOpen, back, back2 }) => {
 		config = {
 			email: auth?.user?.email,
 			amount: Number(amount * 100),
-			publicKey: process.env.REACT_APP_PAYSTACK_PUBLIC_KEY,
+			publicKey: apiKey,
 			metadata: {
 				name: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
 				phone: auth?.user?.telephone,
@@ -834,7 +861,7 @@ export const MakeCardsPaystack = ({ isOpen, back, back2 }) => {
 						},
 					],
 				});
-			if (!process.env.REACT_APP_PAYSTACK_PUBLIC_KEY)
+			if (!apiKey)
 				return returnErrors({
 					error: [
 						{

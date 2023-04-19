@@ -1095,7 +1095,7 @@ export const EnablerSettings = () => {
 						} `}>
 						Fund wallet through Paystack: {`${stateData?.fundWalletPaystack}d`}
 					</p>
-					<p
+					{/* <p
 						className={`col-md-6 fontReduce text-capitalize ${
 							stateData?.fundWalletBudpay === "enable"
 								? "text-success2 text-success-2 text-success"
@@ -1110,7 +1110,7 @@ export const EnablerSettings = () => {
 					<p className="col-md-6 fontReduce text-capitalize">
 						Biz Reseller fee: {nairaSign}{" "}
 						{numberWithCommas(Number(stateData?.bizReseller).toFixed(2))}
-					</p>
+					</p> */}
 				</div>
 			)}
 			<div className="row mx-0 g-4 pt-5">
@@ -1329,7 +1329,7 @@ export const EnablerSettings = () => {
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 				/>
-				<GenCheck
+				{/* <GenCheck
 					state={fundWalletBudpay}
 					setState={setfundWalletBudpay}
 					type={"fundWalletBudpay"}
@@ -1357,7 +1357,7 @@ export const EnablerSettings = () => {
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 					input
-				/>
+				/> */}
 			</div>
 		</Container>
 	);
