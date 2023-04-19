@@ -81,23 +81,22 @@ router
 				}
 
 				try {
-					var item_id = await getSerialNo(
-						res,
-						TransactionModel,
-						"HONOUR|WORLD|TN|B",
-						{
-							user: req?.user?._id,
-							type: "biz",
-						}
-					);
+					var item_id = await getSerialNo(res, TransactionModel, "TN|B", {
+						user: req?.user?._id,
+						type: "biz",
+					});
 				} catch (error) {
 					console.log({ error: error.message });
 					return ErrorResponse(res, 400, error.message);
 				}
 
-				let nameType = "mcd",
+				let nameType = "",
 					resBuy,
 					dataRes;
+
+				if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("mcd")) {
+					nameType = "mcd";
+				}
 
 				if (!nameType)
 					return ErrorResponse(res, 400, null, null, [
@@ -236,15 +235,10 @@ router
 				newTransaction?.save();
 
 				try {
-					var wallet_item_id = await getSerialNo(
-						res,
-						WalletHistory,
-						"HONOUR|WORLD|WH|W",
-						{
-							user: req?.user?._id,
-							title: "wallet",
-						}
-					);
+					var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+						user: req?.user?._id,
+						title: "wallet",
+					});
 				} catch (error) {
 					console.log({ error: error.message });
 					return ErrorResponse(res, 400, error.message);
