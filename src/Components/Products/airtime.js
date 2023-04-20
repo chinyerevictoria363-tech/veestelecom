@@ -357,7 +357,7 @@ let DataLister = ({ item, setState, state }) => {
 					height: "5rem",
 					width: "5rem",
 				}}
-				className={`rounded ${
+				className={`rounded d-flex ${
 					state === item
 						? "borderColor borderColor2 list-group-item-primary"
 						: ""
@@ -365,7 +365,7 @@ let DataLister = ({ item, setState, state }) => {
 				<img
 					src={list?.image?.url}
 					alt={list?.image?.name}
-					className="img-fluid imgFluid h-75 w-75"
+					className="img-fluid imgFluid h-75 w-75 m-auto"
 				/>
 			</div>
 			{item && <p className="Lexend text-uppercase">{item}</p>}
