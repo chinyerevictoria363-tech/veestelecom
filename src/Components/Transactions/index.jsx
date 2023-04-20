@@ -544,12 +544,14 @@ const PDFMode = ({ thisData, setThisData }) => {
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>category: </span>
 					<span className="fontInherit Lexend">
-						{thisData?.transactionType}
+						{thisData?.transactionType?.replace("_", " ")}
 					</span>{" "}
 				</p>
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>provider: </span>
-					<span className="fontInherit Lexend">{thisData?.provider}</span>{" "}
+					<span className="fontInherit Lexend text-uppercase">
+						{thisData?.provider}
+					</span>{" "}
 				</p>
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>channel: </span>
