@@ -39,7 +39,18 @@ export const getTransactions = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { type, user, search, streamline, admin } = req?.query;
+		let {
+			type,
+			user,
+			search,
+			streamline,
+			admin,
+			allCases,
+			category,
+			network,
+			status,
+			caseType,
+		} = req?.query;
 
 		let find = {
 			domain: req?.userDomain,
@@ -75,25 +86,6 @@ export const getTransactions = async (req, res) => {
 						$gte: date,
 					},
 				};
-			} else {
-				var checkdate = moment(streamline);
-				if (checkdate.isValid()) {
-					let date1 = new Date(
-							`${moment(streamline).add(1, "d").format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						date2 = new Date(
-							`${moment(streamline)
-								.subtract(1, "d")
-								.format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						find = {
-							...find,
-							createdAt: {
-								$gte: date1,
-								$lt: date2,
-							},
-						};
-				}
 			}
 		}
 
@@ -102,21 +94,22 @@ export const getTransactions = async (req, res) => {
 				find = { ...find, user: req?.user?._id };
 				req.query = {
 					...req?.query,
-					limit: req?.query?.limit ? req?.query?.limit : 200,
+					limit: req?.query?.limit ? req?.query?.limit : 500,
 				};
 			}
 			if (req?.user?.isAdmin && !admin) {
 				req.query = {
 					...req?.query,
-					limit: req?.query?.limit ? req?.query?.limit : 500,
+					limit: req?.query?.limit ? req?.query?.limit : 1000,
 				};
 			}
 		} else {
 			find = { ...find, user: req?.user?._id };
 			req.query = {
 				...req?.query,
-				limit: req?.query?.limit ? req?.query?.limit : 200,
+				limit: req?.query?.limit ? req?.query?.limit : 500,
 			};
+			if (allCases && req?.user?.isAdmin) delete find.user;
 		}
 
 		if (type && type !== "all") {
@@ -132,6 +125,27 @@ export const getTransactions = async (req, res) => {
 				find = { ...find, user };
 			}
 		}
+
+		if (category && category?.length > 0)
+			find = {
+				...find,
+				transactionType: { $regex: category, $options: "i" },
+			};
+		if (caseType && caseType?.length > 0)
+			find = {
+				...find,
+				type: { $regex: caseType, $options: "i" },
+			};
+		if (network && network?.length > 0)
+			find = {
+				...find,
+				"properties.network": { $regex: network, $options: "i" },
+			};
+		if (status && Number(status))
+			find = {
+				...find,
+				code: Number(status),
+			};
 
 		if (search) {
 			let find2 = [
@@ -226,25 +240,6 @@ export const getDataTransactions = async (req, res) => {
 						$gte: date,
 					},
 				};
-			} else {
-				var checkdate = moment(streamline);
-				if (checkdate.isValid()) {
-					let date1 = new Date(
-							`${moment(streamline).add(1, "d").format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						date2 = new Date(
-							`${moment(streamline)
-								.subtract(1, "d")
-								.format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						find = {
-							...find,
-							createdAt: {
-								$gte: date1,
-								$lt: date2,
-							},
-						};
-				}
 			}
 		}
 

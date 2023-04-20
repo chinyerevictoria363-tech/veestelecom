@@ -1287,6 +1287,9 @@ export const getUsers = async (req, res) => {
 				.select("-password -token")
 				.populate("wallet"),
 			walletValue = [],
+			bonusValue = [],
+			commissionValue = [],
+			referralValue = [],
 			transactionValue = [];
 
 		let totalData = await UserModel.find(find).populate("wallet");
@@ -1294,6 +1297,9 @@ export const getUsers = async (req, res) => {
 		for (let i = 0; i < totalData.length; i++) {
 			if (totalData?.[i]?.wallet) {
 				walletValue?.push(totalData?.[i]?.wallet?.available);
+				bonusValue?.push(totalData?.[i]?.wallet?.bonus);
+				commissionValue?.push(totalData?.[i]?.wallet?.commission);
+				referralValue?.push(totalData?.[i]?.wallet?.referral);
 
 				let findTrans = await TransactionModel.find({
 					user: totalData?.[i]?._id,
@@ -1306,6 +1312,9 @@ export const getUsers = async (req, res) => {
 		}
 
 		let wallet = walletValue?.reduce((a, i) => (a += Number(i)), 0);
+		let bonus = bonusValue?.reduce((a, i) => (a += Number(i)), 0);
+		let commission = commissionValue?.reduce((a, i) => (a += Number(i)), 0);
+		let referral = referralValue?.reduce((a, i) => (a += Number(i)), 0);
 		let transactions = transactionValue?.reduce((a, i) => (a += Number(i)), 0);
 
 		let paginate = pagination(
@@ -1320,6 +1329,10 @@ export const getUsers = async (req, res) => {
 			paginate,
 			wallet,
 			transactions,
+			search,
+			bonus,
+			commission,
+			referral,
 		});
 	} catch (error) {
 		return res.status(500).json({

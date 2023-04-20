@@ -1482,7 +1482,7 @@ export const generateAirtimePin = async (req, res) => {
 				},
 			]);
 
-		let productCheck = await ProductModel.findOne({ name: "airtime_pin" });
+		let productCheck = await ProductModel.findOne({ name: "airtime pin" });
 
 		var findPlanId = await CategoryModel.findOne({
 			product: productCheck?._id,

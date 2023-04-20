@@ -22,7 +22,7 @@ export const addProduct = async (req, res) => {
 			?.replace(/[-_]/g, " ")
 			?.toUpperCase()
 			?.split(" ")
-			?.join("_");
+			?.join(" ");
 
 		let findProductExist = await ProductModel.findOne({
 			name: newName?.toLowerCase(),

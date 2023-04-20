@@ -14,7 +14,6 @@ import ConversionNumber from "../Models/ConversionNumber.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
-import SettingsModel from "../Models/SettingsModel.js";
 
 export const getBankAccountName = async (req, res) => {
 	try {
@@ -351,7 +350,7 @@ export const addNumber = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { network, telephone } = req?.body;
+		let { network, telephone, percentage } = req?.body;
 
 		let findNum = await ConversionNumber.findOne({
 			network: network?.toUpperCase(),
@@ -367,6 +366,7 @@ export const addNumber = async (req, res) => {
 
 		let newConversion = new ConversionNumber({
 			telephone,
+			percentage,
 			network: network?.toUpperCase(),
 			user: req?.user?._id,
 		});
@@ -399,7 +399,7 @@ export const updateNumber = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { telephone } = req?.body,
+		let { telephone, percentage } = req?.body,
 			{ id } = req?.params;
 
 		let checkId = isValidObjectId(id);
@@ -412,7 +412,10 @@ export const updateNumber = async (req, res) => {
 
 		await ConversionNumber?.findByIdAndUpdate(
 			id,
-			{ telephone: telephone ? telephone : findId?.telephone },
+			{
+				telephone: telephone ? telephone : findId?.telephone,
+				percentage: percentage ? percentage : findId?.percentage,
+			},
 			{ new: true }
 		);
 
@@ -456,6 +459,9 @@ export const successUpdate = async (req, res) => {
 
 		if (findId?.credit_mode === "wallet") {
 			var findWallet = await WalletModel.findOne({ user: findId?.user });
+			let percentageFind = await ConversionNumber.findOne({
+				network: findId?.network?.toUpperCase(),
+			});
 			try {
 				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 					user: findId?.user,
@@ -465,10 +471,9 @@ export const successUpdate = async (req, res) => {
 				console.log({ error: error.message });
 				return ErrorResponse(res, 400, error.message);
 			}
-			let usecase = await SettingsModel.find();
 
 			let amount,
-				commission = Number(usecase?.[0]?.airtimeToCashCommission) / 100;
+				commission = Number(percentageFind?.percentage) / 100;
 
 			amount = Number(commission) * Number(findId?.amount);
 

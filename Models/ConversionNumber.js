@@ -9,6 +9,11 @@ const ConversionNumberSchema = new mongoose.Schema(
 			required: true,
 			trim: true,
 		},
+		percentage: {
+			type: String,
+			required: true,
+			trim: true,
+		},
 		network: {
 			type: String,
 			required: true,

@@ -61,7 +61,7 @@ export const addCategory = async (req, res) => {
 			?.join("_");
 
 		let findCategoryExist = await CategoryModel.findOne({
-			name: newName,
+			categoryId: newName,
 		});
 
 		if (findCategoryExist)
@@ -72,7 +72,7 @@ export const addCategory = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
 		let newCat = {
-			name: newName,
+			name: newName?.replace(/[_]/g, " "),
 			product,
 			categoryId: newName,
 		};
@@ -95,7 +95,7 @@ export const addCategory = async (req, res) => {
 
 		let newActivity = new ActivityModel({
 			user: req?.user?._id,
-			message: `created category ${newName}`,
+			message: `created category ${newCategory?.name}`,
 			domain: req?.userDomain,
 			reference: newCategory?._id,
 			IdPath: "Category",
@@ -104,7 +104,7 @@ export const addCategory = async (req, res) => {
 		await newActivity?.save();
 
 		res.json({
-			msg: `Category ${newName} added`,
+			msg: `Category ${newCategory?.name} added`,
 			data: findNew,
 		});
 	} catch (error) {
@@ -388,7 +388,7 @@ export const editCategory = async (req, res) => {
 			?.join("_");
 
 		let findCategoryExist = await CategoryModel.findOne({
-			name: newName,
+			categoryId: newName,
 		});
 
 		if (findCategoryExist && findCategoryExist?._id?.toString() !== category)
@@ -403,7 +403,7 @@ export const editCategory = async (req, res) => {
 			category,
 			{
 				enabler: enabler ? enabler : findId?.enabler,
-				name: name ? newName : findId?.name,
+				name: name ? newName?.replace(/[_]/g, " ") : findId?.name,
 			},
 			{ new: true }
 		);
