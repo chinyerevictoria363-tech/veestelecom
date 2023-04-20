@@ -239,8 +239,8 @@ export const addDataBundle = async (req, res) => {
 		let checkDPlan = await DataBundleModel.findOne({
 			category,
 			network: findData?.network,
-			allowance,
-			validity,
+			allowance: allowance?.toUpperCase(),
+			validity: validity?.toUpperCase(),
 		});
 		if (checkDPlan)
 			errArr?.push({
@@ -305,8 +305,8 @@ export const addDataBundle = async (req, res) => {
 			category,
 			biller,
 			available: biller === findCategory?.biller?.toString() ? true : false,
-			validity,
-			allowance,
+			allowance: allowance?.toUpperCase(),
+			validity: validity?.toUpperCase(),
 			billerList: [{ biller, price: newDataPrice?._id }],
 			provider_price,
 		});
@@ -417,8 +417,8 @@ export const editDataBundle = async (req, res) => {
 		await DataBundleModel.findByIdAndUpdate(
 			id,
 			{
-				validity: validity ? validity : findId?.validity,
-				allowance: allowance ? allowance : findId?.allowance,
+				validity: validity ? validity?.toUpperCase() : findId?.validity,
+				allowance: allowance ? allowance?.toUpperCase() : findId?.allowance,
 				enabler: enabler ? enabler : findId?.enabler,
 			},
 			{ new: true }
