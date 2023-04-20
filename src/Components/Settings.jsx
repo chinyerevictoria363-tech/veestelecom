@@ -454,7 +454,7 @@ const GeneralSettings = () => {
 		[cablesCommission, setCablesCommission] = useState(""),
 		[educationCommission, setEducationCommission] = useState(""),
 		[electricityCommission, setElectricityCommission] = useState(""),
-		[airtimeToCashCommission, setAirtimeToCashCommission] = useState(""),
+		// [airtimeToCashCommission, setAirtimeToCashCommission] = useState(""),
 		[stateData, setStateData] = useState(null),
 		[loading, setLoading] = useState(false),
 		[loadingType, setLoadingType] = useState(false),
@@ -472,7 +472,7 @@ const GeneralSettings = () => {
 			setCablesCommission(stateData?.cablesCommission);
 			setEducationCommission(stateData?.educationCommission);
 			setElectricityCommission(stateData?.electricityCommission);
-			setAirtimeToCashCommission(stateData?.airtimeToCashCommission);
+			// setAirtimeToCashCommission(stateData?.airtimeToCashCommission);
 		}
 	}, [stateData]);
 
@@ -500,8 +500,9 @@ const GeneralSettings = () => {
 		if (type === "cablesCommission") if (!cablesCommission) return;
 		if (type === "electricityCommission") if (!electricityCommission) return;
 		if (type === "airtimeToCashCommission")
-			if (!airtimeToCashCommission) return;
-		if (type === "educationCommission") if (!educationCommission) return;
+			if (type === "educationCommission")
+				// if (!airtimeToCashCommission) return;
+				if (!educationCommission) return;
 
 		let data;
 		if (type === "mtnCommission")
@@ -542,12 +543,12 @@ const GeneralSettings = () => {
 					? electricityCommission
 					: stateData?.electricityCommission,
 			};
-		if (type === "airtimeToCashCommission")
-			data = {
-				airtimeToCashCommission: airtimeToCashCommission
-					? airtimeToCashCommission
-					: stateData?.airtimeToCashCommission,
-			};
+		// if (type === "airtimeToCashCommission")
+		// 	data = {
+		// 		airtimeToCashCommission: airtimeToCashCommission
+		// 			? airtimeToCashCommission
+		// 			: stateData?.airtimeToCashCommission,
+		// 	};
 		// console.log({ data, state });
 		setLoadingType(type);
 		setLoading(true);
@@ -666,7 +667,7 @@ const GeneralSettings = () => {
 					input
 					percentage
 				/>
-				<GenCheck
+				{/* <GenCheck
 					state={airtimeToCashCommission}
 					setState={setAirtimeToCashCommission}
 					type={"airtimeToCashCommission"}
@@ -676,7 +677,7 @@ const GeneralSettings = () => {
 					handleSubmit={handleSubmit}
 					input
 					percentage
-				/>
+				/> */}
 			</div>
 		</Container>
 	);

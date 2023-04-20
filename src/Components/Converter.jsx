@@ -31,8 +31,7 @@ const MainConvert = () => {
 export default MainConvert;
 
 const ConvertTop = () => {
-	const { converterServices, converter, settings, network } =
-		useContext(GlobalState);
+	const { converterServices, converter, network } = useContext(GlobalState);
 	let init = {
 			account_number: "",
 			account_name: "",
@@ -113,16 +112,19 @@ const ConvertTop = () => {
 	}, [converter, submit]);
 
 	useEffect(() => {
-		if (state?.amount) {
+		if (state?.amount && state?.network) {
 			let commission = 80;
-			if (settings?.settings?.airtimeToCashCommission)
-				commission = settings?.settings?.airtimeToCashCommission;
+			let findIt = converter?.numbers?.map(
+				item => item?.network?.toLowerCase() === state?.network?.toLowerCase()
+			);
+			if (findIt) commission = findIt?.percentage;
 
 			setReturnValue(
 				Number(Number(state?.amount) * (commission / 100)).toFixed(2)
 			);
 		}
-	}, [state?.amount, settings?.settings]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.amount, state?.network]);
 
 	useEffect(() => {
 		if (state?.network) {
@@ -286,7 +288,7 @@ const ConvertAgentTop = () => {
 	let { converterServices, converter, network } = useContext(GlobalState);
 	let [isNumber, setIsNumber] = useState(false),
 		[isUpdateNumber, setIsUpdateNumber] = useState(false),
-		init = { network: "", telephone: "" },
+		init = { network: "", telephone: "", percentage: "80" },
 		[state, setState] = useState(init),
 		[submit, setSubmit] = useState(false),
 		[loading, setLoading] = useState(false);
@@ -342,6 +344,9 @@ const ConvertAgentTop = () => {
 							Telephone
 						</div>
 						<div className="col textTrunc fontReduce fw-bold Lexend">
+							Percentage{" "}
+						</div>
+						<div className="col textTrunc fontReduce fw-bold Lexend">
 							Update
 						</div>
 					</div>
@@ -350,6 +355,9 @@ const ConvertAgentTop = () => {
 							<div className="col textTrunc fontReduce2">{i + 1}</div>
 							<div className="col textTrunc fontReduce2">{item?.network}</div>
 							<div className="col textTrunc fontReduce2">{item?.telephone}</div>
+							<div className="col textTrunc fontReduce2">
+								{item?.percentage}
+							</div>
 							<div
 								className="col textTrunc fontReduce2 myCursor text-info"
 								onClick={() => setIsUpdateNumber(item)}>
@@ -400,6 +408,21 @@ const ConvertAgentTop = () => {
 							value={state?.telephone}
 							onChange={e => setState({ ...state, telephone: e.target.value })}
 							placeholder="0800 000 0000"
+						/>
+					</div>
+					<div className="mb-3">
+						<label className="text-capitalize" htmlFor="name">
+							Percentage
+						</label>
+						<input
+							type="number"
+							className="form-control py-3 py-md-4 text-capitalize"
+							name="percentage"
+							id="percentage"
+							value={state?.percentage}
+							onChange={e => setState({ ...state, percentage: e.target.value })}
+							placeholder="80"
+							min={0}
 						/>
 					</div>
 					<Buttons
@@ -690,7 +713,8 @@ const ConverterHistory = () => {
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
 							<span>Amount: </span>
 							<span className="fontInherit Lexend">
-								{nairaSign} {isView?.amount ? numberWithCommas(isView?.amount) : 0}
+								{nairaSign}{" "}
+								{isView?.amount ? numberWithCommas(isView?.amount) : 0}
 							</span>{" "}
 						</p>
 						<p className="text-capitalize border-bottom d-flex justify-content-between">

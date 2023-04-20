@@ -7,6 +7,7 @@ import "../Styles/Sidebar.css";
 import { Navbar } from "reactstrap";
 import { BsChevronRight } from "react-icons/bs";
 import { FaCircle, FaBars } from "react-icons/fa";
+import { ModalComponents } from "./DefaultHeader";
 
 export let CapitalizeFirst = text => {
 	return text.replace(/\b\w/g, m => {
@@ -23,7 +24,11 @@ const Sidebar = () => {
 	} = useContext(GlobalState);
 	let location = useLocation(),
 		navigate = useNavigate(),
-		[sidebarState, setSidebarState] = useState(null);
+		[sidebarState, setSidebarState] = useState(null),
+		[isOpen, setIsOpen] = useState(false),
+		toggle = () => {
+			setIsOpen(!isOpen);
+		};
 
 	useEffect(() => {
 		if (auth?.user) {
@@ -94,6 +99,7 @@ const Sidebar = () => {
 	let handleLogOut = async e => {
 		e.preventDefault();
 		await logoutUser();
+		setIsOpen(false);
 		navigate("/");
 	};
 
@@ -159,7 +165,7 @@ const Sidebar = () => {
 								<span className="text nav-text">Settings</span>
 							</Link>
 						</li>
-						<li className="" title="Logout" onClick={handleLogOut}>
+						<li className="" title="Logout" onClick={toggle}>
 							<Link to="#">
 								<BiLogIn className="icon" size={24} />
 								<span className="text nav-text">Logout</span>
@@ -168,6 +174,27 @@ const Sidebar = () => {
 					</div>
 				</div>
 			</nav>
+			<ModalComponents title={"Logout"} isOpen={isOpen} toggle={toggle}>
+				<div className="downH2 d-flex flex-column align-items-center">
+					<div className="my-auto w-100">
+						<p className="text2 Lexend text-center">Do you want to logout?</p>
+						<div className="w-100 d-flex">
+							<div className="btn-group mx-auto w-50">
+								<button
+									className="btn btn-success2 text-uppercase py-3"
+									onClick={handleLogOut}>
+									yes
+								</button>
+								<button
+									className="btn btn-danger text-uppercase py-3"
+									onClick={toggle}>
+									no
+								</button>
+							</div>
+						</div>
+					</div>
+				</div>
+			</ModalComponents>
 		</>
 	);
 };

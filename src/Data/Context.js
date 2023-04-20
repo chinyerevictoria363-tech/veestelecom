@@ -1,7 +1,7 @@
 import React, { createContext, useState } from "react";
 import { connect, useSelector } from "react-redux";
 import { BiHomeAlt } from "react-icons/bi";
-// import { TbActivity } from "react-icons/tb";
+import { TbActivity } from "react-icons/tb";
 import { TbUsers } from "react-icons/tb";
 import { VscBellDot } from "react-icons/vsc";
 import { AiOutlineSwap } from "react-icons/ai";
@@ -9,7 +9,7 @@ import { GiChart, GiWallet } from "react-icons/gi";
 import { IoCardOutline } from "react-icons/io5";
 // import { CiTimer } from "react-icons/ci";
 import { FiSliders } from "react-icons/fi";
-// import { MdContentPaste } from "react-icons/md";
+import { MdContentPaste } from "react-icons/md";
 import { CgController } from "react-icons/cg";
 import {
 	RiFindReplaceLine,
@@ -68,6 +68,7 @@ import {
 	manageTransaction,
 	manualTransactions,
 	manualDirectDebit,
+	getServicesHistoryPending,
 } from "./Actions/GeneralAction";
 import {
 	socketProfile,
@@ -93,6 +94,8 @@ import {
 	getMcd,
 	getDataTransactionStat,
 	getProviderStat,
+	getHonourworld,
+	getHusmoBalance,
 } from "./Actions/ProviderAction";
 
 export const GlobalState = createContext();
@@ -158,6 +161,9 @@ const DataProvider = ({
 	manageTransaction,
 	manualTransactions,
 	manualDirectDebit,
+	getHonourworld,
+	getHusmoBalance,
+	getServicesHistoryPending,
 }) => {
 	const {
 		auth,
@@ -207,6 +213,7 @@ const DataProvider = ({
 		stat,
 		husmo,
 		honourworld,
+		pendings,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -284,16 +291,16 @@ const DataProvider = ({
 			url: "/controls",
 			icon: <CgController className="icon" size={24} />,
 		},
-		// {
-		// 	name: "Inventory",
-		// 	url: "/inventory",
-		// 	icon: <MdContentPaste className="icon" size={24} />,
-		// },
-		// {
-		// 	name: "Activity",
-		// 	url: "/activities",
-		// 	icon: <TbActivity className="icon" size={24} />,
-		// },
+		{
+			name: "Inventory",
+			url: "/inventory",
+			icon: <MdContentPaste className="icon" size={24} />,
+		},
+		{
+			name: "Activity",
+			url: "/activities",
+			icon: <TbActivity className="icon" size={24} />,
+		},
 	];
 
 	const state = {
@@ -429,6 +436,10 @@ const DataProvider = ({
 		manageTransaction,
 		manualTransactions,
 		manualDirectDebit,
+		getHonourworld,
+		getHusmoBalance,
+		getServicesHistoryPending,
+		pendings,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -494,4 +505,7 @@ export default connect(null, {
 	manageTransaction,
 	manualTransactions,
 	manualDirectDebit,
+	getHonourworld,
+	getHusmoBalance,
+	getServicesHistoryPending,
 })(DataProvider);

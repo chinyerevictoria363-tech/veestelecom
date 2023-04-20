@@ -33,7 +33,7 @@ import {
 } from "./ProviderReducer";
 import DataMainReducer, { DataBundleReducer } from "./DataReducer";
 import UseCaseReducer, { UpgradeReducer } from "./UseCaseReducer";
-import TransactionsReducer from "./TransactionsReducer";
+import TransactionsReducer, { PendingTransctions } from "./TransactionsReducer";
 import WalletReducer, {
 	BonusReducer,
 	CommissionReducer,
@@ -69,6 +69,7 @@ export default combineReducers({
 	upgrade: UpgradeReducer,
 	network: NetworkReducer,
 	transactions: TransactionsReducer,
+	pendings: PendingTransctions,
 	user: UsersReducer,
 	superadmin: SuperadminsReducer,
 	manager: ManagersReducer,

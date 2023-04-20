@@ -20,6 +20,7 @@ import {
 	LOGOUT,
 	MANUAL_TRANSACTION,
 	MANUAL_TRANSACTION_FAIL,
+	PENDING_TRANSACTION,
 	SEARCH_MY_TRANSACTION,
 	SEARCH_MY_TRANSACTION_FAIL,
 	SEARCH_MY_TRANSACTION_LOADING,
@@ -27,6 +28,9 @@ import {
 	SEARCH_TRANSACTION,
 	SEARCH_TRANSACTION_FAIL,
 	SEARCH_TRANSACTION_LOADING,
+	SEARCH_TRANSACTION_PENDING,
+	SEARCH_TRANSACTION_PENDING_FAIL,
+	SEARCH_TRANSACTION_PENDING_LOADING,
 	SEARCH_TRANSACTION_RELOAD,
 	UPDATE_MULTIPLE_TRANSACTION,
 	UPDATE_TRANSACTION,
@@ -65,6 +69,7 @@ const initialState = {
 	isManual: false,
 	isUpdated: false,
 };
+
 const GeneralReducer = (state = initialState, action) => {
 	const { type, payload } = action;
 	let data = payload?.data ? payload?.data : payload;
@@ -394,3 +399,115 @@ const GeneralReducer = (state = initialState, action) => {
 };
 
 export default GeneralReducer;
+
+const initialPending = {
+	isLoading: false,
+	networks: [],
+	transactions: [],
+	paginate: null,
+	isFound: null,
+	searchLoading: null,
+	mainSearch: [],
+	search: "",
+	search_paginate: null,
+};
+
+export const PendingTransctions = (state = initialPending, action) => {
+	const { type, payload } = action;
+	let data = payload?.data ? payload?.data : payload;
+
+	switch (type) {
+		case UPDATE_MULTIPLE_TRANSACTION:
+			let data1 = [],
+				data3 = [];
+			for (let j = 0; j < payload.length; j++) {
+				data1 = EditData(state?.mainSearch, payload?.[j]);
+				data3 = EditData(state?.transactions, payload?.[j]);
+			}
+			return {
+				...state,
+				mainSearch: data1,
+				transactions: data3,
+				isUpdated: true,
+			};
+		case UPDATE_TRANSACTION:
+			return {
+				...state,
+				mainSearch: EditData(state.mainSearch, payload),
+				transactions: EditData(state.transactions, payload),
+				isUpdated: true,
+			};
+		case UPDATE_TRANSACTION_FAIL:
+			return {
+				...state,
+				isUpdated: false,
+			};
+		case DELETE_MULTIPLE_TRANSACTION:
+			let dati1 = [],
+				dati3 = [];
+			for (let j = 0; j < payload.length; j++) {
+				dati1 = DeleteData(state?.mainSearch, payload?.[j]);
+				dati3 = DeleteData(state?.transactions, payload?.[j]);
+			}
+			return {
+				...state,
+				mainSearch: dati1,
+				transactions: dati3,
+				isDeleted: true,
+			};
+		case DELETE_TRANSACTION:
+			return {
+				...state,
+				mainSearch: DeleteData(state.mainSearch, payload),
+				transactions: DeleteData(state.transactions, payload),
+				isDeleted: true,
+			};
+		case DELETE_TRANSACTION_FAIL:
+			return {
+				...state,
+				isDeleted: false,
+			};
+		case SEARCH_TRANSACTION_PENDING:
+			return {
+				...state,
+				isFound: true,
+				searchLoading: false,
+				mainSearch: action?.search === state?.search ? data : state?.mainSearch,
+				search_paginate:
+					action?.search === state?.search
+						? payload?.paginate
+						: state?.search_paginate,
+			};
+		case SEARCH_TRANSACTION_PENDING_FAIL:
+			return {
+				...state,
+				isFound: false,
+				searchLoading: false,
+				mainSearch: null,
+				search: "",
+				search_paginate: null,
+			};
+		case SEARCH_TRANSACTION_PENDING_LOADING:
+			return {
+				...state,
+				search: action.search,
+				searchLoading: true,
+			};
+		case SEARCH_TRANSACTION_RELOAD:
+			return {
+				...state,
+				isFound: false,
+				searchLoading: false,
+			};
+		case PENDING_TRANSACTION:
+			return {
+				...state,
+				transactions: data,
+				paginate: payload?.paginate,
+			};
+		case LOGOUT:
+			return initialState;
+		default:
+			return state;
+	}
+};

@@ -3,6 +3,7 @@ import { Container } from "reactstrap";
 import LoadMore, { BottomTab } from "../../Components/LoadMore";
 import { GlobalState } from "../../Data/Context";
 import { EmptyComponent } from "../../Utils";
+import moment from "moment";
 
 const Activities = () => {
 	let { setStateName, activity, getReload, getActivity } =
@@ -82,6 +83,7 @@ const Activities = () => {
 						<div className="col textTrunc Lexend">S/N</div>
 						<div className="col textTrunc Lexend">User</div>
 						<div className="col textTrunc Lexend">Action</div>
+						<div className="col textTrunc Lexend">Date</div>
 					</div>
 					{state?.length === 0 ? (
 						<EmptyComponent subtitle={"Activity is empty"} />
@@ -91,11 +93,14 @@ const Activities = () => {
 								<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4">
 									{i + 1}
 								</div>
-								<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4">
+								<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4 textTrunc2">
 									{it?.user?.firstName} {it?.user?.lastName}
 								</div>
-								<div className="col my-autofontReduce2 textTrunc py-3 py-md-4 textTrunc4">
+								<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4 textTrunc4 textTrunc5">
 									{it?.message}
+								</div>
+								<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4 textTrunc4">
+									{moment(it?.createdAt).format("DD/MM/YYYY hh:mm:ss A")}
 								</div>
 							</div>
 						))

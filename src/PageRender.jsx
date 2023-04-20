@@ -20,7 +20,7 @@ const PageRender = () => {
 	const { page, id, step } = useParams(),
 		navigate = useNavigate(),
 		escapeUsers = ["reseller", "users", "topuser", "upgrade"],
-		escape = ["add"],
+		escape = ["pending"],
 		escapeProducts = [
 			"airtime",
 			"data",

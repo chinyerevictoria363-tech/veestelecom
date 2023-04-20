@@ -5,9 +5,10 @@ import icon1 from "../Assets/Group (4).png";
 import icon2 from "../Assets/Group (3).png";
 import icon3 from "../Assets/Group (3).png";
 import icon4 from "../Assets/Group (5).png";
+import moment from "moment";
 
 const MainDashboard = () => {
-	const { wallet, allUsers, numberWithCommas, nairaSignNeutral } =
+	const { wallet, allUsers, numberWithCommas, nairaSignNeutral, pendings } =
 		useContext(GlobalState);
 	let usersArr = [
 		{
@@ -38,13 +39,11 @@ const MainDashboard = () => {
 			icon: icon2,
 		},
 		{
-			name: "total commission",
+			name: `${moment().format("MMMM")}'s transactions`,
 			number: `${nairaSignNeutral}${
-				wallet?.wallet_details?.totalGeneral?.commissionTotal
+				wallet?.wallet_details?.transactions?.month
 					? numberWithCommas(
-							Number(
-								wallet?.wallet_details?.totalGeneral?.commissionTotal
-							).toFixed(2)
+							Number(wallet?.wallet_details?.transactions?.month).toFixed(2)
 					  )
 					: 0
 			}`,
@@ -53,17 +52,28 @@ const MainDashboard = () => {
 			icon: icon3,
 		},
 		{
-			name: "total expenses",
+			name: "todays' sales",
 			number: `${nairaSignNeutral}${
-				wallet?.wallet_details?.totalGeneral?.purchase
+				wallet?.wallet_details?.transactions?.day
 					? numberWithCommas(
-							Number(wallet?.wallet_details?.totalGeneral?.purchase).toFixed(2)
+							Number(wallet?.wallet_details?.transactions?.day).toFixed(2)
 					  )
 					: 0
 			}`,
 			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
 			link: "/transactions",
 			icon: icon4,
+		},
+		{
+			name: "total pendings",
+			number: `${
+				pendings?.paginate?.total
+					? numberWithCommas(Number(pendings?.paginate?.total))
+					: 0
+			}`,
+			color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+			link: "/transactions/pending",
+			icon: icon1,
 		},
 	];
 

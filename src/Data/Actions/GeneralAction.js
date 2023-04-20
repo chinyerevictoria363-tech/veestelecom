@@ -83,6 +83,8 @@ import {
 	MOVE_BONUS_FAIL,
 	MOVE_COMMISSION,
 	MOVE_COMMISSION_FAIL,
+	PENDING_TRANSACTION,
+	PENDING_TRANSACTION_FAIL,
 	SEARCH_AIRTIME,
 	SEARCH_AIRTIME_FAIL,
 	SEARCH_AIRTIME_LOADING,
@@ -107,6 +109,9 @@ import {
 	SEARCH_TRANSACTION,
 	SEARCH_TRANSACTION_FAIL,
 	SEARCH_TRANSACTION_LOADING,
+	SEARCH_TRANSACTION_PENDING,
+	SEARCH_TRANSACTION_PENDING_FAIL,
+	SEARCH_TRANSACTION_PENDING_LOADING,
 	SEARCH_WALLET,
 	SEARCH_WALLET_FAIL,
 	SEARCH_WALLET_LOADING,
@@ -126,6 +131,42 @@ import {
 	UPDATE_WALLET_FLUTTERWAVE_FAIL,
 } from "./ActionTypes";
 import { getUserPrivileges, manageUserActiveness } from "./UserActions";
+
+export const getServicesHistoryPending = data => async dispatch => {
+	try {
+		if (data?.search) {
+			dispatch({
+				type: SEARCH_TRANSACTION_PENDING_LOADING,
+				search: data?.search,
+			});
+		}
+		let res = await axios.get(
+			`/api/v1/transactions?type=all&status=400${
+				data?.limit ? `&limit=${data?.limit}` : ""
+			}
+			${data?.search ? `&search=${data?.search}` : ""}
+			`
+		);
+
+		dispatch({
+			type: data?.search ? SEARCH_TRANSACTION_PENDING : PENDING_TRANSACTION,
+			payload: res.data,
+			search: data?.search
+				? res?.data?.search
+					? res?.data?.search
+					: data?.search
+				: "",
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+		dispatch({
+			type: data?.search
+				? SEARCH_TRANSACTION_PENDING_FAIL
+				: PENDING_TRANSACTION_FAIL
+		});
+	}
+};
 
 export const getServicesHistory = (type, data) => async dispatch => {
 	try {

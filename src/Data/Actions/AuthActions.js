@@ -53,6 +53,7 @@ import {
 	getServicesHistory,
 	getWalletHistory,
 	getWalletBalance,
+	getServicesHistoryPending,
 } from "./GeneralAction";
 import {
 	getNotificationsFrom,
@@ -113,6 +114,7 @@ export const loadUser = () => async dispatch => {
 			// dispatch(getBillerData("smeplug"));
 			// dispatch(getBillerData("uzobest"));
 			dispatch(getBillerData("vtpass"));
+			dispatch(getServicesHistoryPending());
 			dispatch(getServicesHistory("all"));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
 			dispatch(getServicesHistory("all", { streamline: "month" }));

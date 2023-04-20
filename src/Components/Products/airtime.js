@@ -342,8 +342,8 @@ let DataLister = ({ item, setState, state }) => {
 
 	useEffect(() => {
 		setList(
-			network?.data?.find(list =>
-				item?.toLowerCase()?.includes(list?.name?.toLowerCase())
+			network?.data?.find(i =>
+				item?.toLowerCase()?.includes(i?.name?.toLowerCase())
 			)
 		);
 	}, [item, network]);
@@ -365,9 +365,10 @@ let DataLister = ({ item, setState, state }) => {
 				<img
 					src={list?.image?.url}
 					alt={list?.image?.name}
-					className="img-fluid imgFluid h-100 w-100"
+					className="img-fluid imgFluid h-75 w-75"
 				/>
 			</div>
+			{item && <p className="Lexend text-uppercase">{item}</p>}
 		</div>
 	);
 };
