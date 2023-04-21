@@ -1,0 +1,193 @@
+import React, { useContext, useEffect, useState } from "react";
+import { GlobalState } from "../Data/Context";
+import { useNavigate, Link } from "react-router-dom";
+import { Container } from "reactstrap";
+import { Buttons, EyeToggle } from "../Utils";
+import { toast } from "react-toastify";
+
+const Register = () => {
+	const { registerUser, auth } = useContext(GlobalState);
+
+	useEffect(() => {
+		window.scrollTo(0, 0);
+	}, []);
+
+	let [typePass, setTypePass] = useState(false),
+		[typePass2, setTypePass2] = useState(false),
+		init = {
+			firstName: "",
+			lastName: "",
+			telephone: "",
+			email: "",
+			password: "",
+			confirmPassword: "",
+		},
+		[state, setState] = useState(init),
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		navigate = useNavigate(),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setState({ ...state, [name]: value });
+			};
+
+	let handleSubmit = async e => {
+		e.preventDefault();
+		if (
+			!state?.password ||
+			!state?.email ||
+			!state?.firstName ||
+			!state?.lastName ||
+			!state?.telephone
+		)
+			return toast.info("Please fill out all fields");
+		if (state?.password !== state?.confirmPassword)
+			return toast.error("Password do not match");
+
+		if (
+			!/\d/.test(state?.password) ||
+			// eslint-disable-next-line no-useless-escape
+			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(state?.password) ||
+			state?.password?.length < 8
+		)
+			return toast.error(
+				`Password must be at least 8 characters long, contains at least 1 number, 1 uppercase, 1 lowercase letter and 1 special character`
+			);
+		setLoading(true);
+		await registerUser(state);
+		setLoading(false);
+		setSubmit(true);
+	};
+
+	useEffect(() => {
+		if (submit && auth?.isRegistered) {
+			navigate(auth?.regCase === "enable" ? "/activate" : "/login");
+			setSubmit(false);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, auth?.isRegistered, auth?.regCase]);
+
+	return (
+		<DefaultAuthComponent nozoom>
+			<>
+				<h3 className="text-capitalize text-center">Create account</h3>
+				<small className="mb-4 d-block text-center">
+					Enjoy the things that you love!
+				</small>
+				<form className="mt-4">
+					<div className="mb-3">
+						<label htmlFor="firstName">FirstName</label>
+						<input
+							type="text"
+							required
+							name="firstName"
+							className="form-control py-3"
+							value={state.firstName}
+							onChange={textChange("firstName")}
+						/>
+					</div>
+					<div className="mb-3">
+						<label htmlFor="lastName">LastName</label>
+						<input
+							type="text"
+							required
+							name="lastName"
+							className="form-control py-3"
+							value={state.lastName}
+							onChange={textChange("lastName")}
+						/>
+					</div>
+					<div className="mb-3">
+						<label htmlFor="email">Email</label>
+						<input
+							type="email"
+							required
+							name="email"
+							className="form-control py-3"
+							value={state.email}
+							onChange={textChange("email")}
+						/>
+					</div>
+					<div className="mb-3">
+						<label htmlFor="telephone">Phone number</label>
+						<input
+							type="tel"
+							required
+							name="telephone"
+							className="form-control py-3"
+							value={state.telephone}
+							onChange={textChange("telephone")}
+						/>
+					</div>
+					<div className="mb-3 show-hide2 show-hide position-relative">
+						<label htmlFor="Password">Password</label>
+						<input
+							type={typePass ? "text" : "password"}
+							required
+							name="password"
+							className="form-control py-3"
+							value={state.password}
+							onChange={textChange("password")}
+						/>
+						<EyeToggle typePass={typePass} setTypePass={setTypePass} />
+					</div>
+					<div className="mb-5 show-hide2 show-hide position-relative">
+						<label htmlFor="ConfirmPassword">Confirm Password</label>
+						<input
+							type={typePass2 ? "text" : "password"}
+							required
+							name="confirmPassword"
+							className="form-control py-3"
+							value={state.confirmPassword}
+							onChange={textChange("confirmPassword")}
+						/>
+						<EyeToggle typePass={typePass2} setTypePass={setTypePass2} />
+					</div>
+					<Buttons
+						onClick={handleSubmit}
+						loading={loading}
+						title={"sign up"}
+						css="btn-primary1 text-capitalize py-3 w-100 my-4"
+					/>
+					<p className="text-center">
+						By continuing you accept our standard terms and conditions and our
+						privacy policy.
+					</p>
+					<p className="text-center">
+						Already have an account?
+						<Link
+							to={`/login`}
+							className="textColor ps-1 text-decoration-none fw-600">
+							Log in
+						</Link>{" "}
+					</p>
+					<div className="d-flex justify-content-end py-3">
+						<Link
+							to={`/activate`}
+							className="textColor text-decoration-none fw-600">
+							Activate account here
+						</Link>{" "}
+					</div>
+				</form>
+			</>
+		</DefaultAuthComponent>
+	);
+};
+
+export default Register;
+
+export const DefaultAuthComponent = ({ children, nozoom }) => {
+	return (
+		<div className="aboutScreen bg-select-blue d-flex justify-content-center align-items-center py-md-5">
+			<div
+				data-aos={nozoom ? "" : "zoom-in"}
+				className="m-auto shadow px-3 py-5 rounded20 shadow2 w-100 bg-white"
+				style={{
+					maxWidth: "500px",
+				}}>
+				<Container className="px-lg-5 px-3">{children}</Container>
+			</div>
+		</div>
+	);
+};
