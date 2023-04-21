@@ -66,7 +66,9 @@ const PageRender = () => {
 	useEffect(() => {
 		if (!auth?.isAuth) {
 			if (errors?.errorText) {
-				navigate("/");
+				if (page !== "login" && page !== "register") {
+					navigate("/");
+				}
 				clearErrors();
 			}
 		}
