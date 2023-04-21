@@ -20,9 +20,6 @@ import {
 	ADD_ELECTRICITY_FAIL,
 	ADD_FUND,
 	ADD_FUND_FAIL,
-	DELETE_MULTIPLE_TRANSACTION,
-	DELETE_TRANSACTION,
-	DELETE_TRANSACTION_FAIL,
 	FUND_WALLET,
 	FUND_WALLET_FAIL,
 	FUND_WALLET_FLUTTERWAVE,
@@ -33,8 +30,6 @@ import {
 	GET_AIRTIME_CONVERTER,
 	GET_AIRTIME_CONVERTER_FAIL,
 	GET_AIRTIME_FAIL,
-	GET_ALL_BONUS,
-	GET_ALL_MANUAL,
 	GET_ALL_TRANSACTIONS,
 	GET_ALL_TRANSACTIONS_FAIL,
 	GET_BANKS,
@@ -51,8 +46,6 @@ import {
 	GET_CONVERTER_NUMBER_FAIL,
 	GET_DATA,
 	GET_DATA_FAIL,
-	GET_DATA_TRANSACTIONS,
-	GET_DATA_TRANSACTIONS_FAIL,
 	GET_DAY_TRANSACTIONS,
 	GET_DAY_TRANSACTIONS_FAIL,
 	GET_EDUCATION,
@@ -62,12 +55,6 @@ import {
 	GET_GENERAL_COMMISSION,
 	GET_MONTH_TRANSACTIONS,
 	GET_MONTH_TRANSACTIONS_FAIL,
-	GET_MY_DAY_TRANSACTIONS,
-	GET_MY_DAY_TRANSACTIONS_FAIL,
-	GET_MY_MONTH_TRANSACTIONS,
-	GET_MY_MONTH_TRANSACTIONS_FAIL,
-	GET_MY_TRANSACTIONS,
-	GET_MY_TRANSACTIONS_FAIL,
 	GET_WALLET,
 	GET_WALLET_BALANCE,
 	GET_WALLET_BALANCE_FAIL,
@@ -75,16 +62,10 @@ import {
 	GET_WALLET_FAIL,
 	GIVE_BONUS,
 	GIVE_BONUS_FAIL,
-	MANUAL_DEBIT,
-	MANUAL_DEBIT_FAIL,
-	MANUAL_TRANSACTION,
-	MANUAL_TRANSACTION_FAIL,
 	MOVE_BONUS,
 	MOVE_BONUS_FAIL,
 	MOVE_COMMISSION,
 	MOVE_COMMISSION_FAIL,
-	PENDING_TRANSACTION,
-	PENDING_TRANSACTION_FAIL,
 	SEARCH_AIRTIME,
 	SEARCH_AIRTIME_FAIL,
 	SEARCH_AIRTIME_LOADING,
@@ -103,15 +84,9 @@ import {
 	SEARCH_ELECTRICITY,
 	SEARCH_ELECTRICITY_FAIL,
 	SEARCH_ELECTRICITY_LOADING,
-	SEARCH_MY_TRANSACTION,
-	SEARCH_MY_TRANSACTION_FAIL,
-	SEARCH_MY_TRANSACTION_LOADING,
 	SEARCH_TRANSACTION,
 	SEARCH_TRANSACTION_FAIL,
 	SEARCH_TRANSACTION_LOADING,
-	SEARCH_TRANSACTION_PENDING,
-	SEARCH_TRANSACTION_PENDING_FAIL,
-	SEARCH_TRANSACTION_PENDING_LOADING,
 	SEARCH_WALLET,
 	SEARCH_WALLET_FAIL,
 	SEARCH_WALLET_LOADING,
@@ -122,51 +97,12 @@ import {
 	UPDATE_CONVERTER_DETAIL_FAIL,
 	UPDATE_CONVERTER_NUMBER,
 	UPDATE_CONVERTER_NUMBER_FAIL,
-	UPDATE_MULTIPLE_TRANSACTION,
-	UPDATE_TRANSACTION,
-	UPDATE_TRANSACTION_FAIL,
 	UPDATE_WALLET,
 	UPDATE_WALLET_FAIL,
 	UPDATE_WALLET_FLUTTERWAVE,
 	UPDATE_WALLET_FLUTTERWAVE_FAIL,
 } from "./ActionTypes";
-import { getUserPrivileges, manageUserActiveness } from "./UserActions";
 
-export const getServicesHistoryPending = data => async dispatch => {
-	try {
-		if (data?.search) {
-			dispatch({
-				type: SEARCH_TRANSACTION_PENDING_LOADING,
-				search: data?.search,
-			});
-		}
-		let res = await axios.get(
-			`/api/v1/transactions?type=all&status=400${
-				data?.limit ? `&limit=${data?.limit}` : ""
-			}
-			${data?.search ? `&search=${data?.search}` : ""}
-			`
-		);
-
-		dispatch({
-			type: data?.search ? SEARCH_TRANSACTION_PENDING : PENDING_TRANSACTION,
-			payload: res.data,
-			search: data?.search
-				? res?.data?.search
-					? res?.data?.search
-					: data?.search
-				: "",
-		});
-	} catch (err) {
-		if (err) console.log({ err });
-		if (err) console.log(err?.response ? err?.response?.data : err?.message);
-		dispatch({
-			type: data?.search
-				? SEARCH_TRANSACTION_PENDING_FAIL
-				: PENDING_TRANSACTION_FAIL
-		});
-	}
-};
 
 export const getServicesHistory = (type, data) => async dispatch => {
 	try {
@@ -409,32 +345,6 @@ export const getWalletBalance = () => async dispatch => {
 	}
 };
 
-export const getManualBonusHistory = (type, data) => async dispatch => {
-	try {
-		let res = await axios.get(
-			`/api/v1/wallet/${type}
-			${data?.limit ? `?limit=${data?.limit}` : ""}
-				`
-		);
-
-		dispatch({
-			type:
-				type === "manual-funding"
-					? GET_ALL_MANUAL
-					: type === "manage-bonus"
-					? GET_ALL_BONUS
-					: null,
-			payload: res.data,
-		});
-	} catch (err) {
-		if (err) console.log({ err });
-		if (err) console.log(err?.response ? err?.response?.data : err?.message);
-		dispatch({
-			type: GET_WALLET_FAIL,
-		});
-	}
-};
-
 export const getWalletHistory = (type, data) => async dispatch => {
 	try {
 		if (data?.search) dispatch({ type: SEARCH_WALLET_LOADING });
@@ -658,49 +568,6 @@ export const getCards = () => async dispatch => {
 	}
 };
 
-export const getDataHistory = (data, type) => async dispatch => {
-	try {
-		if (data?.search) dispatch({ type: SEARCH_MY_TRANSACTION_LOADING });
-		let res = await axios.get(
-			`/api/v1/transactions/data?type=${type ? type : "data"}
-			${data?.limit ? `&limit=${data?.limit}` : ""}
-			${data?.search ? `&search=${data?.search}` : ""}
-			${type && data?.streamline ? `&streamline=${data?.streamline}` : ""}
-			`
-		);
-		dispatch({
-			type: type
-				? data?.search
-					? SEARCH_MY_TRANSACTION
-					: data?.streamline === "day"
-					? GET_MY_DAY_TRANSACTIONS
-					: data?.streamline === "month"
-					? GET_MY_MONTH_TRANSACTIONS
-					: GET_MY_TRANSACTIONS
-				: GET_DATA_TRANSACTIONS,
-			payload: res?.data,
-			search: data?.search ? data?.search : "",
-		});
-
-		// console.log({ data: res?.data });
-	} catch (err) {
-		if (err) console.log({ err });
-		if (err) console.log(err?.response ? err?.response?.data : err?.message);
-
-		dispatch({
-			type: type
-				? data?.search
-					? SEARCH_MY_TRANSACTION_FAIL
-					: data?.streamline === "day"
-					? GET_MY_DAY_TRANSACTIONS_FAIL
-					: data?.streamline === "month"
-					? GET_MY_MONTH_TRANSACTIONS_FAIL
-					: GET_MY_TRANSACTIONS_FAIL
-				: GET_DATA_TRANSACTIONS_FAIL,
-		});
-	}
-};
-
 export const converterServices = (method, type, data, id) => async dispatch => {
 	try {
 		let res;
@@ -790,123 +657,6 @@ export const converterServices = (method, type, data, id) => async dispatch => {
 						? GET_CONVERTER_NUMBER_FAIL
 						: null
 					: null,
-		});
-		if (err?.response?.status === 429 || err?.response?.status === 405)
-			toast.error(err?.response?.data ? err?.response?.data : err?.message);
-	}
-};
-
-export const manageTransaction =
-	(data, type, criteria, multiple, route) => async dispatch => {
-		try {
-			let res;
-			if (multiple) {
-				let datum = [];
-				for (let i = 0; i < data.length; i++) {
-					datum?.push(data?.[i]?._id);
-				}
-				res = await axios.put(`/api/v1/transactions/${route}`, { id: datum });
-			} else
-				res = await axios.put(`/api/v1/transactions/${data?._id}/${route}`);
-
-			dispatch({
-				type:
-					route === "mark-delete"
-						? multiple
-							? DELETE_MULTIPLE_TRANSACTION
-							: DELETE_TRANSACTION
-						: multiple
-						? UPDATE_MULTIPLE_TRANSACTION
-						: UPDATE_TRANSACTION,
-				payload: data,
-			});
-			if (type === "all") {
-				dispatch(
-					getServicesHistory("all", {
-						limit: criteria?.limit,
-						search: criteria?.search,
-					})
-				);
-			} else if (type === "purchase") {
-				manageUserActiveness(criteria?.id, "purchase", "", "get");
-			}
-
-			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
-		} catch (err) {
-			if (err) console.log({ err });
-			if (err) console.log(err?.response ? err?.response?.data : err?.message);
-
-			let error = err.response?.data?.error;
-			if (data) {
-				if (error)
-					dispatch(returnErrors({ error, status: err?.response?.status }));
-			}
-
-			dispatch({
-				type:
-					route === "mark-delete"
-						? DELETE_TRANSACTION_FAIL
-						: UPDATE_TRANSACTION_FAIL,
-			});
-		}
-	};
-
-export const manualTransactions = data => async dispatch => {
-	try {
-		let res = await axios.post(`/api/v1/transactions`, { ...data });
-
-		dispatch({
-			type: MANUAL_TRANSACTION,
-			payload: res.data,
-		});
-		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
-		dispatch(getUserPrivileges("user"));
-		dispatch(getUserPrivileges("reseller"));
-		dispatch(getUserPrivileges("topuser"));
-		dispatch(getUserPrivileges("developer"));
-		dispatch(getUserPrivileges("marketer"));
-		dispatch(getUserPrivileges("accountant"));
-		dispatch(getUserPrivileges("manager"));
-		dispatch(getUserPrivileges("superadmin"));
-	} catch (err) {
-		if (err) console.log({ err });
-		if (err) console.log(err?.response ? err?.response?.data : err?.message);
-		let error = err.response?.data?.error;
-		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
-		dispatch({
-			type: MANUAL_TRANSACTION_FAIL,
-		});
-		if (err?.response?.status === 429 || err?.response?.status === 405)
-			toast.error(err?.response?.data ? err?.response?.data : err?.message);
-	}
-};
-
-export const manualDirectDebit = data => async dispatch => {
-	try {
-		let res = await axios.post(`/api/v1/wallet/manage-wallet-debit-user`, {
-			...data,
-		});
-
-		dispatch({
-			type: MANUAL_DEBIT,
-			payload: res.data,
-		});
-		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
-		dispatch(getUserPrivileges("user"));
-		dispatch(getUserPrivileges("reseller"));
-		dispatch(getUserPrivileges("topuser"));
-		dispatch(getUserPrivileges("developer"));
-		dispatch(getUserPrivileges("marketer"));
-		dispatch(getUserPrivileges("accountant"));
-		dispatch(getUserPrivileges("manager"));
-		dispatch(getUserPrivileges("superadmin"));
-	} catch (err) {
-		if (err) console.log({ err });
-		if (err) console.log(err?.response ? err?.response?.data : err?.message);
-		let error = err.response?.data?.error;
-		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
-		dispatch({
-			type: MANUAL_DEBIT_FAIL,
 		});
 		if (err?.response?.status === 429 || err?.response?.status === 405)
 			toast.error(err?.response?.data ? err?.response?.data : err?.message);
