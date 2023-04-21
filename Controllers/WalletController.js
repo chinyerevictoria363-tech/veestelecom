@@ -787,6 +787,7 @@ export const addWallet = async (req, res) => {
 			reference: newWallet?._id,
 			IdPath: "History",
 			data: newWallet,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

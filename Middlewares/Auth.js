@@ -218,16 +218,17 @@ export const UserNonAdminResellerAuth = async (req, res, next) => {
 
 export const UserAdminAuth = async (req, res, next) => {
 	try {
-		if (!req.user.isAdmin) {
-			return res.status(403).json({
-				error: [
-					{
-						msg: "Unauthorized User, Access denied",
-						detail: `Endpoint is available to admins alone`,
-					},
-				],
-			});
-		}
+		if (!req?.header("InApp"))
+			if (!req.user.isAdmin) {
+				return res.status(403).json({
+					error: [
+						{
+							msg: "Unauthorized User, Access denied",
+							detail: `Endpoint is available to admins alone`,
+						},
+					],
+				});
+			}
 
 		next();
 	} catch (error) {

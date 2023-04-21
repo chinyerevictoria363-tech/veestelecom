@@ -1056,6 +1056,7 @@ export const addBiller = async (req, res) => {
 			reference: newBiller?._id,
 			IdPath: "Biller",
 			data: newBiller,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1156,6 +1157,7 @@ export const updateBiller = async (req, res) => {
 			reference: updatedData?._id,
 			IdPath: "Biller",
 			data: findBiller,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1213,6 +1215,7 @@ export const deleteBiller = async (req, res) => {
 			reference: findBiller?._id,
 			IdPath: "Biller",
 			data: findBiller,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1474,6 +1477,7 @@ export const addBillerFunding = async (req, res) => {
 			reference: newBillerFund?._id,
 			IdPath: "BillerFunding",
 			data: newBillerFund,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

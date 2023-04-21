@@ -48,6 +48,7 @@ export const addProduct = async (req, res) => {
 			domain: req?.userDomain,
 			reference: newProduct?._id,
 			IdPath: "Product",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -132,6 +133,7 @@ export const deleteProduct = async (req, res) => {
 			domain: req?.userDomain,
 			reference: findProduct?._id,
 			IdPath: "Product",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -203,6 +205,7 @@ export const editProduct = async (req, res) => {
 			domain: req?.userDomain,
 			reference: sendIt?._id,
 			IdPath: "Product",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -254,6 +257,7 @@ export const toggleAllProduct = async (req, res) => {
 			user: req?.user?._id,
 			message: `toggled all product status to ${enabler}d`,
 			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

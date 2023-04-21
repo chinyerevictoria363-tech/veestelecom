@@ -15,7 +15,10 @@ const ActivitySchema = new mongoose.Schema(
 		domain: { type: String, default: "live" },
 		reference: { type: ObjectId, refPath: "IdPath" },
 		IdPath: { type: String, default: "DataPlan" },
+		title: { type: String, default: "" },
+		deviceProperties: { type: Object, default: null },
 		data: { type: Object, default: null },
+		isAdmin: { type: Boolean, default: true },
 	},
 	{ timestamps: true }
 );

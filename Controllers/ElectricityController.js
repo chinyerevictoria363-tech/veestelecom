@@ -1430,6 +1430,7 @@ export const addDiscoType = async (req, res) => {
 			domain: req?.userDomain,
 			reference: newSet?._id,
 			IdPath: "Electricity",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1555,6 +1556,7 @@ export const editDiscoType = async (req, res) => {
 			reference: sendIt?._id,
 			IdPath: "Electricity",
 			data: findElectricity,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1614,6 +1616,7 @@ export const deleteELectricityPlan = async (req, res) => {
 			reference: findId?._id,
 			IdPath: "Electricity",
 			data: findId,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -1662,6 +1665,7 @@ export const toggleAllDiscoPlan = async (req, res) => {
 			user: req?.user?._id,
 			message: `toggled all disco status to ${enabler}d`,
 			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

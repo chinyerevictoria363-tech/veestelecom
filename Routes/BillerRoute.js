@@ -37,7 +37,7 @@ let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getBiller)
+	.get(UserAuth, UserActive, UserNonApiAuth, getBiller)
 	.post(
 		UserAuth,
 		UserActive,

@@ -99,6 +99,7 @@ export const addCategory = async (req, res) => {
 			domain: req?.userDomain,
 			reference: newCategory?._id,
 			IdPath: "Category",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -266,6 +267,7 @@ export const switchBillerCategory = async (req, res) => {
 			domain: req?.userDomain,
 			reference: sendCategory?._id,
 			IdPath: "Category",
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -327,6 +329,7 @@ export const deleteCategory = async (req, res) => {
 			reference: findCategory?._id,
 			IdPath: "Category",
 			data: findCategory,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -420,6 +423,7 @@ export const editCategory = async (req, res) => {
 			reference: sendIt?._id,
 			IdPath: "Category",
 			data: findId,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -553,6 +557,7 @@ export const toggleAllCategory = async (req, res) => {
 			user: req?.user?._id,
 			message: `toggled all category status to ${enabler}d`,
 			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

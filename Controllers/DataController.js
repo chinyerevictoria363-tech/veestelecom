@@ -20,10 +20,9 @@ export const getNormalDataBundles = async (req, res) => {
 	try {
 		let find = {};
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
-
 		let data = await DataBundleModel?.find(find)
 				.populate(
-					`category ${req?.user?.isAdmin ? "biller" : ""}`,
+					req?.user?.isAdmin ? `category biller` : `category`,
 					"name categoryId billerId"
 				)
 				.populate(
@@ -34,7 +33,7 @@ export const getNormalDataBundles = async (req, res) => {
 									path: "price",
 								},
 						  }
-						: {}
+						: null
 				)
 				.populate(
 					req?.user?.isAdmin
@@ -45,7 +44,7 @@ export const getNormalDataBundles = async (req, res) => {
 									select: "name",
 								},
 						  }
-						: {}
+						: null
 				)
 				.sort("network biller -price"),
 			returnedData = [];
@@ -356,6 +355,7 @@ export const addDataBundle = async (req, res) => {
 			reference: newData?._id,
 			IdPath: "DataBundle",
 			data: newData,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -449,6 +449,7 @@ export const editDataBundle = async (req, res) => {
 			reference: sendIt?._id,
 			IdPath: "DataBundle",
 			data: findId,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -579,6 +580,7 @@ export const editDataBundlePrice = async (req, res) => {
 			reference: sendIt?._id,
 			IdPath: "DataPrice",
 			data: findId,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -643,6 +645,7 @@ export const deleteDataBundle = async (req, res) => {
 			reference: findId?._id,
 			IdPath: "DataBundle",
 			data: findId,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();
@@ -2522,6 +2525,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			reference: newDataPrice?._id,
 			IdPath: "DataPrice",
 			data: newDataPrice,
+			deviceProperties: req?.deviceInfo,
 		});
 
 		await newActivity?.save();

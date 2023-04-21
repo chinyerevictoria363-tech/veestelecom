@@ -1303,6 +1303,7 @@ export const getUsers = async (req, res) => {
 
 				let findTrans = await TransactionModel.find({
 					user: totalData?.[i]?._id,
+					status: true,
 				});
 
 				let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);

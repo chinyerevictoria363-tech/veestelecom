@@ -5,15 +5,38 @@ import ActivityModel from "../Models/ActivityModel.js";
 
 let router = express.Router();
 
-router.route("/").get(UserAuth, UserAdminAuth, async (req, res) => {
+router.route("/").get(UserAuth, async (req, res) => {
 	try {
 		req.query = {
 			...req?.query,
 			limit: req?.query?.limit ? req?.query?.limit : 200,
 		};
+		let find = { domain: "live" },
+			{ search, myCase } = req?.query;
+
+		if (!req?.user?.isAdmin) find = { ...find, user: req?.user?._id };
+		else if (req?.user?.isAdmin && myCase === "admin")
+			find = { ...find, user: req?.user?._id };
+		else
+			find = {
+				...find,
+				isAdmin: true,
+			};
+
+		if (search) {
+			let find2 = [
+				{
+					message: { $regex: search, $options: "i" },
+				},
+			];
+			find = {
+				...find,
+				$or: find2,
+			};
+		}
 
 		let features = new APIfeatures(
-			ActivityModel.find(),
+			ActivityModel.find(find),
 			req?.query,
 			"-createdAt"
 		)
