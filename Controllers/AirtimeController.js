@@ -378,7 +378,7 @@ export const buyAirtime = async (req, res) => {
 								{ user: req?.user?._id },
 								update1
 							);
-							console.log({ errorAPI: resBuy?.data }, "data", nameType);
+							console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 							let er = resBuy?.data?.api_response;
 							return ErrorResponse(res, 400, null, null, null, {
 								code: dataRes?.code,
@@ -480,7 +480,7 @@ export const buyAirtime = async (req, res) => {
 									available: Number(wallet2?.available) + Number(amount),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					console.log({ errorAPI: resErr }, "data", nameType);
+					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.error
 						? resErr?.error?.[0]
 						: error?.message
@@ -631,7 +631,7 @@ export const buyAirtime = async (req, res) => {
 						item_id,
 						provider: nameType,
 						user: req?.user?._id,
-						type: "data",
+						type: "airtime",
 						deviceProperties: req?.deviceInfo,
 						properties: {
 							phone: phone?.split(" ")?.join(""),
@@ -814,7 +814,7 @@ export const buyAirtime = async (req, res) => {
 						item_id,
 						provider: nameType,
 						user: req?.user?._id,
-						type: "data",
+						type: "airtime",
 						deviceProperties: req?.deviceInfo,
 						properties: {
 							phone: phone?.split(" ")?.join(""),

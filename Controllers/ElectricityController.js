@@ -1237,9 +1237,7 @@ export const validateELectricityMeterNo = async (req, res) => {
 						: `https://sandbox.vtpass.com/api/merchant-verify`;
 
 				resBuy = await axios.post(
-					process.env?.MY_ENV === "production"
-						? `https://vtpass.com/api/merchant-verify`
-						: `https://sandbox.vtpass.com/api/merchant-verify`,
+					url,
 					{
 						serviceID: `${serviceID}-electric`?.toLowerCase(),
 						type: type?.toLowerCase(),

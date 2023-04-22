@@ -10,8 +10,10 @@ import {
 import {
 	createEducationPlan,
 	deleteEducationPlan,
+	generateEducationPin,
 	getEducationPlans,
 	updateEducationPlan,
+	validateEducationID,
 } from "../Controllers/EducationController.js";
 
 let router = express.Router();
@@ -40,16 +42,27 @@ router
 	.route("/direct-education")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getEducationPlans);
 
-// router.post(
-// 	"/buy",
-// 	UserAuth,
-// 	UserActive,
-// 	[
-// 		check("numberOfPin", "Number of pin required").isNumeric(),
-// check("type", "Type required").notEmpty(),
-// 	],
-// 	buyEducationPlan
-// );
+router.post(
+	"/buy",
+	UserAuth,
+	UserActive,
+	[
+		check("numberOfPin", "Number of pin required").isNumeric(),
+		check("type", "Type required").notEmpty(),
+	],
+	generateEducationPin
+);
+
+router.post(
+	"/validate",
+	UserAuth,
+	UserActive,
+	[
+		check("numberOfPin", "Number of pin required").isNumeric(),
+		check("type", "Type required").notEmpty(),
+	],
+	validateEducationID
+);
 
 router
 	.route("/:id")
