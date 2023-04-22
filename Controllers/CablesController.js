@@ -1849,16 +1849,10 @@ export const buyCablesPlan = async (req, res) => {
 			},
 			amount: factorPrice,
 			actualAmount,
-			reference: resBuy?.data?.data?.reference
-				? resBuy?.data?.data?.reference
-				: resBuy?.data?.reference
-				? resBuy?.data?.reference
+			reference: dataRes?.reference
+				? dataRes?.reference
 				: getUniquePasscode(10),
-			statusText: resBuy?.data?.data?.message
-				? resBuy?.data?.data?.message
-				: resBuy?.data?.message
-				? resBuy?.data?.message
-				: "success",
+			statusText: dataRes?.msg ? dataRes?.msg : "success",
 			description: `${type} cable purchase of NGN ${factorPrice} ${
 				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
 			} for ${smartCardNo}`,
@@ -1961,6 +1955,7 @@ export const buyCablesPlan = async (req, res) => {
 							code: resBuy?.data?.code ? resBuy?.data?.code : 200,
 							reference: item_id,
 							description: newTransaction?.description,
+							message: newTransaction?.statusText,
 							type: newTransaction?.type,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },

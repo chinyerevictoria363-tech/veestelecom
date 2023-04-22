@@ -1433,6 +1433,8 @@ export const buyAirtime = async (req, res) => {
 							...dataRes,
 							reference: item_id,
 							msg: newTransaction?.description,
+							message: newTransaction?.statusText,
+							type: newTransaction?.type,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});
@@ -1655,7 +1657,9 @@ export const generateAirtimePin = async (req, res) => {
 								: resBuy?.data?.Status?.toLowerCase() === "pending"
 								? 400
 								: 300,
-						reference: resBuy?.data?.ident,
+						reference: resBuy?.data?.ident
+							? resBuy?.data?.ident
+							: resBuy?.data?.id,
 						message: Array.isArray(message)
 							? `${message[0]}`
 							: resBuy?.data?.api_response
@@ -1981,6 +1985,7 @@ export const generateAirtimePin = async (req, res) => {
 							reference: item_id,
 							description: newTransaction?.description,
 							type: newTransaction?.type,
+							message: newTransaction?.statusText,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});

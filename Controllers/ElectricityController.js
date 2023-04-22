@@ -1138,6 +1138,8 @@ export const buyElectricity = async (req, res) => {
 							unit: resBuy?.data?.Units
 								? resBuy?.data?.Units
 								: resBuy?.data?.unit,
+							message: newTransaction?.statusText,
+							type: newTransaction?.type,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});

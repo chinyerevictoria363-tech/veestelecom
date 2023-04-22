@@ -645,10 +645,15 @@ export const confirmEmail2 = async (req, res) => {
 
 		if (!walletCheck) {
 			try {
+				var levelCheck = 1;
 				do {
-					var wallet_id = getUniquePasscode(10);
+					var wallet_id =
+						levelCheck === 1
+							? otpCheck?.telephone?.slice(otpCheck?.telephone?.length - 10)
+							: getUniquePasscode(10);
 
 					var checkWalletId = await WalletModel.findOne({ wallet_id });
+					levelCheck = levelCheck + 1;
 				} while (checkWalletId);
 
 				var newWallet = new WalletModel({

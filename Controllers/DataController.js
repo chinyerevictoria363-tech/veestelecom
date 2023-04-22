@@ -57,7 +57,7 @@ export const getNormalDataBundles = async (req, res) => {
 					price: data?.[d]?.resellerPrice,
 					validity: data?.[d]?.validity,
 					allowance: data?.[d]?.allowance,
-					name: data?.[d]?.category?.name,
+					name: data?.[d]?.category?.categoryId,
 				};
 				returnedData?.push(datum);
 			} else {
@@ -67,14 +67,14 @@ export const getNormalDataBundles = async (req, res) => {
 
 		let { category, planId } = req?.query;
 		if (category)
-			returnedData = returnedData?.filter(item =>
-				item?.category?.categoryId
+			returnedData = returnedData?.filter(item => {
+				let cat = item?.category?.categoryId
 					? item?.category?.categoryId
-					: item?.name === category
-			);
+					: item?.name;
+				return cat === category;
+			});
 		if (planId)
 			returnedData = returnedData?.find(item => item?.planId === planId);
-
 		res.json({ msg: "Data retrieved successfully", data: returnedData });
 	} catch (error) {
 		console.log(error.message);
@@ -2211,6 +2211,8 @@ export const buyDataBundle = async (req, res) => {
 							...dataRes,
 							reference: item_id,
 							msg: newTransaction?.description,
+							message: newTransaction?.statusText,
+							type: newTransaction?.type,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});
