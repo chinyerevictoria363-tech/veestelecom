@@ -59,13 +59,13 @@ const Controls = () => {
 				link: `/${params?.page}/electricity`,
 				color: "linear-gradient(96.86deg, #53F293 18.88%, #9EFF00 125.77%)",
 			},
-			// {
-			// 	name: "manage broadcast",
-			// 	type: "link",
-			// 	link: `/${params?.page}/broadcasts`,
-			// 	color:
-			// 		"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
-			// },
+			{
+				name: "manage education",
+				type: "link",
+				link: `/${params?.page}/education`,
+				color:
+					"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
+			},
 		];
 
 	return (

@@ -12,15 +12,19 @@ const Education = () => {
 			setIsOpen(!isOpen);
 		};
 
-	let { setStateName, educations, buyServices } = useContext(GlobalState);
+	let { setStateName, education, buyServices, usecase } =
+			useContext(GlobalState),
+		btnTab = ["education history", "education list"],
+		[active, setActive] = useState(0);
 	useEffect(() => {
-		setStateName("education history");
+		setStateName(btnTab[active]);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [active]);
 
 	let init = {
 			numberOfPin: "",
 			amount: "",
+			type: "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -39,25 +43,74 @@ const Education = () => {
 		};
 
 	useEffect(() => {
-		if (educations?.isAdded && submit) {
+		if (state?.type) {
+			let findAmount = education?.educationToBuy?.find(
+				item => item?.type?.toUpperCase() === state?.type?.toUpperCase()
+			);
+			if (findAmount) {
+				setState({ ...state, amount: findAmount?.price });
+			}
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.type, education?.educationToBuy]);
+
+	useEffect(() => {
+		if (education?.isAdded && submit) {
 			setIsOpen(false);
 			setSubmit(false);
 			setState(init);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [educations?.isAdded, submit]);
+	}, [education?.isAdded, submit]);
 
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
-				<Buttons
-					title={"buy education"}
-					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5"
-					width={"w-25 w25"}
-					onClick={toggle}
-					style={{ borderRadius: "30px" }}
-				/>
-				<EducationHistory />
+				{usecase?.usecase?.education === "enable" && (
+					<Buttons
+						title={"education"}
+						css="btn-primary1 text-capitalize py-3 px-4 px-lg-5"
+						width={"w-25 w25"}
+						onClick={toggle}
+						style={{ borderRadius: "30px" }}
+					/>
+				)}
+				<div className="btn-group w-100 py-3">
+					{btnTab?.map((item, i) => (
+						<button
+							key={i}
+							className={`btn py-3 text-capitalize fw-bold ${
+								i === active ? "border-bottom textColor" : ""
+							} rounded-0`}
+							onClick={() => setActive(i)}>
+							{item}
+						</button>
+					))}
+				</div>
+				{active === 0 ? (
+					<EducationHistory />
+				) : (
+					<div className="row mx-0">
+						{education?.educationToBuy?.map((item, i) => (
+							<div
+								className="col-4 col-md-3 px-2 p-md-3 text-center dashHeight dashHeight2"
+								key={i}>
+								<div className="shadow2 p-3 p-md-4 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center fontReduce2 flex-column">
+									<img
+										src={item?.image?.url}
+										alt={item?.type}
+										className="img-fluid rounded imgFluid"
+										style={{
+											height: "auto",
+											width: "auto",
+										}}
+									/>
+									<h5 className="pt-3 Lexend fw-bold">{item?.type}</h5>
+								</div>
+							</div>
+						))}
+					</div>
+				)}
 			</Container>
 			<ModalComponents title="buy education" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
@@ -72,8 +125,11 @@ const Education = () => {
 								onChange={textChange("type")}
 								id="type">
 								<option value="">select type</option>
-								<option value="WAEC">WAEC</option>
-								<option value="NECO">NECO</option>
+								{education?.educationToBuy?.map((it, i) => (
+									<option value={it?.type} key={i}>
+										{it?.type}
+									</option>
+								))}
 							</select>
 						</div>
 						<div className="mb-4">
@@ -81,6 +137,7 @@ const Education = () => {
 							<input
 								type={"number"}
 								placeholder="500"
+								readOnly
 								className="form-control py-3"
 								value={state?.amount}
 								onChange={textChange("amount")}
@@ -114,23 +171,21 @@ const Education = () => {
 export default Education;
 
 const EducationHistory = () => {
-	let { educations, numberWithCommas, getServicesHistory } =
+	let { education, numberWithCommas, getServicesHistory } =
 		useContext(GlobalState);
 
 	let [data, setData] = useState(null);
 
 	useEffect(() => {
-		setData(educations?.education);
-	}, [educations?.education]);
+		setData(education?.education);
+	}, [education?.education]);
 
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);
 
 		await getServicesHistory("education", {
-			limit: Number(
-				educations?.paginate?.nextPage * educations?.paginate?.limit
-			),
+			limit: Number(education?.paginate?.nextPage * education?.paginate?.limit),
 		});
 		setLoading(false);
 	};
@@ -178,9 +233,9 @@ const EducationHistory = () => {
 					))
 				)}
 			</div>
-			<BottomTab state={data} paginate={educations?.paginate} />
+			<BottomTab state={data} paginate={education?.paginate} />
 			<LoadMore
-				next={educations?.paginate?.next}
+				next={education?.paginate?.next}
 				handleLoadMore={handleLoadMore}
 				loading={loading}
 			/>

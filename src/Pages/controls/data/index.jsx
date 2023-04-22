@@ -530,7 +530,7 @@ const BillerCategorySelection = ({ isOpen, back, setData, setOthers }) => {
 			let billerName = selectedBiller?.billerId,
 				returnData;
 			if (
-				!["chosen", "rpi", "honourworld", "husmo"]?.includes(
+				!["chosen", "rpi", "honourworld", "vtpass", "husmo"]?.includes(
 					billerName?.toLowerCase()
 				)
 			) {
@@ -538,7 +538,9 @@ const BillerCategorySelection = ({ isOpen, back, setData, setOthers }) => {
 					returnData = [
 						...biller?.[billerName]?.filter(item => item?.network === network),
 					];
-			} else if (["honourworld", "vtpass"]?.includes(billerName?.toLowerCase())) {
+			} else if (
+				["honourworld", "vtpass"]?.includes(billerName?.toLowerCase())
+			) {
 				if (biller?.[billerName])
 					returnData = [
 						...biller?.[billerName]?.data?.filter(

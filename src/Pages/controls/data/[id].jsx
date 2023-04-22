@@ -317,7 +317,7 @@ const BillerCategorySelection = ({ isOpen, back, setData, setOthers }) => {
 			let billerName = selectedBiller?.billerId,
 				returnData;
 			if (
-				!["chosen", "rpi", "honourworld", "husmo"]?.includes(
+				!["chosen", "rpi", "honourworld", "vtpass", "husmo"]?.includes(
 					billerName?.toLowerCase()
 				)
 			) {

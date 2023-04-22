@@ -52,6 +52,7 @@ const PageRender = () => {
 		],
 		escapeControl = [
 			"electricity",
+			"education",
 			"broadcasts",
 			"cables",
 			"bonus",

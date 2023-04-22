@@ -49,6 +49,7 @@ import ElectricityReducer, {
 import BizReducer, { ActivityReducer } from "./BizReducer";
 import CableReducer, { CablesTypesReducer } from "./CableReducer";
 import { ProviderStateReducer } from "./StatReducer";
+import EducationReducer, { EducationBundleReducer } from "./EducationReducer";
 
 export default combineReducers({
 	auth: AuthReducer,
@@ -91,6 +92,8 @@ export default combineReducers({
 	socket: socketReducer,
 	electricity: ElectricityReducer,
 	electricityBundle: ElectricityBundleReducer,
+	education: EducationReducer,
+	educationBundle: EducationBundleReducer,
 	biz: BizReducer,
 	mcd: MCDReducer,
 	cables: CableReducer,

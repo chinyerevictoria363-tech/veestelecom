@@ -6,10 +6,13 @@ import {
 	ADD_CABLES_TYPES_FAIL,
 	ADD_DATA_BUNDLE,
 	ADD_DATA_BUNDLE_FAIL,
+	ADD_EDUCATION_BUNDLE,
+	ADD_EDUCATION_BUNDLE_FAIL,
 	ADD_ELECTRICITY_BUNDLE,
 	ADD_ELECTRICITY_BUNDLE_FAIL,
 	DELETE_CABLES_TYPES,
 	DELETE_DATA_BUNDLE,
+	DELETE_EDUCATION_BUNDLE,
 	DELETE_ELECTRICITY_BUNDLE,
 	GET_CABLES_TYPES,
 	GET_CABLE_DIRECT_PACKAGE,
@@ -18,17 +21,24 @@ import {
 	GET_DATA_BUNDLE_FAIL,
 	GET_DATA_TO_BUY,
 	GET_DATA_TO_BUY_FAIL,
+	GET_EDUCATION_BUNDLE,
+	GET_EDUCATION_BUNDLE_FAIL,
+	GET_EDUCATION_TO_BUY,
+	GET_EDUCATION_TO_BUY_FAIL,
 	GET_ELECTRICITY_BUNDLE,
 	GET_ELECTRICITY_BUNDLE_FAIL,
 	GET_ELECTRICITY_TO_BUY,
 	GET_ELECTRICITY_TO_BUY_FAIL,
 	SEARCH_DATA_BUNDLE,
 	SEARCH_DATA_BUNDLE_FAIL,
+	SEARCH_EDUCATION_BUNDLE,
+	SEARCH_EDUCATION_BUNDLE_FAIL,
 	SEARCH_ELECTRICITY_BUNDLE,
 	SEARCH_ELECTRICITY_BUNDLE_FAIL,
 	SET_SUCCESS,
 	UPDATE_CABLES_TYPES,
 	UPDATE_DATA_BUNDLE,
+	UPDATE_EDUCATION_BUNDLE,
 	UPDATE_ELECTRICITY_BUNDLE,
 } from "./ActionTypes";
 import { imageUpload } from "./AuthActions";
@@ -214,6 +224,97 @@ export const getElectricityToBuy = () => async dispatch => {
 		console.log({ error });
 		dispatch({
 			type: GET_ELECTRICITY_TO_BUY_FAIL,
+		});
+	}
+};
+
+export const getEducationBundle = data => async dispatch => {
+	try {
+		let res = await axios.get(
+			`/api/v1/education/direct-education?type=all
+			${!data?.limit ? "" : `&limit=${data.limit}`}
+			${!data?.search ? "" : `&search=${data?.search}`}
+			`
+		);
+
+		dispatch({
+			type: data?.search ? SEARCH_EDUCATION_BUNDLE : GET_EDUCATION_BUNDLE,
+			payload: res.data,
+			search: data?.search ? data?.search : "",
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		let error = err.response?.data?.error;
+		if (data?.search) {
+			if (error) {
+				dispatch(returnErrors({ error, status: err?.response?.status }));
+			}
+		}
+		dispatch({
+			type: data?.search
+				? SEARCH_EDUCATION_BUNDLE_FAIL
+				: GET_EDUCATION_BUNDLE_FAIL,
+		});
+	}
+};
+
+export const manageEducationBundle = (data, id, type) => async dispatch => {
+	try {
+		let res;
+		if (!id) {
+			let media = await imageUpload([data?.image]),
+				image = media[0];
+			res = await axios.post(`/api/v1/education`, { ...data, image });
+		} else if (type === "delete")
+			res = await axios.delete(`/api/v1/education/${id}`);
+		else {
+			let image;
+			if (data?.image)
+				if (!data?.image?._id) {
+					let media = await imageUpload([data?.image]);
+					image = media[0];
+				}
+			res = await axios.put(`/api/v1/education/${id}`, {
+				...data,
+				image: image ? image : data?.image,
+			});
+		}
+
+		dispatch({
+			type: id
+				? type === "delete"
+					? DELETE_EDUCATION_BUNDLE
+					: UPDATE_EDUCATION_BUNDLE
+				: ADD_EDUCATION_BUNDLE,
+			payload: type === "delete" ? data : res.data?.data,
+		});
+		dispatch(getEducationToBuy());
+		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		if (err?.response?.status === 429) toast.error(err?.response?.data);
+		dispatch({ type: ADD_EDUCATION_BUNDLE_FAIL });
+	}
+};
+
+export const getEducationToBuy = () => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/education`);
+
+		dispatch({
+			type: GET_EDUCATION_TO_BUY,
+			payload: res.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		let error = err.response?.data?.error;
+		console.log({ error });
+		dispatch({
+			type: GET_EDUCATION_TO_BUY_FAIL,
 		});
 	}
 };

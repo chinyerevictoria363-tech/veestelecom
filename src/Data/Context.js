@@ -31,6 +31,8 @@ import {
 	manageElectricityBundle,
 	getElectricityBundle,
 	manageCables,
+	manageEducationBundle,
+	getEducationBundle,
 } from "./Actions/DataActions";
 
 import {
@@ -164,6 +166,8 @@ const DataProvider = ({
 	getHonourworld,
 	getHusmoBalance,
 	getServicesHistoryPending,
+	manageEducationBundle,
+	getEducationBundle,
 }) => {
 	const {
 		auth,
@@ -215,6 +219,8 @@ const DataProvider = ({
 		honourworld,
 		pendings,
 		airtimes_pin,
+		education,
+		educationBundle,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -388,7 +394,10 @@ const DataProvider = ({
 		socket,
 		socketProfile,
 		socketOnline,
-
+		manageEducationBundle,
+		getEducationBundle,
+		education,
+		educationBundle,
 		electricity,
 		electricityBundle,
 		manageElectricityBundle,
@@ -474,6 +483,8 @@ export default connect(null, {
 	socketOnline,
 	manageElectricityBundle,
 	getElectricityBundle,
+	manageEducationBundle,
+	getEducationBundle,
 	manageCables,
 	manageNetwork,
 	findProviderStat,
