@@ -778,7 +778,7 @@ const PDFPinMode = ({ thisData, date }) => {
 	const handlePrint = useReactToPrint({
 		content: () => ref.current,
 		documentTitle: `${
-			process.env.REACT_APP_AGENT_NAME
+			process.env.REACT_APP_NAME
 		}-${thisData?.name_on_card?.toUpperCase()}-${moment(date).format(
 			"dddd, L"
 		)}`,
