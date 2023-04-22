@@ -1606,10 +1606,10 @@ export const generateAirtimePin = async (req, res) => {
 		let update1 =
 			req?.userDomain === "test"
 				? {
-						test_available: Number(wallet?.test_available) - Number(amount),
+						test_available: Number(wallet?.test_available) - Number(factorPrice),
 				  }
 				: {
-						available: Number(wallet?.available) - Number(amount),
+						available: Number(wallet?.available) - Number(factorPrice),
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
@@ -1813,10 +1813,10 @@ export const generateAirtimePin = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
