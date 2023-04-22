@@ -38,7 +38,10 @@ import WalletReducer, {
 	BonusReducer,
 	CommissionReducer,
 } from "./WalletReducer";
-import AirtimeReducer, { AirtimeConverterReducer } from "./AirtimeReducer";
+import AirtimeReducer, {
+	AirtimeConverterReducer,
+	AirtimePinReducer,
+} from "./AirtimeReducer";
 import socketReducer from "./SocketReducer";
 import ElectricityReducer, {
 	ElectricityBundleReducer,
@@ -83,6 +86,7 @@ export default combineReducers({
 	bonus: BonusReducer,
 	commission: CommissionReducer,
 	airtimes: AirtimeReducer,
+	airtimes_pin: AirtimePinReducer,
 	converter: AirtimeConverterReducer,
 	socket: socketReducer,
 	electricity: ElectricityReducer,

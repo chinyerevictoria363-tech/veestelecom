@@ -10,6 +10,7 @@ import LoadMore, { BottomTab } from "../LoadMore";
 import { useParams } from "react-router-dom";
 import { ModalComponents } from "../DefaultHeader";
 import { useReactToPrint } from "react-to-print";
+import { NetworkList2 } from "../Products/airtime";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }) => {
 	return (
@@ -544,7 +545,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>category: </span>
 					<span className="fontInherit Lexend">
-						{thisData?.transactionType?.replace("_", " ")}
+						{thisData?.transactionType?.replace(/[_]/g, " ")}
 					</span>{" "}
 				</p>
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
@@ -613,6 +614,8 @@ const PDFMode = ({ thisData, setThisData }) => {
 							thisData?.properties?.smartCardNo
 						) : thisData?.type === "electricity" ? (
 							thisData?.properties?.meterNo
+						) : thisData?.type === "airtime_pin" ? (
+							thisData?.properties?.name_on_card
 						) : thisData?.type === "airtime" ? (
 							thisData?.properties?.phone
 						) : thisData?.type === "education" ? (
@@ -634,7 +637,8 @@ const PDFMode = ({ thisData, setThisData }) => {
 								? thisData?.properties?.packagename
 									? thisData?.properties?.packagename
 									: thisData?.properties?.type
-								: thisData?.type === "airtime"
+								: thisData?.type === "airtime" ||
+								  thisData?.type === "airtime_pin"
 								? thisData?.properties?.network
 								: thisData?.type === "electricity"
 								? thisData?.properties?.disco
@@ -746,6 +750,12 @@ const PDFMode = ({ thisData, setThisData }) => {
 					</div>
 				</div>
 			</div>
+			{thisData?.type === "airtime_pin" && thisData?.status ? (
+				<PDFPinMode
+					thisData={thisData?.properties}
+					date={thisData?.createdAt}
+				/>
+			) : null}
 			<div className="ms-auto d-flex align-items-center">
 				<button
 					className="btn btn-danger btn-danger-2 btn-danger2 d-block ms-auto me-2"
@@ -756,6 +766,79 @@ const PDFMode = ({ thisData, setThisData }) => {
 					className="btn btn-primary1 d-block ms-auto"
 					onClick={handlePrint}>
 					Print
+				</button>
+			</div>
+		</>
+	);
+};
+
+const PDFPinMode = ({ thisData, date }) => {
+	let { numberWithCommas, nairaSign } = useContext(GlobalState);
+	let ref = useRef();
+	const handlePrint = useReactToPrint({
+		content: () => ref.current,
+		documentTitle: `${
+			process.env.REACT_APP_AGENT_NAME
+		}-${thisData?.name_on_card?.toUpperCase()}-${moment(date).format(
+			"dddd, L"
+		)}`,
+		bodyClass: "p-2",
+	});
+
+	return (
+		<>
+			<div ref={ref}>
+				<div className="printOnly d-none">
+					<div className="row mx-0 g-3">
+						{thisData?.data_pin?.map((item, i) => (
+							<div className="col-6" key={i}>
+								<p className="Lexend text-center">{thisData?.name_on_card}</p>
+								<div className="row mx-0">
+									<div className="col-10">
+										<p className="text-capitalize d-flex justify-content-between my-0">
+											<span>REF: </span>
+											<span className="fontInherit Lexend">
+												{item?.pk}
+											</span>{" "}
+										</p>
+										<p className="text-capitalize d-flex justify-content-between my-0">
+											<span>PIN: </span>
+											<span className="fontInherit Lexend">
+												{item?.fields?.pin}
+											</span>{" "}
+										</p>
+										<p className="text-capitalize d-flex justify-content-between my-0">
+											<span>S/N: </span>
+											<span className="fontInherit Lexend">
+												{item?.fields?.serial}
+											</span>{" "}
+										</p>
+										<p className="text-capitalize d-flex justify-content-between my-0">
+											<span>Date: </span>
+											<span className="fontInherit Lexend">
+												{moment(date).format("MMMM DD, YYYY. hh:mm A")}
+											</span>{" "}
+										</p>
+										<p className="text-center">{item?.fields?.load_code}</p>
+									</div>
+									<div className="col-2">
+										<NetworkList2 state={thisData?.network} />
+										<p className="text-center Lexend">
+											{nairaSign}
+											{numberWithCommas(item?.fields?.amount)}
+										</p>
+									</div>
+								</div>
+							</div>
+						))}
+					</div>
+				</div>
+			</div>
+			<div className="ms-auto d-flex align-items-center py-2">
+				<button
+					className="btn btn-primary1 d-block ms-auto"
+					onClick={handlePrint}>
+					Print card
 				</button>
 			</div>
 		</>
@@ -921,7 +1004,7 @@ export const TransactionsData = ({
 								? it?.properties?.packagename
 									? it?.properties?.packagename
 									: it?.properties?.type
-								: it?.type === "airtime"
+								: it?.type === "airtime" || it?.type === "airtime_pin"
 								? it?.properties?.network
 								: it?.type === "electricity"
 								? it?.properties?.disco
@@ -943,6 +1026,8 @@ export const TransactionsData = ({
 								it?.properties?.meterNo
 							) : it?.type === "airtime" ? (
 								it?.properties?.phone
+							) : it?.type === "airtime_pin" ? (
+								it?.properties?.name_on_card
 							) : it?.type === "biz" ? (
 								it?.properties?.result?.[0]?.rcNumber
 							) : it?.type === "education" ? (

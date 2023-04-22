@@ -124,6 +124,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getDataHistory({ streamline: "month" }, "all"));
 			dispatch(getServicesHistory("data"));
 			dispatch(getServicesHistory("airtime"));
+			dispatch(getServicesHistory("airtime_pin"));
 			dispatch(getServicesHistory("electricity"));
 			// dispatch(getServicesHistory("biz"));
 			dispatch(getUserPrivileges("user"));

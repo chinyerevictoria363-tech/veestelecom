@@ -299,7 +299,10 @@ export const NetworkList = ({ state, setState }) => {
 	return (
 		<div className="row mx-0">
 			{network?.data?.map((item, i) => (
-				<div className="col p-2" onClick={() => setState(item?.name)} key={i}>
+				<div
+					className="col p-2"
+					onClick={setState ? () => setState(item?.name) : () => {}}
+					key={i}>
 					<div
 						style={{
 							height: "5rem",
@@ -318,6 +321,24 @@ export const NetworkList = ({ state, setState }) => {
 					</div>
 				</div>
 			))}
+		</div>
+	);
+};
+
+export const NetworkList2 = ({ state }) => {
+	let { network } = useContext(GlobalState);
+	return (
+		<div
+			style={{
+				height: "5rem",
+				width: "5rem",
+			}}
+			className={`rounded d-flex`}>
+			<img
+				src={network?.data?.find?.(item => state === item?.name)?.image?.url}
+				alt={network?.data?.find?.(item => state === item?.name)?.image?.name}
+				className="img-fluid imgFluid h-75 w-75 m-auto"
+			/>
 		</div>
 	);
 };

@@ -214,6 +214,7 @@ const DataProvider = ({
 		husmo,
 		honourworld,
 		pendings,
+		airtimes_pin,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -382,6 +383,7 @@ const DataProvider = ({
 		commission,
 		airtimes,
 		converter,
+		airtimes_pin,
 
 		socket,
 		socketProfile,
