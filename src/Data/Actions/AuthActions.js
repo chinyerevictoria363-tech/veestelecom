@@ -70,6 +70,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getServicesHistory("all"));
 			dispatch(getServicesHistory("data"));
 			dispatch(getServicesHistory("airtime"));
+			dispatch(getServicesHistory("airtime_pin"));
 			dispatch(getServicesHistory("electricity"));
 			dispatch(getWalletHistory("wallet"));
 			dispatch(getWalletHistory("bonus"));

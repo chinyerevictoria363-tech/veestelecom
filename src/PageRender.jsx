@@ -23,7 +23,7 @@ const PageRender = () => {
 			"airtime",
 			"data",
 			"tv-subscriptions",
-			"data-pin",
+			"airtime_pin",
 			"education",
 			"biz",
 			"auto-buy",

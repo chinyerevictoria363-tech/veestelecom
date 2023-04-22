@@ -6,6 +6,8 @@ import {
 	ADD_AIRTIME_CONVERTER,
 	ADD_AIRTIME_CONVERTER_FAIL,
 	ADD_AIRTIME_FAIL,
+	ADD_AIRTIME_PIN,
+	ADD_AIRTIME_PIN_FAIL,
 	ADD_BIZ,
 	ADD_BIZ_FAIL,
 	ADD_CABLE,
@@ -30,6 +32,8 @@ import {
 	GET_AIRTIME_CONVERTER,
 	GET_AIRTIME_CONVERTER_FAIL,
 	GET_AIRTIME_FAIL,
+	GET_AIRTIME_PIN,
+	GET_AIRTIME_PIN_FAIL,
 	GET_ALL_TRANSACTIONS,
 	GET_ALL_TRANSACTIONS_FAIL,
 	GET_BANKS,
@@ -69,6 +73,9 @@ import {
 	SEARCH_AIRTIME,
 	SEARCH_AIRTIME_FAIL,
 	SEARCH_AIRTIME_LOADING,
+	SEARCH_AIRTIME_PIN,
+	SEARCH_AIRTIME_PIN_FAIL,
+	SEARCH_AIRTIME_PIN_LOADING,
 	SEARCH_BIZ,
 	SEARCH_BIZ_FAIL,
 	SEARCH_BIZ_LOADING,
@@ -113,6 +120,8 @@ export const getServicesHistory = (type, data) => async dispatch => {
 						? SEARCH_CABLE_LOADING
 						: type === "airtime"
 						? SEARCH_AIRTIME_LOADING
+						: type === "airtime_pin"
+						? SEARCH_AIRTIME_PIN_LOADING
 						: type === "data"
 						? SEARCH_DATA_LOADING
 						: type === "electricity"
@@ -146,6 +155,10 @@ export const getServicesHistory = (type, data) => async dispatch => {
 					? data?.search
 						? SEARCH_AIRTIME
 						: GET_AIRTIME
+					: type === "airtime_pin"
+					? data?.search
+						? SEARCH_AIRTIME_PIN
+						: GET_AIRTIME_PIN
 					: type === "data"
 					? data?.search
 						? SEARCH_DATA
@@ -187,6 +200,10 @@ export const getServicesHistory = (type, data) => async dispatch => {
 					? data?.search
 						? SEARCH_AIRTIME_FAIL
 						: GET_AIRTIME_FAIL
+					: type === "airtime_pin"
+					? data?.search
+						? SEARCH_AIRTIME_PIN_FAIL
+						: GET_AIRTIME_PIN_FAIL
 					: type === "data"
 					? data?.search
 						? SEARCH_DATA_FAIL
@@ -231,6 +248,8 @@ export const buyServices = (type, data) => async dispatch => {
 					? ADD_CABLE
 					: type === "airtime"
 					? ADD_AIRTIME
+					: type === "airtime_pin"
+					? ADD_AIRTIME_PIN
 					: type === "electricity"
 					? ADD_ELECTRICITY
 					: type === "education"
@@ -263,6 +282,8 @@ export const buyServices = (type, data) => async dispatch => {
 					? ADD_CABLE_FAIL
 					: type === "airtime"
 					? ADD_AIRTIME_FAIL
+					: type === "airtime_pin"
+					? ADD_AIRTIME_PIN_FAIL
 					: type === "electricity"
 					? ADD_ELECTRICITY_FAIL
 					: type === "education"

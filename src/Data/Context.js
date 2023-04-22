@@ -101,6 +101,7 @@ const DataProvider = ({
 		electricity,
 		cables,
 		activity,
+		airtimes_pin,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -207,6 +208,7 @@ const DataProvider = ({
 		generateVirtual,
 		getCards,
 		manageFundWalletPaystack,
+		airtimes_pin,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;

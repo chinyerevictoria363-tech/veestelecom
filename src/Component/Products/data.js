@@ -95,8 +95,14 @@ const Data = () => {
 export default Data;
 
 const MakeTransfer = ({ isOpen, back, datum }) => {
-	const { data, category, buyServices, numberWithCommas, returnErrors, nairaSign } =
-		useContext(GlobalState);
+	const {
+		data,
+		category,
+		buyServices,
+		numberWithCommas,
+		returnErrors,
+		nairaSign,
+	} = useContext(GlobalState);
 	let [state, setState] = useState(null),
 		init = { network: "", planId: "", phone: "", amount: "", name: "" },
 		[buy, setBuy] = useState(init),
@@ -428,6 +434,7 @@ const DataList = ({ setIsBuy }) => {
 		[stateAIRTELCG, setStateAIRTELCG] = useState([]),
 		[stateGLOCG, setStateGLOCG] = useState([]),
 		[state9MOBILE, setState9MOBILE] = useState([]),
+		[state9MOBILECG, setState9MOBILECG] = useState([]),
 		[stateGLO, setStateGLO] = useState([]);
 
 	useEffect(() => {
@@ -459,18 +466,23 @@ const DataList = ({ setIsBuy }) => {
 				)
 			);
 			setStateAIRTELDG(
-				data?.dataToBuy?.filter(item =>
-					item?.category?.categoryId?.toLowerCase()?.includes("airtel_dg")
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "airtel_dg"
 				)
 			);
 			setStateAIRTELCG(
-				data?.dataToBuy?.filter(item =>
-					item?.category?.categoryId?.toLowerCase()?.includes("airtel_cg")
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "airtel_cg"
 				)
 			);
 			setState9MOBILE(
-				data?.dataToBuy?.filter(item =>
-					item?.category?.categoryId?.toLowerCase()?.includes("9mobile")
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "9mobile"
+				)
+			);
+			setState9MOBILECG(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "9mobile_cg"
 				)
 			);
 		}
@@ -581,7 +593,19 @@ const DataList = ({ setIsBuy }) => {
 			</div>
 			<h5 className="text-capitalize my-3 Lexend">9MOBILE</h5>
 			<div className="bland2 row mx-0">
+				<h6 className="text-capitalize my-3 Lexend">9MOBILE</h6>
 				{state9MOBILE
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				<h6 className="text-capitalize my-3 Lexend">9MOBILE CG</h6>
+				{state9MOBILECG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
 						<UserDataRecurrence

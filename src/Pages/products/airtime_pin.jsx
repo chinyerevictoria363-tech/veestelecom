@@ -1,7 +1,8 @@
 import React from "react";
+import AirtimePin from "../../Component/Products/AirtimePin";
 
-const AirtimePin = () => {
-	return <div>AirtimePin</div>;
+const MainAirtimePin = () => {
+	return <AirtimePin />;
 };
 
-export default AirtimePin;
+export default MainAirtimePin;

@@ -267,6 +267,24 @@ export const NetworkList = ({ state, setState }) => {
 	);
 };
 
+export const NetworkList2 = ({ state }) => {
+	let { network } = useContext(GlobalState);
+	return (
+		<div
+			style={{
+				height: "5rem",
+				width: "5rem",
+			}}
+			className={`rounded d-flex`}>
+			<img
+				src={network?.data?.find?.(item => state === item?.name)?.image?.url}
+				alt={network?.data?.find?.(item => state === item?.name)?.image?.name}
+				className="img-fluid imgFluid h-75 w-75 m-auto"
+			/>
+		</div>
+	);
+};
+
 export const DataNetworkList = ({ state, setState }) => {
 	let { data } = useContext(GlobalState);
 	return (
