@@ -306,25 +306,26 @@ export const getVtpassDataPlans = async (req, res) => {
 
 		for (let n = 0; n < networkArr.length; n++) {
 			try {
-				var resp = await axios.get(
-					`https://sandbox.vtpass.com/api/service-variations?serviceID=${
-						networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
-					}-data`,
-					{
-						headers: {
-							"api-key": `${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.VTPASS_KEY
-							}`,
-							"public-key": `${
-								tokenBiller?.apiKey
-									? tokenBiller?.thirdApiKey
-									: process.env.VTPASS_PUBLIC_KEY
-							}`,
-						},
-					}
-				);
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/service-variations?serviceID=${
+								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
+						  }-data`
+						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${
+								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
+						  }-data`;
+				var resp = await axios.get(url, {
+					headers: {
+						"api-key": `${
+							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+						}`,
+						"public-key": `${
+							tokenBiller?.apiKey
+								? tokenBiller?.thirdApiKey
+								: process.env.VTPASS_PUBLIC_KEY
+						}`,
+					},
+				});
 				var data = resp?.data?.content?.varations
 						? resp?.data?.content?.varations
 						: resp?.data,
@@ -352,23 +353,22 @@ export const getVtpassDataPlans = async (req, res) => {
 
 		for (let n = 0; n < cablesArr.length; n++) {
 			try {
-				var resp = await axios.get(
-					`https://sandbox.vtpass.com/api/service-variations?serviceID=${cablesArr?.[n]}`,
-					{
-						headers: {
-							"api-key": `${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.VTPASS_KEY
-							}`,
-							"public-key": `${
-								tokenBiller?.apiKey
-									? tokenBiller?.thirdApiKey
-									: process.env.VTPASS_PUBLIC_KEY
-							}`,
-						},
-					}
-				);
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/service-variations?serviceID=${cablesArr?.[n]}`
+						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${cablesArr?.[n]}`;
+				var resp = await axios.get(url, {
+					headers: {
+						"api-key": `${
+							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+						}`,
+						"public-key": `${
+							tokenBiller?.apiKey
+								? tokenBiller?.thirdApiKey
+								: process.env.VTPASS_PUBLIC_KEY
+						}`,
+					},
+				});
 				var data = resp?.data?.content?.varations
 						? resp?.data?.content?.varations
 						: resp?.data,
@@ -397,6 +397,48 @@ export const getVtpassDataPlans = async (req, res) => {
 		res.json({
 			msg: "Vtpass data retrieved successfully",
 			data: { data: returnedData, cables: returnedCables },
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getVtpassBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "vtpass", $options: "i" },
+		});
+
+		try {
+			let url =
+				process.env?.MY_ENV === "production"
+					? `https://vtpass.com/api/balance`
+					: `https://sandbox.vtpass.com/api/balance`;
+			var resp = await axios.get(url, {
+				headers: {
+					"api-key": `${
+						tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+					}`,
+					"public-key": `${
+						tokenBiller?.apiKey
+							? tokenBiller?.thirdApiKey
+							: process.env.VTPASS_PUBLIC_KEY
+					}`,
+				},
+			});
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Vtpass balance retrieved successfully",
+			data: resp?.data?.contents,
 		});
 	} catch (error) {
 		console.log(error.message);

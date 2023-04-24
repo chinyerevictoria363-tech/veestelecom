@@ -20,6 +20,7 @@ import {
 	getRPIPlans,
 	getSMEPlugPlans,
 	getUzoBestPlans,
+	getVtpassBalance,
 	getVtpassDataPlans,
 	updateBiller,
 } from "../Controllers/BillerController.js";
@@ -99,6 +100,10 @@ router
 router
 	.route("/vtpass")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassDataPlans);
+
+router
+	.route("/vtpass/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassBalance);
 
 router
 	.route("/honourworld")
