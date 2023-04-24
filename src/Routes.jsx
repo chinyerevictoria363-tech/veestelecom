@@ -13,6 +13,8 @@ import Home from "./Screens/home";
 import Home2 from "./Pages/home";
 import gif from "./assets/59945-success-confetti.gif";
 import gif2 from "./assets/icons8-cancel.gif";
+import { FaWhatsapp } from "react-icons/fa";
+import { HiOutlineEnvelope } from "react-icons/hi2";
 
 const Routers = () => {
 	const { auth, success, restoreMsg, errors, clearErrors } =
@@ -80,6 +82,62 @@ const Routers = () => {
 					</button>
 				</div>
 			</ModalComponents>
+			{auth?.isAuth && (
+				<div className="position-relative">
+					<div
+						className="position-absolute"
+						style={{
+							bottom: "2rem",
+							right: "2rem",
+						}}>
+						{process.env.REACT_APP_AGENT_WHATSAPP_GROUP && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#20c997",
+								}}
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={process.env.REACT_APP_AGENT_WHATSAPP_GROUP}
+								target={"_blank"}
+								title="Join WhatsApp Group"
+								rel={"noreferrer"}>
+								<FaWhatsapp size={24} />
+							</a>
+						)}
+						{process.env.REACT_APP_AGENT_WHATSAPP && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#20c997",
+								}}
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={process.env.REACT_APP_AGENT_WHATSAPP}
+								target={"_blank"}
+								title="Contact admin through WhatsApp"
+								rel={"noreferrer"}>
+								<FaWhatsapp size={24} />
+							</a>
+						)}
+						{process.env.REACT_APP_AGENT_EMAIL && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#d63384",
+								}}
+								title="Contact admin through email"
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={`mailto:${process.env.REACT_APP_AGENT_EMAIL}`}
+								target={"_blank"}
+								rel={"noreferrer"}>
+								<HiOutlineEnvelope size={24} />
+							</a>
+						)}
+					</div>
+				</div>
+			)}
 		</>
 	);
 };
