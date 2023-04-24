@@ -58,7 +58,8 @@ router.post(
 	UserAuth,
 	UserActive,
 	[
-		check("numberOfPin", "Number of pin required").isNumeric(),
+		check("subType", "Education subType required").notEmpty(),
+		check("jambID", "JambID required").notEmpty(),
 		check("type", "Type required").notEmpty(),
 	],
 	validateEducationID
