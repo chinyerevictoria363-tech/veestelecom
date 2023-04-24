@@ -1,10 +1,22 @@
 import { isValidObjectId } from "../Middlewares/Auth.js";
-import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import {
+	ErrorResponse,
+	getUniquePasscode,
+	numberWithCommas,
+} from "../Middlewares/ClassExports.cjs";
 import CategoryModel from "../Models/CategoryModel.js";
 import EducationPlanModel from "../Models/EducationPlanModel.js";
 import { validationResult } from "express-validator";
 import { dataValidationControl } from "./UserController.js";
 import ContentModel from "../Models/ContentModel.js";
+import ProductModel from "../Models/ProductModel.js";
+import BillerModel from "../Models/BillerModel.js";
+import TransactionModel from "../Models/TransactionModel.js";
+import axios from "axios";
+import { getSerialNo } from "./DataController.js";
+import WalletModel from "../Models/WalletModel.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import SettingsModel from "../Models/SettingsModel.js";
 
 export const createEducationPlan = async (req, res) => {
 	try {
@@ -315,7 +327,7 @@ export const generateEducationPin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, numberOfPins, subType, jambID } = req?.body;
+		var { type, numberOfPin, subType, jambID } = req?.body;
 
 		if (type?.toUpperCase() === "JAMB") {
 			let subTypeArr = ["utme", "de"];
@@ -347,7 +359,7 @@ export const generateEducationPin = async (req, res) => {
 
 		var findPlanId = await CategoryModel.findOne({
 			product: productCheck?._id,
-			_id: findType?._id,
+			_id: findType?.category,
 		}).populate("biller");
 
 		if (!findPlanId)
@@ -363,15 +375,15 @@ export const generateEducationPin = async (req, res) => {
 				res,
 				400,
 				"Service is not available at the moment, kindly check back later",
-				"network"
+				"type"
 			);
 
-		if (Number(numberOfPins) <= 0)
+		if (Number(numberOfPin) <= 0)
 			return ErrorResponse(
 				res,
 				400,
-				"Invalid numberOfPins, kindly double check",
-				"numberOfPins"
+				"Invalid numberOfPin, kindly double check",
+				"numberOfPin"
 			);
 
 		try {
@@ -423,7 +435,7 @@ export const generateEducationPin = async (req, res) => {
 			amount = Number(findType?.topuserPrice);
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
-			factorPrice = Number(amount) * Number(numberOfPins);
+			factorPrice = Number(amount) * Number(numberOfPin);
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) >= Number(wallet?.test_available))
@@ -462,11 +474,11 @@ export const generateEducationPin = async (req, res) => {
 					) {
 						serviceID = "waec-registration";
 					}
-
+					console.log({ serviceID });
 					let url =
 						process.env?.MY_ENV === "production"
-							? `https://vtpass.com/api/merchant-verify?serviceID=${serviceID}`
-							: `https://sandbox.vtpass.com/api/merchant-verify?serviceID=${serviceID}`;
+							? `https://vtpass.com/api/service-variations?serviceID=${serviceID}`
+							: `https://sandbox.vtpass.com/api/service-variations?serviceID=${serviceID}`;
 
 					let resp = await axios.get(url, {
 						headers: {
@@ -482,22 +494,27 @@ export const generateEducationPin = async (req, res) => {
 							}`,
 						},
 					});
-
-					var data = resp?.data?.content?.varations
-						? resp?.data?.content?.varations
-						: resp?.data;
+					console.log({
+						datum: resp?.data,
+						datum2: resp?.data?.content?.varations,
+					});
+					var data = resp?.data?.content?.varations;
 					let findIt = data?.find(item =>
 						item?.variation_code?.includes(
-							type?.toUpperCase() !== "JAMB" ? serviceID : subType
+							type?.toUpperCase() !== "JAMB"
+								? serviceID === "waec"
+									? serviceID
+									: "waec-registra"
+								: subType
 						)
 					);
-
 					variation_code = findIt?.variation_code;
+					console.log({ findIt, variation_code });
 
-					console.log({ education: resBuy?.data }, nameType);
-					if (resBuy?.data?.content?.error) {
-						console.log({ errorAPI: resBuy?.data }, "education", nameType);
-						let er = resBuy?.data?.content?.error;
+					console.log({ education: resp?.data }, nameType);
+					if (resp?.data?.content?.error) {
+						console.log({ errorAPI: resp?.data }, "education", nameType);
+						let er = resp?.data?.content?.error;
 						return ErrorResponse(res, 400, null, null, null, {
 							error: [
 								{
@@ -516,7 +533,9 @@ export const generateEducationPin = async (req, res) => {
 					}
 				} catch (error) {
 					let resErr = error.response?.data;
-					console.log({ errorAPI: resErr }, "education", nameType);
+					console.log({ errorAPI: resErr }, "education", nameType, {
+						main: resErr?.content?.errors,
+					});
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
@@ -545,7 +564,7 @@ export const generateEducationPin = async (req, res) => {
 							serviceID,
 							variation_code,
 							request_id: item_id?.slice(item_id?.lastIndexOf("|") + 1),
-							amount: numberOfPins,
+							quantity: Number(numberOfPin),
 							phone: req?.user?.telephone,
 							billersCode: jambID,
 						},
@@ -587,8 +606,11 @@ export const generateEducationPin = async (req, res) => {
 							type: "education",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
-								network,
+								type,
+								numberOfPin,
+								subType,
+								jambID,
+								type,
 								amount: factorPrice,
 								resData: resBuy?.data,
 								dataRes,
@@ -607,7 +629,7 @@ export const generateEducationPin = async (req, res) => {
 							status: false,
 							reference: dataRes?.reference,
 							statusText: dataRes?.msg ? dataRes?.msg : "failed",
-							description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPins}`,
+							description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPin}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
 						newTransactionFailed?.save();
@@ -655,8 +677,11 @@ export const generateEducationPin = async (req, res) => {
 						type: "education",
 						deviceProperties: req?.deviceInfo,
 						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
+							type,
+							numberOfPin,
+							subType,
+							jambID,
+							type,
 							amount: factorPrice,
 							resData: resErr,
 						},
@@ -675,7 +700,7 @@ export const generateEducationPin = async (req, res) => {
 						status: false,
 						reference: resErr?.reference ? resErr?.reference : item_id,
 						statusText: resErr?.message ? resErr?.message : "failed",
-						description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPins}`,
+						description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPin}`,
 						code: resErr?.code ? resErr?.code : 300,
 					});
 					newTransactionFailed?.save();
@@ -691,7 +716,9 @@ export const generateEducationPin = async (req, res) => {
 									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					console.log({ errorAPI: resErr }, "education", nameType);
+					console.log({ errorAPI: resErr }, "education", nameType, {
+						main: resErr?.content?.errors,
+					});
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
@@ -744,18 +771,20 @@ export const generateEducationPin = async (req, res) => {
 			type: "education",
 			deviceProperties: req?.deviceInfo,
 			properties: {
-				amount,
-				mainAmount: factorPrice,
-				numberOfPins,
+				amount: factorPrice,
+				mainAmount: amount,
+				numberOfPin,
 				type,
+				subType,
+				jambID,
 				resData: resBuy?.data,
 				dataRes,
 				purchased_code: resBuy?.data?.purchased_code,
 				data_pin: resBuy?.data?.Pin
 					? resBuy?.data?.Pin
-					: res?.data?.cards
+					: resBuy?.data?.cards
 					? resBuy?.data?.cards
-					: res?.data?.tokens
+					: resBuy?.data?.tokens
 					? resBuy?.data?.tokens
 					: null,
 			},
@@ -767,7 +796,7 @@ export const generateEducationPin = async (req, res) => {
 			statusText: dataRes?.msg ? dataRes?.msg : "success",
 			description: `${type} education pin purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
-			)} for numberOfPins: ${numberOfPins}`,
+			)} for numberOfPin: ${numberOfPin}`,
 			domain: req?.userDomain,
 			channel: req?.userAuth,
 			prevBalance: Number(debitWallet),
@@ -792,7 +821,7 @@ export const generateEducationPin = async (req, res) => {
 			prevBalance: debitWallet,
 			balance: debitWallet - Number(factorPrice),
 			amount: factorPrice,
-			description: `${network} education pin purchase`,
+			description: `${type} education pin purchase`,
 			item_id: wallet_item_id,
 			domain: req?.userDomain,
 			channel: req?.userAuth,
@@ -802,72 +831,65 @@ export const generateEducationPin = async (req, res) => {
 
 		await newHistory?.save();
 
-		// let settings = await SettingsModel.find(),
-		// 	commission = 1;
+		let settings = await SettingsModel.find(),
+			commission = 1;
 
-		// if (settings?.length > 0) {
-		// 	if (network?.toLowerCase()?.includes("mtn"))
-		// 		commission = settings?.[0]?.mtnCommission;
-		// 	if (network?.toLowerCase()?.includes("glo"))
-		// 		commission = settings?.[0]?.gloCommission;
-		// 	if (network?.toLowerCase()?.includes("airtel"))
-		// 		commission = settings?.[0]?.airtelCommission;
-		// 	if (network?.toLowerCase()?.includes("9mobile"))
-		// 		commission = settings?.[0]?.mobile9Commission;
-		// }
+		if (settings?.length > 0) {
+			commission = settings?.[0]?.educationCommission;
+		}
 
-		// var returnValue = (Number(commission) / 100) * Number(factorPrice);
+		var returnValue = (Number(commission) / 100) * Number(factorPrice);
 
-		// try {
-		// 	var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
-		// 		user: req?.user?._id,
-		// 		title: "commission",
-		// 	});
-		// } catch (error) {
-		// 	console.log({ error: error.message });
-		// 	return ErrorResponse(res, 400, error.message, "model");
-		// }
+		try {
+			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+				user: req?.user?._id,
+				title: "commission",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message, "model");
+		}
 
-		// var debitComm =
-		// 	req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
+		var debitComm =
+			req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
 
-		// var newHistory2 = new WalletHistory({
-		// 	transaction: newTransaction?._id,
-		// 	user: req?.user?._id,
-		// 	prevBalance: Number(debitComm),
-		// 	balance: Number(debitComm) + Number(returnValue),
-		// 	usage: "education",
-		// 	title: "commission",
-		// 	type: "credit",
-		// 	description: "education purchase",
-		// 	amount: returnValue,
-		// 	item_id: commission_item_id,
-		// 	domain: req?.userDomain,
-		// 	deviceProperties: req?.deviceInfo,
-		// 	channel: req?.userAuth,
-		// });
+		var newHistory2 = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: Number(debitComm),
+			balance: Number(debitComm) + Number(returnValue),
+			usage: "education",
+			title: "commission",
+			type: "credit",
+			description: "education purchase",
+			amount: returnValue,
+			item_id: commission_item_id,
+			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
+			channel: req?.userAuth,
+		});
 
-		// await newHistory2?.save();
-		// let update =
-		// 	req?.userDomain === "test"
-		// 		? {
-		// 				test_commission:
-		// 					Number(wallet?.test_commission) + Number(returnValue),
-		// 		  }
-		// 		: {
-		// 				commission: Number(wallet?.commission) + Number(returnValue),
-		// 		  };
-		// await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+		await newHistory2?.save();
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_commission:
+							Number(wallet?.test_commission) + Number(returnValue),
+				  }
+				: {
+						commission: Number(wallet?.commission) + Number(returnValue),
+				  };
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 
 		res.json({
-			msg: `${network} education purchase of NGN ${numberWithCommas(
+			msg: `${type} education purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
-			)} for numberOfPins: ${numberOfPins} successful`,
+			)} for numberOfPin: ${numberOfPin} successful`,
 			data:
 				req?.userAuth === "api"
 					? {
 							...dataRes,
-							data_pin: resBuy?.data?.data_pin,
+							data_pin: newTransaction?.properties?.data_pin,
 							reference: item_id,
 							description: newTransaction?.description,
 							type: newTransaction?.type,
@@ -883,12 +905,12 @@ export const generateEducationPin = async (req, res) => {
 					? {
 							test_available:
 								Number(wallet?.test_available) + Number(factorPrice),
-							// test_commission:
-							// 	Number(wallet?.test_commission) - Number(returnValue),
+							test_commission:
+								Number(wallet?.test_commission) - Number(returnValue),
 					  }
 					: {
 							available: Number(wallet?.available) - Number(factorPrice),
-							// commission: Number(wallet?.commission) + Number(returnValue),
+							commission: Number(wallet?.commission) + Number(returnValue),
 					  };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		}
@@ -940,7 +962,7 @@ export const validateEducationID = async (req, res) => {
 
 		var findPlanId = await CategoryModel.findOne({
 			product: productCheck?._id,
-			_id: findType?._id,
+			_id: findType?.category,
 		}).populate("biller");
 
 		if (!findPlanId)
@@ -956,7 +978,7 @@ export const validateEducationID = async (req, res) => {
 				res,
 				400,
 				"Service is not available at the moment, kindly check back later",
-				"network"
+				"type"
 			);
 
 		let nameType = "",
@@ -998,8 +1020,8 @@ export const validateEducationID = async (req, res) => {
 
 					let url =
 						process.env?.MY_ENV === "production"
-							? `https://vtpass.com/api/merchant-verify?serviceID=${serviceID}`
-							: `https://sandbox.vtpass.com/api/merchant-verify?serviceID=${serviceID}`;
+							? `https://vtpass.com/api/service-variations?serviceID=${serviceID}`
+							: `https://sandbox.vtpass.com/api/service-variations?serviceID=${serviceID}`;
 
 					let resp = await axios.get(url, {
 						headers: {
@@ -1027,10 +1049,10 @@ export const validateEducationID = async (req, res) => {
 
 					variation_code = findIt?.variation_code;
 
-					console.log({ education: resBuy?.data }, nameType);
-					if (resBuy?.data?.content?.error) {
-						console.log({ errorAPI: resBuy?.data }, "education", nameType);
-						let er = resBuy?.data?.content?.error;
+					console.log({ education: resp?.data }, nameType);
+					if (resp?.data?.content?.error) {
+						console.log({ errorAPI: resp?.data }, "education", nameType);
+						let er = resp?.data?.content?.error;
 						return ErrorResponse(res, 400, null, null, null, {
 							error: [
 								{

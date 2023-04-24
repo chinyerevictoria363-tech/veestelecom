@@ -1288,7 +1288,7 @@ export const deleteTransaction = async (req, res) => {
 					"Transaction was a successful transaction and therefore cannot be deleted",
 					"status"
 				);
-			if (findTrans?.properties?.resData?.code === 200)
+			if (findTrans?.code === 200)
 				return ErrorResponse(
 					res,
 					404,
@@ -1298,10 +1298,7 @@ export const deleteTransaction = async (req, res) => {
 		}
 
 		if (findTrans?.status)
-			if (
-				!findTrans?.properties?.resData ||
-				findTrans?.properties?.resData?.code === 400
-			) {
+			if (!findTrans?.properties?.resData || findTrans?.code === 400) {
 				let findWallet = await WalletModel.findOne({ user: findTrans?.user });
 
 				let findWallHistory = await WalletHistory.findOne({
@@ -1407,7 +1404,7 @@ export const deleteMultipleTransaction = async (req, res) => {
 							if (req?.user?.isAdmin)
 								if (
 									!findTrans?.properties?.resData ||
-									findTrans?.properties?.resData?.code === 400
+									findTrans?.code === 400
 								) {
 									let findWallet = await WalletModel.findOne({
 										user: findTrans?.user,
@@ -1465,10 +1462,7 @@ export const deleteMultipleTransaction = async (req, res) => {
 										}
 									);
 								}
-						if (
-							!findTrans?.properties?.resData ||
-							findTrans?.properties?.resData?.code !== 200
-						) {
+						if (!findTrans?.properties?.resData || findTrans?.code !== 200) {
 							await TransactionModel.findByIdAndDelete(findTrans?._id);
 
 							await WalletHistory.findOneAndDelete({
@@ -1526,7 +1520,7 @@ export const failTransaction = async (req, res) => {
 				);
 
 		if (!findTrans?.status) {
-			if (findTrans?.properties?.resData?.code === 300)
+			if (findTrans?.code === 300)
 				return ErrorResponse(
 					res,
 					404,
@@ -1534,7 +1528,7 @@ export const failTransaction = async (req, res) => {
 					"status"
 				);
 		}
-		if (findTrans?.properties?.resData?.code !== 400)
+		if (findTrans?.code !== 400)
 			return ErrorResponse(
 				res,
 				404,
@@ -1542,7 +1536,7 @@ export const failTransaction = async (req, res) => {
 				"status"
 			);
 
-		if (findTrans?.properties?.resData?.code === 400) {
+		if (findTrans?.code === 400) {
 			await TransactionModel.findByIdAndUpdate(
 				findTrans?._id,
 				{
@@ -1601,7 +1595,7 @@ export const failedMultipleTransaction = async (req, res) => {
 				let findTrans = await TransactionModel.findById(id?.[i]);
 
 				if (!findTrans?.status) {
-					if (findTrans?.properties?.resData?.code === 400)
+					if (findTrans?.code === 400)
 						await TransactionModel.findByIdAndUpdate(
 							findTrans?._id,
 							{
@@ -1667,7 +1661,7 @@ export const successTransaction = async (req, res) => {
 				);
 
 		if (findTrans?.status) {
-			if (findTrans?.properties?.resData?.code === 200)
+			if (findTrans?.code === 200)
 				return ErrorResponse(
 					res,
 					404,
@@ -1676,7 +1670,7 @@ export const successTransaction = async (req, res) => {
 				);
 		}
 
-		if (findTrans?.properties?.resData?.code !== 400)
+		if (findTrans?.code !== 400)
 			return ErrorResponse(
 				res,
 				404,
@@ -1684,7 +1678,7 @@ export const successTransaction = async (req, res) => {
 				"status"
 			);
 
-		if (findTrans?.properties?.resData?.code === 400) {
+		if (findTrans?.code === 400) {
 			let findWallet = await WalletModel.findOne({ user: findTrans?.user });
 
 			let findWallHistory = await WalletHistory.findOne({
@@ -1778,10 +1772,7 @@ export const successMultipleTransaction = async (req, res) => {
 			if (checkId) {
 				let findTrans = await TransactionModel.findById(id?.[i]);
 				if (findTrans) {
-					if (
-						!findTrans?.status &&
-						findTrans?.properties?.resData?.code === 400
-					) {
+					if (!findTrans?.status && findTrans?.code === 400) {
 						let findWallet = await WalletModel.findOne({
 							user: findTrans?.user,
 						});
