@@ -221,6 +221,7 @@ const DataProvider = ({
 		airtimes_pin,
 		education,
 		educationBundle,
+		vtpass,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -451,6 +452,7 @@ const DataProvider = ({
 		getHusmoBalance,
 		getServicesHistoryPending,
 		pendings,
+		vtpass,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;

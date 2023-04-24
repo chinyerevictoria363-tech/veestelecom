@@ -157,6 +157,9 @@ export const GET_CHOSEN_SERVICES_FAIL = "GET_CHOSEN_SERVICES_FAIL";
 export const GET_HUSMO = "GET_HUSMO";
 export const GET_HUSMO_FAIL = "GET_HUSMO_FAIL";
 
+export const GET_VTPASS = "GET_VTPASS";
+export const GET_VTPASS_FAIL = "GET_VTPASS_FAIL";
+
 export const GET_RINGO_DATA = "GET_RINGO_DATA";
 export const GET_RINGO_DATA_FAIL = "GET_RINGO_DATA_FAIL";
 

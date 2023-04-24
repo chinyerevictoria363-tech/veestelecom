@@ -43,6 +43,7 @@ import {
 	// getOgdams,
 	getProducts,
 	getProviderStat,
+	getVtpassBalance,
 	// getRingo,
 	// getRpiData,
 } from "./ProviderAction";
@@ -92,6 +93,7 @@ export const loadUser = () => async dispatch => {
 			// dispatch(getOgdams());
 			// dispatch(getChoosenServices());
 			dispatch(getHusmoBalance());
+			dispatch(getVtpassBalance());
 			// dispatch(getRpiData());
 			// dispatch(getRingo());
 			// dispatch(getMcd());

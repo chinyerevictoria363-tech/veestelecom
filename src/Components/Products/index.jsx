@@ -52,7 +52,7 @@ export let productArr = [
 		icon: <IoTvSharp className="iconDash" />,
 	},
 	{
-		name: "Generate airtime pin",
+		name: "Recharge Cards",
 		link: "/airtime_pin",
 		color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
 		textColor: "white",

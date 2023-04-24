@@ -37,6 +37,7 @@ import {
 	GET_RPI_DATA,
 	GET_RPI_DATA_PLAN,
 	GET_UZOBEST,
+	GET_VTPASS,
 	LOGOUT,
 	SEARCH_BILLER,
 	SEARCH_BILLER_FAIL,
@@ -117,6 +118,26 @@ export const ChoosenReducer = (state = initialState, action) => {
 			};
 		case LOGOUT:
 			return initialState;
+		default:
+			return state;
+	}
+};
+
+let initialStateVt = {
+	data: null,
+};
+
+export const VtpassReducer = (state = initialStateVt, action) => {
+	let { type, payload } = action;
+	let data = payload?.data ? payload?.data : payload;
+
+	switch (type) {
+		case GET_VTPASS:
+			return {
+				data,
+			};
+		case LOGOUT:
+			return initialStateVt;
 		default:
 			return state;
 	}

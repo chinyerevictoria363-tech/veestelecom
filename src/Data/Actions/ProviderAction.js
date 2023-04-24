@@ -51,6 +51,7 @@ import {
 	GET_RPI_DATA_FAIL,
 	GET_RPI_DATA_PLAN,
 	GET_UZOBEST,
+	GET_VTPASS,
 	SEARCH_BILLER,
 	SEARCH_BILLER_FAIL,
 	SEARCH_CATEGORY,
@@ -94,6 +95,23 @@ export const getHonourworld = () => async dispatch => {
 	}
 };
 
+export const getVtpassBalance = () => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/biller/vtpass/balance`);
+
+		dispatch({
+			type: GET_VTPASS,
+			payload: res.data,
+		});
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		dispatch({
+			type: GET_CHOSEN_SERVICES_FAIL,
+		});
+	}
+};
 export const getHusmoBalance = () => async dispatch => {
 	try {
 		let res = await axios.get(`/api/v1/biller/husmo/balance`);

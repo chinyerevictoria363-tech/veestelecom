@@ -30,6 +30,7 @@ import {
 	MCDReducer,
 	HusmoReducer,
 	HonourworldReducer,
+	VtpassReducer,
 } from "./ProviderReducer";
 import DataMainReducer, { DataBundleReducer } from "./DataReducer";
 import UseCaseReducer, { UpgradeReducer } from "./UseCaseReducer";
@@ -100,4 +101,5 @@ export default combineReducers({
 	cablesBundle: CablesTypesReducer,
 	activity: ActivityReducer,
 	stat: ProviderStateReducer,
+	vtpass: VtpassReducer,
 });
