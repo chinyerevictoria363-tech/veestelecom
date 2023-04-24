@@ -6,6 +6,8 @@ import {
 	GET_CABLE_DIRECT_PACKAGE_FAIL,
 	GET_DATA_TO_BUY,
 	GET_DATA_TO_BUY_FAIL,
+	GET_EDUCATION_TO_BUY,
+	GET_EDUCATION_TO_BUY_FAIL,
 	GET_ELECTRICITY_TO_BUY,
 	GET_ELECTRICITY_TO_BUY_FAIL,
 } from "./ActionTypes";
@@ -75,5 +77,23 @@ export const getCablesTypes = () => async dispatch => {
 		if (err) console.log(err.response?.data?.error, { err });
 		if (err?.response?.status === 429 || err?.response?.status === 405)
 			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+	}
+};
+
+export const getEducationToBuy = () => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/education`);
+
+		dispatch({
+			type: GET_EDUCATION_TO_BUY,
+			payload: res.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		let error = err.response?.data?.error;
+		console.log({ error });
+		dispatch({
+			type: GET_EDUCATION_TO_BUY_FAIL,
+		});
 	}
 };

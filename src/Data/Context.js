@@ -102,6 +102,7 @@ const DataProvider = ({
 		cables,
 		activity,
 		airtimes_pin,
+		education,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -209,6 +210,7 @@ const DataProvider = ({
 		getCards,
 		manageFundWalletPaystack,
 		airtimes_pin,
+		education,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;

@@ -23,6 +23,7 @@ import {
 	getCablesPackages,
 	getCablesTypes,
 	getDataToBuy,
+	getEducationToBuy,
 	getElectricityToBuy,
 } from "./DataActions";
 import { getBiller, getCategory, getNetwork } from "./ProviderAction";
@@ -63,6 +64,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getUseCase());
 			dispatch(getCategory());
 			dispatch(getDataToBuy());
+			dispatch(getEducationToBuy());
 			dispatch(getElectricityToBuy());
 			dispatch(getCablesPackages());
 			dispatch(getCablesTypes());
@@ -72,6 +74,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getServicesHistory("airtime"));
 			dispatch(getServicesHistory("airtime_pin"));
 			dispatch(getServicesHistory("electricity"));
+			dispatch(getServicesHistory("education"));
 			dispatch(getWalletHistory("wallet"));
 			dispatch(getWalletHistory("bonus"));
 			dispatch(getWalletHistory("commission"));

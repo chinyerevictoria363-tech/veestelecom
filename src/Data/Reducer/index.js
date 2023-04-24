@@ -25,6 +25,7 @@ import AirtimeReducer, {
 import ElectricityReducer from "./ElectricityReducer";
 import BizReducer, { ActivityReducer } from "./BizReducer";
 import CableReducer from "./CableReducer";
+import EducationReducer from "./EducationReducer";
 
 export default combineReducers({
 	auth: AuthReducer,
@@ -47,6 +48,7 @@ export default combineReducers({
 	airtimes_pin: AirtimePinReducer,
 	converter: AirtimeConverterReducer,
 	electricity: ElectricityReducer,
+	education: EducationReducer,
 	biz: BizReducer,
 	cables: CableReducer,
 	activity: ActivityReducer,

@@ -9,7 +9,7 @@ import {
 	BsPlugFill,
 	// BsShieldCheck,
 } from "react-icons/bs";
-// import { FaGraduationCap } from "react-icons/fa";
+import { FaGraduationCap } from "react-icons/fa";
 import { IoTvSharp } from "react-icons/io5";
 import { AiOutlineSwap } from "react-icons/ai";
 import { SiCoderwall } from "react-icons/si";
@@ -58,12 +58,12 @@ export let productArr = [
 		textColor: "white",
 		icon: <SiCoderwall className="iconDash" />,
 	},
-	// {
-	// 	name: "Education",
-	// 	link: "/education",
-	// 	color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
-	// 	icon: <FaGraduationCap className="iconDash" />,
-	// },
+	{
+		name: "Education",
+		link: "/education",
+		color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+		icon: <FaGraduationCap className="iconDash" />,
+	},
 	// {
 	// 	name: "Auto Buy",
 	// 	link: "/auto-buy",
