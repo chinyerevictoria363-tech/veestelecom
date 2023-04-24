@@ -54,7 +54,9 @@ export const getNormalDataBundles = async (req, res) => {
 				let datum = {
 					planId: data?.[d]?.planId,
 					network: data?.[d]?.network,
-					price: data?.[d]?.resellerPrice,
+					price: data?.[d]?.resellerPrice
+						? data?.[d]?.resellerPrice
+						: data?.[d]?.price,
 					validity: data?.[d]?.validity,
 					allowance: data?.[d]?.allowance,
 					name: data?.[d]?.category?.categoryId,

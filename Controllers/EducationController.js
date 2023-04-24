@@ -296,7 +296,9 @@ export const getEducationPlans = async (req, res) => {
 		for (let d = 0; d < totalEducation.length; d++) {
 			if (req?.userAuth === "api") {
 				let datum = {
-					price: totalEducation?.[d]?.resellerPrice,
+					price: totalEducation?.[d]?.resellerPrice
+						? totalEducation?.[d]?.resellerPrice
+						: totalEducation?.[d]?.price,
 					image: totalEducation?.[d]?.image,
 					type: totalEducation?.[d]?.type,
 				};
