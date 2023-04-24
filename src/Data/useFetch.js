@@ -21,6 +21,11 @@ export const useValidation = (type, data, setNewData) => {
 			if (!data?.disco) errArr?.push("Disco type required");
 			if (!data?.meterNo) errArr?.push("Meter number required");
 		}
+		if (type === "jambID") {
+			if (!data?.jambID) errArr?.push("JAMB ID required");
+			if (!data?.subType) errArr?.push("Exam category required");
+			if (!data?.type) errArr?.push("Exam type required");
+		}
 
 		if (errArr?.length > 0) return errArr?.forEach(item => toast?.info(item));
 		try {
@@ -29,10 +34,14 @@ export const useValidation = (type, data, setNewData) => {
 			if (type === "banks") {
 				res = await axios.post(`/api/v1/airtime/banks`, { ...data });
 			}
-			if (type === "smartCardNo" || type === "meterNo") {
+			if (["smartCardNo", "meterNo", "jambID"]?.includes(type)) {
 				res = await axios.post(
 					`/api/v1/${
-						type === "smartCardNo" ? "cables" : "electricity"
+						type === "smartCardNo"
+							? "cables"
+							: type === "jambID"
+							? "education"
+							: "electricity"
 					}/validate`,
 					{ ...data }
 				);

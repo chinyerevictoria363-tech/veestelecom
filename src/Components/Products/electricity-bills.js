@@ -49,7 +49,7 @@ const ElectricityBill = () => {
 			({ target: { value } }) => {
 				setState({ ...state, [name]: value });
 			},
-		{ handleFetch } = useValidation("meterNo", state, setNewState),
+		{ handleFetch, validateLoading } = useValidation("meterNo", state, setNewState),
 		[clickedData, setClickedData] = useState(null);
 
 	useEffect(() => {
@@ -75,6 +75,17 @@ const ElectricityBill = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
+
+	useEffect(() => {
+		if (validateLoading) {
+			// console.log({ newState });
+			setState({
+				...state,
+				user: null,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [validateLoading]);
 
 	let handleSubmit = async e => {
 		e?.preventDefault();

@@ -70,7 +70,8 @@ const Routers = () => {
 					</div>
 					{errors?.error?.error?.map((item, i) => (
 						<p key={i} className="fw-bold Lexend text-center w-100">
-							<span className="fontInherit me-2">{i + 1}.</span> {item?.msg}
+							<span className="fontInherit me-2">{i + 1}.</span> {item?.msg}{" "}
+							{item?.details ? item?.details : ""}
 						</p>
 					))}
 					<button

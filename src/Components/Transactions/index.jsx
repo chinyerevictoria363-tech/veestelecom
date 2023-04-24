@@ -420,8 +420,7 @@ export const TransactionDetails = ({
 					<PDFMode thisData={thisData} setThisData={setThisData} />
 					{auth?.user?.isAdmin && (
 						<div className="py-2 btn-group">
-							{thisData?.properties?.resData?.code === 300 ||
-							!thisData?.properties?.resData ? (
+							{thisData?.code === 300 || !thisData?.properties?.resData ? (
 								<Buttons
 									title={"delete transaction"}
 									css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend d-block"
@@ -441,7 +440,7 @@ export const TransactionDetails = ({
 									}}
 								/>
 							) : null}
-							{thisData?.properties?.resData?.code === 400 ? (
+							{thisData?.code === 400 ? (
 								<>
 									<Buttons
 										title={"fail transaction"}
@@ -619,7 +618,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 						) : thisData?.type === "airtime" ? (
 							thisData?.properties?.phone
 						) : thisData?.type === "education" ? (
-							<>{thisData?.user?.lastName}</>
+							<>{thisData?.properties?.numberOfPin}</>
 						) : thisData?.type === "data" ? (
 							thisData?.properties?.phone
 						) : thisData?.type === "biz" ? (
@@ -714,11 +713,25 @@ const PDFMode = ({ thisData, setThisData }) => {
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
 							<span>Pin(s): </span>
 							<span className="fontInherit Lexend">
-								{thisData?.properties?.resData?.pin?.map((it, i) => (
-									<span className="d-block Lexend" key={i}>
-										{it}
+								{Array?.isArray(thisData?.properties?.data_pin) ? (
+									thisData?.properties?.data_pin?.map((it, i) => (
+										<span className="d-block Lexend" key={i}>
+											{it?.Serial ? (
+												<>
+													{it?.Serial}
+													{" : "}
+													{it?.Pin}
+												</>
+											) : (
+												it
+											)}
+										</span>
+									))
+								) : (
+									<span className="fontInherit Lexend">
+										{thisData?.properties?.data_pin}
 									</span>
-								))}
+								)}
 							</span>{" "}
 						</p>
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
@@ -1020,23 +1033,21 @@ export const TransactionsData = ({
 						<div
 							onClick={() => setThisData(it)}
 							className="col my-auto fontReduce2 textTrunc py-3 py-md-4 ">
-							{it?.type === "cables" ? (
-								it?.properties?.smartCardNo
-							) : it?.type === "electricity" ? (
-								it?.properties?.meterNo
-							) : it?.type === "airtime" ? (
-								it?.properties?.phone
-							) : it?.type === "airtime_pin" ? (
-								it?.properties?.name_on_card
-							) : it?.type === "biz" ? (
-								it?.properties?.result?.[0]?.rcNumber
-							) : it?.type === "education" ? (
-								<>{it?.user?.lastName}</>
-							) : it?.type === "data" ? (
-								it?.properties?.phone
-							) : (
-								""
-							)}
+							{it?.type === "cables"
+								? it?.properties?.smartCardNo
+								: it?.type === "electricity"
+								? it?.properties?.meterNo
+								: it?.type === "airtime"
+								? it?.properties?.phone
+								: it?.type === "airtime_pin"
+								? it?.properties?.name_on_card
+								: it?.type === "biz"
+								? it?.properties?.result?.[0]?.rcNumber
+								: it?.type === "education"
+								? it?.properties?.numberOfPin
+								: it?.type === "data"
+								? it?.properties?.phone
+								: ""}
 						</div>
 						<div
 							onClick={() => setThisData(it)}
@@ -1053,7 +1064,7 @@ export const TransactionsData = ({
 							className={`col my-auto fontReduce2 textTrunc d-flex w-100 text-dark py-3 py-md-4  ${
 								it?.status
 									? "list-group-item-success"
-									: it?.properties?.resData?.code === 400
+									: it?.code === 400
 									? "list-group-item-warning"
 									: "list-group-item-danger"
 							}`}>
@@ -1071,13 +1082,13 @@ export const TransactionsData = ({
 							className={`col textTrunc fontReduce3 text-uppercase my-auto ${
 								it?.status
 									? "text-success"
-									: it?.properties?.resData?.code === 400
+									: it?.code === 400
 									? "text-warning"
 									: "text-danger"
 							}`}>
 							{it?.status
 								? "successful"
-								: it?.properties?.resData?.code === 400
+								: it?.code === 400
 								? "pending"
 								: "failed"}
 						</div>

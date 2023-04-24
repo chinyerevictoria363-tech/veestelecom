@@ -24,6 +24,8 @@ import {
 	getCablesTypes,
 	getDataBundle,
 	getDataToBuy,
+	getEducationBundle,
+	getEducationToBuy,
 	getElectricityBundle,
 	getElectricityToBuy,
 } from "./DataActions";
@@ -98,10 +100,12 @@ export const loadUser = () => async dispatch => {
 			dispatch(getUseCase());
 			dispatch(getDataBundle());
 			dispatch(getElectricityBundle());
+			dispatch(getEducationBundle());
 			dispatch(getProducts());
 			dispatch(getCategory());
 			dispatch(getDataToBuy());
 			dispatch(getElectricityToBuy());
+			dispatch(getEducationToBuy());
 			dispatch(getCablesPackages());
 			dispatch(getCablesTypes());
 			dispatch(getBiller());
