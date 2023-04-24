@@ -413,6 +413,10 @@ export const AdminDetails = ({ privilege }) => {
 		toggleDisable = () => {
 			setIsDisable(null);
 		},
+		[isSwitch, setIsSwitch] = useState(null),
+		toggleSwitch = () => {
+			setIsSwitch(null);
+		},
 		[search, setSearch] = useState(""),
 		[columnUse, setColumnUse] = useState(null);
 
@@ -552,6 +556,7 @@ export const AdminDetails = ({ privilege }) => {
 			link: `bonus`,
 		},
 		{ name: "disable user", type: "button", link: `disable` },
+		{ name: "switch privilege", type: "button", link: `switch` },
 	];
 	// console.log({ columnUse });
 	return (
@@ -715,38 +720,54 @@ export const AdminDetails = ({ privilege }) => {
 					setIsOpen(false);
 				}}
 			/>
+			<SwitchUser
+				isOpen={isSwitch}
+				back={toggleSwitch}
+				toggleAll={() => {
+					setMainUser(null);
+					setIsOpen(false);
+				}}
+			/>
 			<ModalComponents title={"Manage User"} isOpen={isOpen} back={toggle}>
 				<div className="row mx-0 g-4 g-md-5">
-					{actionArr?.map((a, i) => (
-						<div className="col-6 px-3" key={i}>
-							<button
-								onClick={
-									a?.type === "button"
-										? a?.link === "notification"
-											? () => {
-													setIsUser(mainUser?._id);
-											  }
-											: a?.link === "bonus"
-											? () => {
-													setIsBonus(mainUser);
-											  }
-											: a?.link === "disable"
-											? () => {
-													setIsDisable(mainUser);
-											  }
-											: null
-										: () =>
-												navigate(
-													`${a?.link}/${mainUser?._id}?name=${mainUser?.firstName}_${mainUser?.lastName}`
-												)
-								}
-								className="btn btn-outline-primary1 text-capitalize w-100 py-3">
-								{a?.link === "disable"
-									? `${mainUser?.status ? "Disable" : "Activate"} user`
-									: a?.name}
-							</button>
-						</div>
-					))}
+					{actionArr
+						?.filter(item =>
+							mainUser?.isAdmin ? item?.link !== "switch" : item
+						)
+						?.map((a, i) => (
+							<div className="col-6 px-3" key={i}>
+								<button
+									onClick={
+										a?.type === "button"
+											? a?.link === "notification"
+												? () => {
+														setIsUser(mainUser?._id);
+												  }
+												: a?.link === "bonus"
+												? () => {
+														setIsBonus(mainUser);
+												  }
+												: a?.link === "disable"
+												? () => {
+														setIsDisable(mainUser);
+												  }
+												: a?.link === "switch"
+												? () => {
+														setIsSwitch(mainUser);
+												  }
+												: null
+											: () =>
+													navigate(
+														`${a?.link}/${mainUser?._id}?name=${mainUser?.firstName}_${mainUser?.lastName}`
+													)
+									}
+									className="btn btn-outline-primary1 text-capitalize w-100 py-3">
+									{a?.link === "disable"
+										? `${mainUser?.status ? "Disable" : "Activate"} user`
+										: a?.name}
+								</button>
+							</div>
+						))}
 				</div>
 			</ModalComponents>
 		</>
@@ -991,6 +1012,110 @@ export const PrivilegeTopper = ({ privilege }) => {
 	return (
 		<>
 			<ThreeBoxBar list={usersArr} />
+		</>
+	);
+};
+
+const SwitchUser = ({ isOpen, back, toggleAll }) => {
+	const { manageUserActiveness, user, reseller, topuser } =
+		useContext(GlobalState);
+	let [loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		[privilege, setPrivilege] = useState(""),
+		[columnUse, setColumnUse] = useState(null);
+
+	useEffect(() => {
+		setPrivilege(isOpen?.privilege);
+	}, [isOpen?.privilege]);
+
+	useEffect(() => {
+		if (privilege === "topuser") setColumnUse(topuser);
+		if (privilege === "reseller") setColumnUse(reseller);
+		if (privilege === "user") setColumnUse(user);
+
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [privilege, topuser, reseller, user]);
+
+	useEffect(() => {
+		if (submit && columnUse?.isUpdated) {
+			setSubmit(false);
+			toggleAll();
+			back();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, columnUse?.isUpdated]);
+	// console.log({ isOpen });
+
+	let switchcase = [
+		{
+			name: "Top user",
+			case: "topuser",
+		},
+		{
+			name: "Reseller",
+			case: "reseller",
+		},
+		{
+			name: "User",
+			case: "user",
+		},
+	];
+
+	return (
+		<>
+			<ModalComponents
+				title={`Switch User Privilege`}
+				back={back}
+				isOpen={isOpen}>
+				<div className="downH2 d-flex">
+					<div className="my-auto w-100">
+						<form className="d-flex flex-column justify-content-center align-items-center h-100 w-100">
+							<div className="w-100 d-block py-5">
+								<label htmlFor="Privilege" className="Lexend">
+									Switch privilege from {isOpen?.privilege}
+								</label>
+								<div className="row mx-0 g-3">
+									{switchcase?.map((item, i) => (
+										<div className="col p-2" key={i}>
+											<div
+												className={`btn ${
+													privilege === item?.case
+														? "btn-primary1"
+														: "btn-outline-primary1"
+												} w-100 h-100 text-capitalize py-3 py-md-5 rounded20`}
+												onClick={() => setPrivilege(item?.case)}>
+												{item?.name}
+											</div>
+										</div>
+									))}
+								</div>
+							</div>
+							<div className="btn-group mx-auto w-50">
+								<Buttons
+									loading={loading}
+									onClick={async e => {
+										e.preventDefault();
+										if (privilege === isOpen?.privilege) return;
+										setLoading(true);
+										await manageUserActiveness(isOpen._id, privilege, "put");
+										setSubmit(true);
+										setLoading(false);
+									}}
+									width="w-50"
+									css="btn-success2 text-capitalize py-3 w-50"
+									title={"yes"}
+								/>
+								<Buttons
+									onClick={back}
+									width="w-50"
+									css="btn-primary1 text-capitalize py-3 w-50"
+									title={"no"}
+								/>
+							</div>
+						</form>
+					</div>
+				</div>
+			</ModalComponents>
 		</>
 	);
 };
