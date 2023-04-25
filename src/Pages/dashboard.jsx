@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useState, useEffect } from "react";
 import Dashboard from "../Component/Dashboard";
 import { GlobalState } from "../Data/Context";
 import icon1 from "../assets/Group (4).png";
@@ -6,6 +6,9 @@ import icon2 from "../assets/Group (3).png";
 import icon3 from "../assets/Group (3).png";
 import icon4 from "../assets/Group (5).png";
 import { productArr } from "../Component/Products";
+import moment from "moment";
+import { ModalComponents } from "../Component";
+import { Fragment } from "react";
 
 const MainDashboard = () => {
 	const { wallet, numberWithCommas, nairaSignNeutral, notifications } =
@@ -53,8 +56,74 @@ const MainDashboard = () => {
 			icon: icon4,
 		},
 	];
+	let [notifyList, setNotifyList] = useState([]),
+		[isOpen, setIsOpen] = useState(false),
+		[keepOpen, setKeepOpen] = useState(true);
 
-	return <Dashboard usersArr={usersArr} />;
+	useEffect(() => {
+		if (notifications?.incoming?.length > 0) {
+			let res = notifications?.incoming?.filter(item => item?.priority);
+			if (res?.length > 0) setNotifyList(res);
+		}
+	}, [notifications?.incoming]);
+
+	useEffect(() => {
+		if (notifyList?.length > 0 && !isOpen) {
+			setTimeout(() => {
+				setIsOpen(true);
+			}, 2000);
+		}
+		if (notifyList?.length === 0 || !keepOpen) setIsOpen(false);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [notifyList?.length]);
+
+	let markAsNotified = async () => {
+		setIsOpen(false);
+	};
+
+	return (
+		<>
+			<Dashboard usersArr={usersArr} />
+
+			<ModalComponents
+				isOpen={isOpen}
+				title="Be informed"
+				size={"sm"}
+				borderNone={"borderNone"}
+				toggle={() => {
+					setKeepOpen(false);
+					markAsNotified();
+				}}>
+				<div className="downH2 d-flex flex-column">
+					{notifyList?.map((item, i) => (
+						<Fragment key={i}>
+							<p className="fw-bold Lexend text-center w-100 my-0">
+								<span className="fontInherit me-2">{i + 1}.</span>{" "}
+								{item?.message}
+							</p>
+							<small className="d-block ms-auto Lexend mb-3">
+								{moment(item?.createdAt).diff(moment(), "years") < 0
+									? moment(item?.createdAt).format("L hh:mm A")
+									: moment(item?.createdAt).diff(moment(), "months") < 0
+									? moment(item?.createdAt).format("DD/MM hh:mm A")
+									: moment(item?.createdAt).diff(moment(), "days") < 0
+									? moment(item?.createdAt).format("DD/MM hh:mm A")
+									: moment(item?.createdAt).format("hh:mm A")}
+							</small>
+						</Fragment>
+					))}
+					<button
+						onClick={() => {
+							setKeepOpen(false);
+							markAsNotified();
+						}}
+						className="btn btn-primary1 py-2 py-md-3 text-capitalize mx-auto my-3 px-3 px-md-5">
+						close
+					</button>
+				</div>
+			</ModalComponents>
+		</>
+	);
 };
 
 export default MainDashboard;

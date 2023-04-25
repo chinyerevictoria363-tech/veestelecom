@@ -22,13 +22,7 @@ import { getReload } from "./Actions/UserActions";
 import { getUseCase } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
 
-import {
-	getNotificationsTo,
-	getNotificationsFrom,
-	readNotification,
-	sendNotification,
-	getNotificationsUser,
-} from "./Actions/NotificationAction";
+import { getNotify, manageNotify } from "./Actions/NotificationAction";
 
 import {
 	buyServices,
@@ -65,11 +59,8 @@ const DataProvider = ({
 	converterServices,
 	getUseCase,
 	getSettings,
-	getNotificationsTo,
-	getNotificationsFrom,
-	readNotification,
-	sendNotification,
-	getNotificationsUser,
+	getNotify,
+	manageNotify,
 	getServicesHistory,
 	manageFundWallet,
 	getWalletHistory,
@@ -196,11 +187,8 @@ const DataProvider = ({
 		getUseCase,
 		getSettings,
 		activity,
-		getNotificationsTo,
-		getNotificationsFrom,
-		readNotification,
-		sendNotification,
-		getNotificationsUser,
+		getNotify,
+		manageNotify,
 		getServicesHistory,
 		manageFundWallet,
 		getWalletHistory,
@@ -233,11 +221,8 @@ export default connect(null, {
 	converterServices,
 	getUseCase,
 	getSettings,
-	getNotificationsTo,
-	getNotificationsFrom,
-	readNotification,
-	sendNotification,
-	getNotificationsUser,
+	getNotify,
+	manageNotify,
 	getServicesHistory,
 	manageFundWallet,
 	getWalletHistory,

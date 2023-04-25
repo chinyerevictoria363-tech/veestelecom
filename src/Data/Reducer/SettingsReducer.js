@@ -1,24 +1,17 @@
 import {
-	ADD_SLIDER,
-	ADD_SLIDER_FAIL,
-	DELETE_SLIDER,
-	GET_NOTIFICATION_FROM,
-	GET_NOTIFICATION_FROM_FAIL,
-	GET_NOTIFICATION_LOADING,
-	GET_NOTIFICATION_TO,
-	GET_NOTIFICATION_TO_FAIL,
+	ADD_NOTIFICATONS,
+	ADD_NOTIFICATONS_FAIL,
+	DELETE_NOTIFICATONS,
+	GET_MY_NOTIFICATONS,
+	GET_MY_NOTIFICATONS_FAIL,
+	GET_NOTIFICATONS,
+	GET_NOTIFICATONS_FAIL,
 	GET_SETTINGS,
-	GET_SLIDER,
-	GET_SLIDER_FAIL,
-	GET_USER_NOTIFICATION,
 	LOGOUT,
-	SEND_NOTIFICATION,
-	SEND_NOTIFICATION_FAIL,
 	SET_SUCCESS,
-	UPDATE_NOTIFICATION,
+	UPDATE_NOTIFICATONS,
 	UPDATE_SETTINGS,
 	UPDATE_SETTINGS_FAIL,
-	UPDATE_SLIDER,
 } from "../Actions/ActionTypes";
 import { EditData, DeleteData } from "./AuthReducer";
 
@@ -71,123 +64,54 @@ export const getSettings = data => async dispatch => {
 	}
 };
 
-let initialState2 = {
-	notifications: [],
-	notify: [],
+const initialState2 = {
 	isLoading: false,
-	isAdded: false,
-	notifications_paginate: null,
-	notify_paginate: null,
-	paginate_user: null,
-	user_notification: [],
-};
-
-export const NotificationReducer = (
-	state = initialState2,
-	{ type, payload }
-) => {
-	switch (type) {
-		case GET_NOTIFICATION_LOADING:
-			return { ...state, isLoading: true };
-		case GET_NOTIFICATION_FROM:
-			return {
-				...state,
-				notifications: payload?.data,
-				notifications_paginate: payload?.paginate,
-				isLoading: false,
-			};
-		case GET_USER_NOTIFICATION:
-			return {
-				...state,
-				user_notification: payload?.data,
-				paginate_user: payload?.paginate,
-			};
-		case GET_NOTIFICATION_TO:
-			return {
-				...state,
-				notify: payload?.data,
-				notify_paginate: payload?.paginate,
-				isLoading: false,
-			};
-		case UPDATE_NOTIFICATION:
-			return { ...state, notify: EditData(state.notify, payload) };
-		case GET_NOTIFICATION_FROM_FAIL:
-		case GET_NOTIFICATION_TO_FAIL:
-		case SEND_NOTIFICATION_FAIL:
-			return {
-				...state,
-				notifications: state.notifications,
-				notify: state.paginate,
-				isAdded: false,
-				isLoading: false,
-			};
-		case SEND_NOTIFICATION:
-			return {
-				...state,
-				isAdded: true,
-				notifications: [payload, ...state.notifications],
-				notifications_paginate: {
-					...state?.notifications_paginate,
-					result: state?.notifications_paginate?.result + 1,
-					total: state?.notifications_paginate?.total + 1,
-				},
-			};
-		case LOGOUT:
-			return initialState2;
-		default:
-			return state;
-	}
-};
-
-const initialState3 = {
-	isLoading: false,
-	sliders: [],
+	outgoing: [],
+	incoming: [],
 	isAdded: false,
 	isUpdated: false,
 	paginate: null,
-	isDeleted: null,
+	paginate2: null,
+	isDeleted: false,
 };
 
-export const SliderReducer = (state = initialState3, action) => {
+export const NotificationReducer = (state = initialState2, action) => {
 	const { type, payload } = action;
 	let data = payload?.data ? payload?.data : payload;
 
 	switch (type) {
-		case GET_SLIDER:
+		case GET_NOTIFICATONS:
 			return {
 				...state,
 				isLoading: false,
-				sliders: data ? data : [],
+				incoming: data ? data : [],
 				paginate: payload?.paginate,
 			};
-		case GET_SLIDER_FAIL:
+		case GET_MY_NOTIFICATONS:
+			return {
+				...state,
+				isLoading: false,
+				outgoing: data ? data : [],
+				paginate2: payload?.paginate,
+			};
+		case GET_NOTIFICATONS_FAIL:
+		case GET_MY_NOTIFICATONS_FAIL:
 			return {
 				...state,
 				isLoading: false,
 			};
-		case ADD_SLIDER:
+		case ADD_NOTIFICATONS:
 			return {
 				...state,
 				isAdded: true,
-				sliders: [data, ...state?.sliders],
+				outgoing: [data, ...state?.outgoing],
 				paginate: {
 					...state?.paginate,
 					result: state?.paginate?.result + 1,
 					total: state?.paginate?.total + 1,
 				},
 			};
-		case DELETE_SLIDER:
-			return {
-				...state,
-				isDeleted: true,
-				sliders: DeleteData(state?.sliders, data),
-				paginate: {
-					...state?.paginate,
-					result: state?.paginate?.result - 1,
-					total: state?.paginate?.total - 1,
-				},
-			};
-		case ADD_SLIDER_FAIL:
+		case ADD_NOTIFICATONS_FAIL:
 			return {
 				...state,
 				isLoading: false,
@@ -195,14 +119,21 @@ export const SliderReducer = (state = initialState3, action) => {
 				isAdded: false,
 				isDeleted: false,
 			};
-		case UPDATE_SLIDER:
+		case UPDATE_NOTIFICATONS:
 			return {
 				...state,
 				isUpdated: true,
-				sliders: EditData(state?.sliders, data),
+				incoming: EditData(state?.incoming, data),
+			};
+		case DELETE_NOTIFICATONS:
+			return {
+				...state,
+				isDeleted: true,
+				incoming: DeleteData(state?.incoming, payload),
+				outgoing: DeleteData(state?.outgoing, payload),
 			};
 		case LOGOUT:
-			return initialState3;
+			return initialState;
 		default:
 			return state;
 	}

@@ -35,7 +35,7 @@ import {
 	getWalletHistory,
 	getWalletBalance,
 } from "./GeneralAction";
-import { getNotificationsFrom, getNotificationsTo } from "./NotificationAction";
+import { getNotify } from "./NotificationAction";
 import { getActivity } from "../Reducer/BizReducer";
 
 // LOGOUT
@@ -81,8 +81,8 @@ export const loadUser = () => async dispatch => {
 			dispatch(converterServices("get", "converter"));
 			dispatch(converterServices("get", "converter-number"));
 			dispatch(getActivity());
-			dispatch(getNotificationsFrom());
-			dispatch(getNotificationsTo());
+			dispatch(getNotify("incoming"));
+			dispatch(getNotify("outgoing"));
 		} else {
 			dispatch({ type: GET_USER_FAIL });
 		}

@@ -1,7 +1,6 @@
 import React from "react";
+import Notification from "../Component/Notification";
 
-const Notifications = () => {
-	return <div>Notifications</div>;
-};
+const MainNotifications = () => <Notification />;
 
-export default Notifications;
+export default MainNotifications;

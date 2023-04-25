@@ -6,14 +6,24 @@ import { Buttons, EmptyComponent } from "../Utils";
 import { ModalComponents } from "./DefaultHeader";
 import moment from "moment";
 import LoadMore, { BottomTab } from "./LoadMore";
+import { BiTrashAlt } from "react-icons/bi";
 
 const Notification = () => {
-	const { notifications, getNotify } = useContext(GlobalState);
+	const { notifications, getNotify, setStateName } = useContext(GlobalState);
+
+	useEffect(() => {
+		setStateName("Notifications");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	let [active, setActive] = useState(0),
 		btnTab = ["incoming", "outgoing"],
 		[state, setState] = useState(null),
-		[loading, setLoading] = useState(false);
+		[loading, setLoading] = useState(false),
+		[isOpen, setIsOpen] = useState(false),
+		toggle = () => {
+			setIsOpen(!isOpen);
+		};
 
 	useEffect(() => {
 		if (active === 1) setState(notifications?.outgoing);
@@ -37,6 +47,13 @@ const Notification = () => {
 	return (
 		<div className="py-4 bg-white aboutScreen">
 			<Container className="py-5">
+				<Buttons
+					title={"send notification"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
+					width={"w-25 w25"}
+					onClick={toggle}
+					style={{ borderRadius: "30px" }}
+				/>
 				<div className="btn-group w-100">
 					{btnTab?.map((item, i) => (
 						<button
@@ -72,6 +89,7 @@ const Notification = () => {
 					</>
 				)}
 			</Container>
+			<AddNotification isOpen={isOpen} back={toggle} general={true} />
 		</div>
 	);
 };
@@ -79,12 +97,30 @@ const Notification = () => {
 export default Notification;
 
 const NotificationList = ({ state, active }) => {
+	let { auth, manageNotify, notifications } = useContext(GlobalState);
 	let [isUser, setIsUser] = useState(null),
 		[isReply, setIsReply] = useState(""),
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		[isDelete, setDelete] = useState(false),
 		toggleNotify = () => {
 			setIsUser(null);
 			setIsReply(null);
+		},
+		handleDelete = async () => {
+			setLoading(true);
+			await manageNotify(isDelete, isDelete?._id, "delete");
+			setLoading(false);
+			setSubmit(true);
 		};
+
+	useEffect(() => {
+		if (submit && notifications?.isDeleted) {
+			setDelete(false);
+			setSubmit(false);
+		}
+	}, [submit, notifications?.isDeleted]);
+
 	return (
 		<>
 			<div className="row mx-0 g-3 g-md-4 g-lg-5 py-3">
@@ -102,53 +138,93 @@ const NotificationList = ({ state, active }) => {
 									<span className="Lexend d-block d-md-inline">
 										{item?.title !== "notification"
 											? item?.title
+											: item?.priority
+											? item?.user?.lastName
 											: active === 1
 											? item?.recipients?.[0]?.lastName
 											: item?.user?.lastName}{" "}
 										{item?.title !== "notification"
-											? item?.title
+											? ""
+											: item?.priority
+											? item?.user?.firstName
 											: active === 1
 											? item?.recipients?.[0]?.firstName
 											: item?.user?.firstName}
 									</span>
-									<span className="Lexend d-flex justify-content-end">
-										{moment(item?.createdAt).diff(moment(), "years") < 0
-											? moment(item?.createdAt).format("L hh:mm A")
-											: moment(item?.createdAt).diff(moment(), "months") < 0
-											? moment(item?.createdAt).format("DD/MM hh:mm A")
-											: moment(item?.createdAt).diff(moment(), "days") < 0
-											? moment(item?.createdAt).format("DD/MM hh:mm A")
-											: moment(item?.createdAt).format("hh:mm A")}
-									</span>
+									{auth?.user?.isAdmin && (
+										<span className="Lexend d-flex justify-content-end">
+											{moment(item?.createdAt).diff(moment(), "years") < 0
+												? moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")
+												: moment(item?.createdAt).diff(moment(), "months") < 0
+												? moment(item?.createdAt).format("DD/MM hh:mm A")
+												: moment(item?.createdAt).diff(moment(), "days") < 0
+												? moment(item?.createdAt).format("DD/MM hh:mm A")
+												: moment(item?.createdAt).format("hh:mm A")}
+										</span>
+									)}
 								</small>
 								<p>{item?.message}</p>
-								{active === 0 && item?.title === "notification" && (
-									<button
-										onClick={() => {
-											setIsUser(item?.user?._id);
-											setIsReply(item?._id);
-										}}
-										className="btn btn-light text-capitalize d-block ms-auto">
-										notify
-									</button>
-								)}
+								<div className="d-flex align-items-center">
+									{item?.user?._id === auth?.user?._id ||
+									auth?.user?.isAdmin ? (
+										<BiTrashAlt
+											size={20}
+											onClick={() => {
+												setDelete(item);
+											}}
+											className="text-danger text-danger2 text-capitalize"
+										/>
+									) : null}
+									{active === 0 && item?.title === "notification" && (
+										<button
+											onClick={() => {
+												setIsUser(item?.user?._id);
+												setIsReply(item?._id);
+											}}
+											className="btn btn-light text-capitalize d-block ms-auto">
+											notify
+										</button>
+									)}
+								</div>
 							</div>
 						</div>
 					))
 				)}
 			</div>
 			<AddNotification isOpen={isUser} back={toggleNotify} reply={isReply} />
+			<ModalComponents
+				isOpen={isDelete ? true : false}
+				back={() => {
+					setDelete(false);
+				}}
+				success="text-danger text-danger2"
+				title={`Delete Notification`}>
+				<div className="downH2 d-flex flex-column">
+					<div className="mb-3 text-center">
+						Do you want to delete this notification?
+					</div>
+					<Buttons
+						title={"delete"}
+						css="btn-danger2 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={handleDelete}
+					/>
+				</div>
+			</ModalComponents>
 		</>
 	);
 };
 
-export const AddNotification = ({ isOpen, back, reply }) => {
+export const AddNotification = ({ isOpen, back, reply, general }) => {
 	let { manageNotify, notifications } = useContext(GlobalState);
 
 	let init = {
 			recipients: isOpen,
 			message: "",
 			reply,
+			multiple: general ? general : "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -181,7 +257,10 @@ export const AddNotification = ({ isOpen, back, reply }) => {
 
 	return (
 		<>
-			<ModalComponents isOpen={isOpen} back={back} title="Notification">
+			<ModalComponents
+				isOpen={isOpen}
+				back={back}
+				title={general ? "General notification" : "Notification"}>
 				<div className="mb-3">
 					<label htmlFor="value">Message</label>
 					<textarea
