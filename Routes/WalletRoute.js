@@ -23,6 +23,7 @@ import {
 	moveBonus,
 	moveCommission,
 	moveReferral,
+	setWalletPin,
 	transferFund,
 	updateManualApproval,
 	verifyBudpay,
@@ -141,6 +142,18 @@ router
 			check("user", "User is required").notEmpty(),
 		],
 		debitWallet
+	);
+
+router
+	.route("/manage-wallet-pin")
+	.post(UserAuth, [check("pin", "Pin is required").isNumeric()], setWalletPin)
+	.put(
+		UserAuth,
+		[
+			check("pin", "Pin is required").isNumeric(),
+			check("oldPin", "Old Pin is required").isNumeric(),
+		],
+		setWalletPin
 	);
 
 router

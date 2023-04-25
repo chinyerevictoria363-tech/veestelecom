@@ -329,7 +329,7 @@ export const generateEducationPin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, numberOfPin, subType, jambID } = req?.body;
+		var { type, numberOfPin, subType, jambID,pin } = req?.body;
 
 		if (type?.toUpperCase() === "JAMB") {
 			let subTypeArr = ["utme", "de"];
@@ -438,6 +438,21 @@ export const generateEducationPin = async (req, res) => {
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount) * Number(numberOfPin);
+
+			if (req?.userAuth !== "api") {
+				if (wallet?.wallet_pin) {
+					if (!pin)
+						return ErrorResponse(
+							res,
+							400,
+							"Wallet transaction pin required",
+							"wallet_pin"
+						);
+					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+					if (!isMatch)
+						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+				}
+			}
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) >= Number(wallet?.test_available))

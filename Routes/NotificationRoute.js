@@ -2,6 +2,7 @@ import express from "express";
 import { check, param, query } from "express-validator";
 import {
 	createNotify,
+	createNotifyUser,
 	deleteNotifications,
 	deleteNotificationsForMe,
 	getAdminNotifications,
@@ -18,6 +19,11 @@ const router = express.Router();
 router
 	.route("/")
 	.get(UserAuth, getAllNotifications)
+	.post(
+		UserAuth,
+		[check("message", "Notification message required").notEmpty()],
+		createNotifyUser
+	)
 	.put(UserAuth, markAllAsReadForMe);
 
 router.put("/remove-for-me", UserAuth, deleteNotificationsForMe);

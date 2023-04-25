@@ -25,6 +25,7 @@ import Flutterwave from "flutterwave-node-v3";
 import ActivityModel from "../Models/ActivityModel.js";
 import BonusModel from "../Models/BonusModel.js";
 import BillerModel from "../Models/BillerModel.js";
+import bcrypt from "bcryptjs";
 
 export const getWalletHistory = async (req, res) => {
 	try {
@@ -833,7 +834,7 @@ export const transferFund = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type } = req?.body;
+		var { amount, user, type, pin } = req?.body;
 
 		let typeArr = ["wallet", "email", "telephone"];
 
@@ -894,6 +895,21 @@ export const transferFund = async (req, res) => {
 		);
 
 		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (req?.userAuth !== "api") {
+			if (findWallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, findWallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+			}
+		}
 		if (req?.userDomain === "test") {
 			if (findWallet?.test_available === 0)
 				return ErrorResponse(res, 400, "Insuffient wallet balance");
@@ -1070,7 +1086,7 @@ export const getWalletBalance = async (req, res) => {
 									? wallet?.test_referral
 									: wallet?.referral,
 					  }
-					: wallet,
+					: { ...wallet?._doc, wallet_pin: wallet?.wallet_pin ? true : false },
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -1277,6 +1293,7 @@ export const getWalletUser = async (req, res) => {
 						: null,
 				purchase,
 				commissionTotal,
+				wallet_pin: wallet?.wallet_pin ? true : false,
 				walletTotal,
 				bonusTotal,
 				transactions: {
@@ -4735,6 +4752,97 @@ export const debitWallet = async (req, res) => {
 					: { available: Number(findWallet?.available) - Number(amount) };
 			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const setWalletPin = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { pin, oldPin } = req.body,
+			errArr = [];
+
+		if (pin.length !== 4)
+			errArr.push({ msg: "Pin expected to be 4 digits", param: "pin" });
+
+		if (!/^\d+$/.test(pin))
+			errArr.push({ msg: "Pin can only contain digits", param: "pin" });
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+		if (req?.method?.toUpperCase() === "PUT") {
+			if (!wallet?.wallet_pin)
+				return ErrorResponse(
+					res,
+					404,
+					"Wallet pin not yet set for an update",
+					"wallet"
+				);
+
+			let isMatch = await bcrypt.compare(oldPin, wallet?.wallet_pin);
+			if (!isMatch)
+				errArr.push({
+					msg: "Invalid old pin...",
+					param: "oldPin",
+				});
+
+			if (!pin || pin.length !== 4)
+				errArr.push({
+					msg: `${pin}, Pin length required of 4...`,
+					param: "pin",
+				});
+
+			let isMatch2 = await bcrypt.compare(pin, wallet?.wallet_pin);
+
+			// If error
+			if (isMatch2)
+				errArr.push({
+					msg: "Old pin and intending new pin cannot be the same...",
+					param: "pin",
+				});
+		}
+		if (req?.method?.toUpperCase() === "POST")
+			if (wallet?.wallet_pin)
+				return ErrorResponse(
+					res,
+					404,
+					"Wallet pin has already been set",
+					"wallet"
+				);
+
+		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let salt = await bcrypt.genSalt(12);
+		let savedPin = await bcrypt.hash(pin, salt);
+
+		await WalletModel.findByIdAndUpdate(
+			wallet?._id,
+			{
+				wallet_pin: savedPin,
+			},
+			{ new: true }
+		);
+
+		let newWallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		res.json({
+			msg: "Wallet pin successfully set",
+			data: {
+				...newWallet?._doc,
+				wallet_pin: newWallet?.wallet_pin ? true : false,
+			},
+		});
+	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

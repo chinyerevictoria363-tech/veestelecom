@@ -25,7 +25,7 @@ export const buyElectricity = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, disco, phoneNumber, amount, meterNo } = req?.body;
+		var { type, disco, phoneNumber, amount, meterNo, pin } = req?.body;
 
 		let typeArr = ["PREPAID", "POSTPAID"],
 			errArr = [];
@@ -96,6 +96,21 @@ export const buyElectricity = async (req, res) => {
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);
+
+		if (req?.userAuth !== "api") {
+			if (wallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+			}
+		}
 
 		try {
 			var item_id = await getSerialNo(res, TransactionModel, "TN|E", {

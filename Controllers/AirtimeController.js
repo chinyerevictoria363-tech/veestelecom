@@ -13,6 +13,7 @@ import TransactionModel from "../Models/TransactionModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
+import bcrypt from 'bcryptjs'
 
 export const buyAirtime = async (req, res) => {
 	try {
@@ -21,7 +22,7 @@ export const buyAirtime = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { phone, network, amount } = req?.body;
+		var { phone, network, amount,pin } = req?.body;
 
 		let networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -121,6 +122,21 @@ export const buyAirtime = async (req, res) => {
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);
+
+			if (req?.userAuth !== "api") {
+				if (wallet?.wallet_pin) {
+					if (!pin)
+						return ErrorResponse(
+							res,
+							400,
+							"Wallet transaction pin required",
+							"wallet_pin"
+						);
+					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+					if (!isMatch)
+						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+				}
+			}
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) >= Number(wallet?.test_available))
@@ -1471,7 +1487,7 @@ export const generateAirtimePin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { name, network, amount, quantity } = req?.body;
+		var { name, network, amount, quantity,pin } = req?.body;
 
 		let networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -1592,6 +1608,21 @@ export const generateAirtimePin = async (req, res) => {
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount) * Number(quantity);
+
+			if (req?.userAuth !== "api") {
+				if (wallet?.wallet_pin) {
+					if (!pin)
+						return ErrorResponse(
+							res,
+							400,
+							"Wallet transaction pin required",
+							"wallet_pin"
+						);
+					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+					if (!isMatch)
+						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+				}
+			}
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) >= Number(wallet?.test_available))

@@ -9,9 +9,15 @@ import UserModel from "../Models/UserModel.js";
 import axios from "axios";
 import { createNotification } from "../Middlewares/Mailer.js";
 import { mailProcessUser } from "./UserController.js";
+import { validationResult } from "express-validator";
 
 export const createNotify = async (req, res) => {
 	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
 		let { recipients, message, title, user, type } = req.body;
 
 		let typeArr = ["email", "sms", "notification", "push"],
@@ -573,6 +579,79 @@ export const deleteNotifications = async (req, res) => {
 
 		res.json({
 			msg: "Notification successfully deleted",
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const createNotifyUser = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { message, reply } = req.body;
+
+		let allUsers = [];
+
+		let users = await UserModel.find({ isAdmin: true });
+		for (let i = 0; i < users.length; i++) {
+			allUsers?.push(users?.[i]?._id?.toString());
+		}
+
+		try {
+			var newNotification = new NotificationModel({
+				user: req?.user?._id,
+				recipients: allUsers,
+				message,
+				priority: false,
+			});
+			await newNotification.save();
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		if (reply) {
+			let checkId = isValidObjectId(reply);
+
+			if (checkId) {
+				let findReply = await NotificationModel?.findById(reply);
+				if (findReply) {
+					let notificationReply = await NotificationModel.findOne({
+						_id: reply,
+						recipients: [req?.user?._id],
+						type: "notification",
+					});
+
+					if (notificationReply) {
+						let noty = [...notificationReply?.isRead, req?.user?._id];
+						await NotificationModel.findOneAndUpdate(
+							{ _id: notificationReply?._id },
+							{
+								isRead: [...new Set(noty.map(item => item.toString()))],
+							}
+						);
+					}
+				}
+			}
+		}
+
+		let sendNotification = await NotificationModel.findById(
+			newNotification?._id
+		).populate(
+			"user recipients",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		);
+
+		res.json({
+			data: sendNotification,
+			msg: "Notification sent to admin",
 		});
 	} catch (error) {
 		console.log(error.message);
