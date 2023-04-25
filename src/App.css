@@ -15,10 +15,10 @@
 	--deep-purple: #c20e9c;
 	--yellow: #edc666;
 	--dark-purple: #0e102d;
-	--logo-color1 : #ffb300;
-	--logo-color2 : #01579b;
+	--logo-color1: #ffb300;
+	--logo-color2: #01579b;
 	/* --dark-color2 : #01579b; */
-	--dark-yellow : #ffc107;
+	--dark-yellow: #ffc107;
 
 	--gradient1: linear-gradient(90deg, #de0de2 16.14%, #880ec2 101.45%);
 	--gradient2: linear-gradient(90.18deg, #6cb731 -52.19%, #0f5a16 81.92%);
@@ -34,10 +34,10 @@
 	);
 	--gradient9: rgba(173, 155, 177, 0.4);
 	--dark: #323232;
-	--lilac: #AD9BB1;
-	--light-blue:#63B0C4;
-	--grey: #B9BBBC;
-	--deep-yellow: #FEC430
+	--lilac: #ad9bb1;
+	--light-blue: #63b0c4;
+	--grey: #b9bbbc;
+	--deep-yellow: #fec430;
 
 	--trans-02: all 0.2s ease;
 	--trans-03: all 0.3s ease;
@@ -50,16 +50,15 @@
 }
 
 .site-secondary-color {
-	color : var(--logo-color1);
+	color: var(--logo-color1);
 }
 .site-primary-color {
-	color : var(--logo-color2);
+	color: var(--logo-color2);
 }
 
 .about_text {
-
-	font-size : 4rem;
-	font-weight : 900;
+	font-size: 4rem;
+	font-weight: 900;
 }
 button,
 button:focus,
@@ -195,7 +194,7 @@ body {
 	min-height: 90vh !important;
 }
 .fullscreen2 {
-	height: 87.5vh !important
+	height: 87.5vh !important;
 }
 .minFullHeight {
 	min-height: 80vh !important;
@@ -215,18 +214,18 @@ body {
 
 .product-service {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr) ;
+	grid-template-columns: repeat(3, 1fr);
 	grid-auto-rows: 1fr;
-	gap: 3rem 2rem 	;
+	gap: 3rem 2rem;
 }
 .product-service2 {
-	grid-template-columns: repeat(3, 1fr)  ;
-	grid-auto-rows: 1fr ;
+	grid-template-columns: repeat(3, 1fr);
+	grid-auto-rows: 1fr;
 	gap: 3rem 2rem;
 	/* margin-bottom: 3rem; */
 }
 .mainText {
-	color : var(--dark-blue) !important;
+	color: var(--dark-blue) !important;
 }
 .product-service .abs1 {
 	height: 101%;
@@ -287,7 +286,7 @@ body {
 }
 
 .eachProduct:hover {
-	transform:  scale(0.9);
+	transform: scale(0.9);
 }
 
 .emptyData {
@@ -339,7 +338,8 @@ body {
 .userbar > div p {
 	font-weight: 400 !important;
 }
-.userbar > div, .productCard {
+.userbar > div,
+.productCard {
 	border-radius: 30px;
 	color: #fff;
 	font-weight: 400 !important;
@@ -361,38 +361,39 @@ body {
 	height: 120px;
 	color: #fff;
 }
-.walletDiv{
+.walletDiv {
 	background: var(--gradient7);
 	min-height: 336px;
 	height: 100%;
 	color: var(--bland2);
 }
-.darkBg{
+.darkBg {
 	background: var(--dark) !important;
 }
-.lilacBg{
+.lilacBg {
 	background: var(--gradient8) !important;
 }
-.greyBg{
+.greyBg {
 	background: var(--gradient9) !important;
 }
-.dashHeight{
+.dashHeight {
 	min-height: 100px;
 }
-.dashHeight2{
+.dashHeight2 {
 	min-height: 150px;
 }
 
-.genWalletWidth{
+.genWalletWidth {
 	min-width: 220px;
 	min-height: 300px;
 }
-.horizHover:hover{
+.horizHover:hover {
 	transition: var(--trans-05);
-	background: #000;color: #fff;
+	background: #000;
+	color: #fff;
 }
-.textGradient{
-	background: linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%);
+.textGradient {
+	background: linear-gradient(90.18deg, #3199b7 -52.19%, #144468 81.92%);
 	-webkit-background-clip: text;
 	-webkit-text-fill-color: transparent;
 	background-clip: text;
@@ -500,7 +501,7 @@ body {
 .CgWallet {
 	height: 10rem;
 }
-.defaultHead{
+.defaultHead {
 	height: 7rem !important;
 }
 .logo2 {
@@ -510,7 +511,7 @@ body {
 	height: 70px;
 }
 
-.iconDash{
+.iconDash {
 	font-size: 28px;
 }
 .btn-danger2 {
@@ -535,7 +536,7 @@ body {
 .text-succcess2 {
 	color: #0bce83 !important;
 }
-.sidehead{
+.sidehead {
 	min-height: 60px;
 }
 .borderNone {
@@ -545,33 +546,33 @@ body {
 	min-height: 25vh;
 }
 
-.miniHeight{
+.miniHeight {
 	min-height: 45vh !important;
 }
-[data-aos]{
+[data-aos] {
 	pointer-events: all !important;
 }
 @media screen and (width <= 767.99px) {
-	.iconDash{
+	.iconDash {
 		font-size: 24px;
 	}
 	.logo-height {
-	height: 50px;
-}
-.miniHeight{
-	min-height: 35vh !important;
-}
+		height: 50px;
+	}
+	.miniHeight {
+		min-height: 35vh !important;
+	}
 	.footerDiv,
 	.product-service {
 		grid-template-columns: repeat(2, 1fr);
 	}
-	.footerDiv{
+	.footerDiv {
 		display: block;
 	}
 	.fontReduce {
 		font-size: 12px;
 	}
-	.CgWallet{
+	.CgWallet {
 		height: 9rem !important;
 	}
 	.blogGrid {
@@ -589,21 +590,21 @@ body {
 	.product-service .abs1 {
 		width: 98%;
 	}
-.productCard{
-	height: 90px !important;
-}
-.text5{
-	font-size: 35px ;
-}
-.text2{
-	font-size: 17px;
-}
-.text2New{
-	font-size: 16px;
-}
-.genWalletWidth{
-	min-height: 150px;
-}
+	.productCard {
+		height: 90px !important;
+	}
+	.text5 {
+		font-size: 35px;
+	}
+	.text2 {
+		font-size: 17px;
+	}
+	.text2New {
+		font-size: 16px;
+	}
+	.genWalletWidth {
+		min-height: 150px;
+	}
 	.fontReduceBig {
 		font-size: 14px !important;
 	}
@@ -622,19 +623,19 @@ body {
 	.fontReduce5 {
 		font-size: 8px !important;
 	}
-	.defaultHead{
+	.defaultHead {
 		height: 5rem !important;
 	}
 }
 
 @media screen and (width <= 550.99px) {
-	.textMini{
+	.textMini {
 		font-size: 25px;
 	}
-	.textMini2{
+	.textMini2 {
 		font-size: 16px;
 	}
-	.iconDash{
+	.iconDash {
 		font-size: 20px;
 	}
 }
