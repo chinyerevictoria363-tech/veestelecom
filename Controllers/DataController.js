@@ -895,6 +895,124 @@ export const buyDataBundle = async (req, res) => {
 				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
 		}
 
+		if (nameType === "husmo") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "husmo", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://husmodataapi.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+					},
+				]);
+		}
+
+		if (nameType === "honourworld") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "honourworld", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					"https://api.honourworld.com/api/v1/fetch/balance",
+					{
+						headers: {
+							Authorization: `Bearer ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.HONOURWORLD_API_KEY
+							}`,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insuffient fund on honourworld account",
+					},
+				]);
+		}
+
+		if (nameType === "vtpass") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "vtpass", $options: "i" },
+			});
+
+			try {
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/balance`
+						: `https://sandbox.vtpass.com/api/balance`;
+				var resp = await axios.get(url, {
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY
+							}`,
+							"public-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.thirdApiKey
+									: process.env.VTPASS_PUBLIC_KEY
+							}`,
+						},
+					}),
+					data = resp?.data?.contents;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insuffient fund on vtpass account",
+					},
+				]);
+		}
+
 		let update1 =
 			req?.userDomain === "test"
 				? {
