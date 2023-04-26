@@ -126,7 +126,7 @@ export const getCategory = async (req, res) => {
 
 		let category = await CategoryModel.find()
 			.populate("product biller billerList", "name")
-			.select(req?.user?.isAdmin ? "" : "name slug");
+			.select(req?.user?.isAdmin ? "" : "name enabler slug");
 
 		res.json({
 			msg: `Categories retrieved successfully`,
