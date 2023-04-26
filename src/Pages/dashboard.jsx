@@ -21,6 +21,7 @@ const MainDashboard = () => {
 			color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
 			link: "/users/users",
 			icon: icon1,
+			button: true
 		},
 		{
 			name: "total agents",
