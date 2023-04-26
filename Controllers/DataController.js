@@ -15,7 +15,7 @@ import WalletModel from "../Models/WalletModel.js";
 import DataPriceModel from "../Models/DataPriceModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import moment from "moment";
-import bcrypt from 'bcryptjs'
+import bcrypt from "bcryptjs";
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
@@ -753,10 +753,10 @@ export const buyDataBundle = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { phone, planId, network,pin } = req?.body;
-
+		let { phone, planId, network, pin } = req?.body;
+		console.log({ body: req?.body });
 		var findPlanId = await DataBundleModel.findOne({
-			planId,
+			planId: planId?.toString(),
 			network: network?.toUpperCase(),
 		}).populate("category biller");
 
@@ -799,20 +799,20 @@ export const buyDataBundle = async (req, res) => {
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = findPlanId?.price;
 
-			if (req?.userAuth !== "api") {
-				if (wallet?.wallet_pin) {
-					if (!pin)
-						return ErrorResponse(
-							res,
-							400,
-							"Wallet transaction pin required",
-							"wallet_pin"
-						);
-					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
-					if (!isMatch)
-						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
-				}
+		if (req?.userAuth !== "api") {
+			if (wallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
 			}
+		}
 
 		if (
 			req?.user?.privilege === "reseller" &&
