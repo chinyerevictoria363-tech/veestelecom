@@ -301,7 +301,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 										...buy,
 										network: buy?.name?.includes("_")
 											? buy?.name?.slice(0, buy?.name?.indexOf("_"))
-											: buy?.name,
+											: buy?.name?.split(" ")[0],
 									});
 									let findCate = category?.data?.find(
 										item => item?.name === buy?.name
