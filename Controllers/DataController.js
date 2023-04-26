@@ -754,7 +754,7 @@ export const buyDataBundle = async (req, res) => {
 				error: errors.array(),
 			});
 		let { phone, planId, network, pin } = req?.body;
-		console.log({ body: req?.body });
+
 		var findPlanId = await DataBundleModel.findOne({
 			planId: planId?.toString(),
 			network: network?.toUpperCase(),
@@ -783,17 +783,20 @@ export const buyDataBundle = async (req, res) => {
 				"Service is not available at the moment, kindly check back later",
 				"planId"
 			);
-
+		console.log({ findPlanId });
 		let checkAvailability = await CategoryModel.findById(
 			findPlanId?.category?._id
+				? findPlanId?.category?._id
+				: findPlanId?.category
 		);
+		console.log({ checkAvailability });
 
 		if (checkAvailability?.enabler !== "enable")
 			return ErrorResponse(
 				res,
 				400,
 				"Service is not available at the moment, kindly check back later",
-				"planId"
+				"category"
 			);
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
