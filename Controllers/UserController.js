@@ -46,7 +46,7 @@ export const RegisterUser = async (req, res) => {
 		if (!validateEmail(email))
 			errArr.push({ msg: "Invalid email", param: "email" });
 
-		const checkEmail = await UserModel.findOne({ email });
+		const checkEmail = await UserModel.findOne({ email: email?.toLowerCase() });
 		if (checkEmail) errArr.push({ msg: "Email exist", param: "email" });
 
 		const checkTelephone = await UserModel.findOne({ telephone });
@@ -87,7 +87,7 @@ export const RegisterUser = async (req, res) => {
 		let datumm = {
 			firstName,
 			lastName,
-			email,
+			email: email?.toLowerCase(),
 			telephone,
 			password: savePassword,
 		};
@@ -1450,7 +1450,7 @@ export const RegisterAdmin = async (req, res) => {
 		if (!validateEmail(email))
 			errArr.push({ msg: "Invalid email", param: "email" });
 
-		const checkEmail = await UserModel.findOne({ email });
+		const checkEmail = await UserModel.findOne({ email: email?.toLowerCase() });
 		if (checkEmail)
 			errArr.push({
 				msg: `Email exist as a ${checkEmail?.privilege}`,
@@ -1476,7 +1476,7 @@ export const RegisterAdmin = async (req, res) => {
 		newUser = new UserModel({
 			firstName,
 			lastName,
-			email,
+			email: email?.toLowerCase(),
 			token,
 			telephone,
 			password: "@Pass4019",
