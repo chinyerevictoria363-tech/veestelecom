@@ -776,6 +776,7 @@ export const buyDataBundle = async (req, res) => {
 				"planId"
 			);
 
+		console.log({ findPlanId });
 		if (findPlanId?.enabler !== "enable")
 			return ErrorResponse(
 				res,
@@ -783,7 +784,6 @@ export const buyDataBundle = async (req, res) => {
 				"Service is not available at the moment, kindly check back later",
 				"planId"
 			);
-		console.log({ findPlanId });
 		let checkAvailability = await CategoryModel.findById(
 			findPlanId?.category?._id
 				? findPlanId?.category?._id
