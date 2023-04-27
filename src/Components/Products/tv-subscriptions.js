@@ -68,6 +68,25 @@ const TVSub = () => {
 	}, [clickedData]);
 
 	useEffect(() => {
+		if (Array?.isArray(cables?.cable_package?.[state?.type?.toLowerCase()])) {
+			setState({
+				...state,
+				amount: cables?.cable_package?.[state?.type?.toLowerCase()]?.find(
+					item => item?.code?.toString() === state?.productsCode?.toString()
+				)
+					? Number(
+							cables?.cable_package?.[state?.type?.toLowerCase()]?.find(
+								item =>
+									item?.code?.toString() === state?.productsCode?.toString()
+							)?.price
+					  ).toFixed(2)
+					: 0,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.productsCode, state?.type, cables?.cable_package]);
+
+	useEffect(() => {
 		if (state?.smartCardNo?.length >= 10 && state?.type) handleFetch();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state?.smartCardNo, state?.type]);
@@ -126,10 +145,7 @@ const TVSub = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [submit, cables?.isAdded]);
-	console.log({
-		state,
-		data: cables?.cable_package?.[state?.type?.toLowerCase()],
-	});
+
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
@@ -438,12 +454,6 @@ const TVSub = () => {
 														}
 														key={i}>
 														{item?.package ? item?.package : item?.name}{" "}
-														{nairaSign}
-														{numberWithCommas(
-															item?.plan_amount
-																? item?.plan_amount
-																: item?.price
-														)}
 													</option>
 												))}
 										</select>
@@ -459,9 +469,7 @@ const TVSub = () => {
 									className="form-control py-3"
 								/>
 							</div>
-							{!Array?.isArray(
-								cables?.cable_package?.[state?.type?.toLowerCase()]
-							) && (
+							{state?.productsCode && (
 								<div className="mb-4">
 									<label htmlFor="telephone">Amount</label>
 									<input
@@ -471,6 +479,9 @@ const TVSub = () => {
 										placeholder="Amount"
 										className="form-control py-3"
 										min={0}
+										readOnly={Array?.isArray(
+											cables?.cable_package?.[state?.type?.toLowerCase()]
+										)}
 									/>
 								</div>
 							)}
