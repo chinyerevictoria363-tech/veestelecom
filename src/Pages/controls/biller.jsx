@@ -208,7 +208,7 @@ const MakeBiller = ({ isOpen, back, datum }) => {
 					<input
 						type="text"
 						className="form-control py-3"
-						value={data?.secondApikey}
+						value={data?.secondApiKey}
 						onChange={e =>
 							setThisData({ ...data, secondApiKey: e.target.value })
 						}

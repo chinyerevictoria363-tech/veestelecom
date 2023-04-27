@@ -525,9 +525,11 @@ const BillerCategorySelection = ({ isOpen, back, setData, setOthers }) => {
 		if (selectedBiller && selectedCategory) {
 			let network = selectedCategory?.categoryId?.slice(
 				0,
-				selectedCategory?.categoryId?.lastIndexOf("_")
+				selectedCategory?.categoryId?.includes("_")
+					? selectedCategory?.categoryId?.lastIndexOf("_")
+					: selectedCategory?.categoryId?.length
 			);
-			let billerName = selectedBiller?.billerId,
+			let billerName = selectedBiller?.billerId?.toLowerCase(),
 				returnData;
 			if (
 				!["chosen", "rpi", "honourworld", "vtpass", "husmo"]?.includes(
