@@ -2061,12 +2061,13 @@ export const generateAirtimePin = async (req, res) => {
 									? resErr?.reference
 									: dataRes?.reference
 								: item_id,
-						statusText:
-							nameType === "chosen"
+						statusText: resErr?.error
+							? Array?.isArray(resErr?.error?.[0])
 								? resErr?.error?.[0]
-									? resErr?.error?.[0]
-									: dataRes?.message
-								: "failed",
+								: resErr?.error
+							: dataRes?.message
+							? dataRes?.message
+							: "failed",
 						code:
 							nameType === "chosen"
 								? resErr?.code === 424
@@ -2089,7 +2090,9 @@ export const generateAirtimePin = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					let er = resErr?.error
-						? resErr?.error?.[0]
+						? Array?.isArray(resErr?.error?.[0])
+							? resErr?.error?.[0]
+							: resErr?.error
 						: error?.message
 						? error?.message
 						: error;
