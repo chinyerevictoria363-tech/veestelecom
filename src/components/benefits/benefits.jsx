@@ -24,9 +24,7 @@ const Benefits = ({ title }) => {
         </article>
       </div>
       <span
-        className="tw-cursor-pointer tw-text-tetiary"
-        onClick={() => setShow(!show)}
-      >
+        className="tw-cursor-pointer tw-text-tetiary">
         {show ? <CloseIcon /> : <AddIcon />}
       </span>
     </div>
