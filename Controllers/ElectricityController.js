@@ -1158,7 +1158,11 @@ export const buyElectricity = async (req, res) => {
 				resData: resBuy?.data,
 				dataRes,
 				token: resBuy?.data?.Token ? resBuy?.data?.Token : resBuy?.data?.token,
-				unit: resBuy?.data?.Units ? resBuy?.data?.Units : resBuy?.data?.unit,
+				unit: resBuy?.data?.Units
+					? resBuy?.data?.Units
+					: resBuy?.data?.units
+					? resBuy?.data?.units
+					: resBuy?.data?.unit,
 			},
 			amount: factorPrice,
 			actualAmount,
@@ -1270,6 +1274,8 @@ export const buyElectricity = async (req, res) => {
 								: resBuy?.data?.token,
 							unit: resBuy?.data?.Units
 								? resBuy?.data?.Units
+								: resBuy?.data?.units
+								? resBuy?.data?.units
 								: resBuy?.data?.unit,
 							message: newTransaction?.statusText,
 							type: newTransaction?.type,
