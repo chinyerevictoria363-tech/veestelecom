@@ -17,7 +17,7 @@ import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import { dataValidationControl } from "./UserController.js";
-import bcrypt from 'bcryptjs'
+import bcrypt from "bcryptjs";
 
 export const validateCablesIUC = async (req, res) => {
 	try {
@@ -53,7 +53,7 @@ export const validateCablesIUC = async (req, res) => {
 						? `https://vtpass.com/api/merchant-verify`
 						: `https://sandbox.vtpass.com/api/merchant-verify`,
 					{
-						serviceID: `${type}`,
+						serviceID: type,
 						billersCode: smartCardNo,
 					},
 					{
@@ -811,7 +811,8 @@ export const buyCablesPlan = async (req, res) => {
 				error: errors.array(),
 			});
 
-		var { type, smartCardNo, productsCode, packagename, amount,pin } = req.body,
+		var { type, smartCardNo, productsCode, packagename, amount, pin } =
+				req.body,
 			errArr = [];
 
 		var findCablesId = await CablesModel.findOne({
@@ -971,20 +972,20 @@ export const buyCablesPlan = async (req, res) => {
 					: findThis?.price
 			);
 
-			if (req?.userAuth !== "api") {
-				if (wallet?.wallet_pin) {
-					if (!pin)
-						return ErrorResponse(
-							res,
-							400,
-							"Wallet transaction pin required",
-							"wallet_pin"
-						);
-					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
-					if (!isMatch)
-						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
-				}
+		if (req?.userAuth !== "api") {
+			if (wallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
 			}
+		}
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) >= Number(wallet?.test_available))
 				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
