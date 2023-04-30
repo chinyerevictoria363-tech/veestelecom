@@ -53,7 +53,7 @@ export const validateCablesIUC = async (req, res) => {
 						? `https://vtpass.com/api/merchant-verify`
 						: `https://sandbox.vtpass.com/api/merchant-verify`,
 					{
-						serviceID: type,
+						serviceID: type?.toLowerCase(),
 						billersCode: smartCardNo,
 					},
 					{
@@ -1766,7 +1766,7 @@ export const buyCablesPlan = async (req, res) => {
 							: `https://sandbox.vtpass.com/api/pay`,
 						{
 							phone: req?.user?.telephone?.split(" ")?.join(""),
-							serviceID: type,
+							serviceID: type?.toLowerCase(),
 							request_id: item_id?.slice(item_id?.lastIndexOf("|") + 1),
 							variation_code: productsCode,
 							billersCode: smartCardNo,
