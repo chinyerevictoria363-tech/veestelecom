@@ -114,7 +114,7 @@ const CategoryDetails = ({ setData, setType }) => {
 	return (
 		<>
 			<div className="pb-5 my-5">
-				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold">
+				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold d-none d-md-flex">
 					<div className="col textTrunc Lexend">S/N</div>
 					<div className="col textTrunc Lexend">name</div>
 					<div className="col textTrunc Lexend">product</div>
@@ -129,44 +129,60 @@ const CategoryDetails = ({ setData, setType }) => {
 						<EmptyComponent subtitle={"Category state empty"} />
 					) : (
 						state?.map((item, index) => (
-							<div key={index} className="row mx-0 py-3 px-0 border-bottom">
-								<div className="col textTrunc my-auto">{index + 1}</div>
-								<div className="col textTrunc my-auto text-uppercase">
-									{item?.name}
+							<div
+								key={index}
+								className="d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
+								<div className="col textTrunc my-auto d-none d-md-flex">
+									{index + 1}
 								</div>
-								<div className="col textTrunc my-auto text-uppercase">
-									{item?.product?.name}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Name:</span>
+									<span className="text-uppercase">{item?.name}</span>
 								</div>
-								<div className="col textTrunc my-auto text-uppercase">
-									{item?.biller?.name}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Product:</span>
+									<span className="text-uppercase">{item?.product?.name}</span>
 								</div>
-								<div className="col textTrunc textTrunc4 my-auto myCursor">
-									{item?.billerList?.length > 0
-										? item?.billerList?.map((list, a) => (
-												<span className="d-block text-uppercase" key={a}>
-													{list?.name}
-													{a === item?.billerList?.length - 1 ? "" : ","}
-												</span>
-										  ))
-										: ""}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Biller:</span>
+									<span className="text-uppercase">{item?.biller?.name}</span>
+								</div>
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">
+										Biller list:
+									</span>
+									<span className="text-uppercase">
+										{item?.billerList?.length > 0
+											? item?.billerList?.map((list, a) => (
+													<span className="d-block text-uppercase" key={a}>
+														{list?.name}
+														{a === item?.billerList?.length - 1 ? "" : ","}
+													</span>
+											  ))
+											: ""}
+									</span>
 								</div>
 								<div
 									onClick={() => {
 										setType("biller");
 										setData(item);
 									}}
-									className="col textTrunc my-auto myCursor">
+									className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">
+										No of biller:
+									</span>
 									<div className="d-flex align-items-center">
 										{item?.billerList?.length}
 										<BiPlusCircle className="text-success ms-1" />
 									</div>
 								</div>
 								<div
-									className={`col textTrunc my-auto ${
-										item?.enabler === "enable"
+									className={`col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0 ${
+										item?.enabler
 											? "text-success text-success2"
 											: "text-danger text-danger2"
 									}`}>
+									<span className="fontReduce d-md-none Lexend">Status:</span>
 									{item?.enabler}d
 								</div>
 								<div className="col textTrunc my-auto btn-group">
@@ -187,7 +203,7 @@ const CategoryDetails = ({ setData, setType }) => {
 											);
 											setLoad({ isLoad: false, loadData: "" });
 										}}
-										className="btn btn-primary1 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+										className="btn btn-primary1 text-capitalize py-3 p-1 p-md-2 w-100 fontReduce2">
 										{load?.isLoad && load?.loadData === item?._id ? (
 											<ClipLoader color="white" size={16} />
 										) : item?.enabler === "enable" ? (
@@ -202,7 +218,7 @@ const CategoryDetails = ({ setData, setType }) => {
 											setType("edit");
 											setData(item);
 										}}
-										className="btn btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+										className="btn btn-success2 text-capitalize py-3 p-1 p-md-2 w-100 fontReduce2">
 										<BsPen />
 									</button>
 									<button
@@ -212,7 +228,7 @@ const CategoryDetails = ({ setData, setType }) => {
 											await manageCategory(item, item?._id, "delete");
 											setLoad2({ isLoad: false, loadData: "" });
 										}}
-										className="btn btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+										className="btn btn-danger2 text-capitalize py-3 p-1 p-md-2 w-100 fontReduce2">
 										{load2?.isLoad && load2?.loadData === item?._id ? (
 											<ClipLoader color="white" size={16} />
 										) : (

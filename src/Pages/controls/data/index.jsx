@@ -118,9 +118,9 @@ const DataBundleDetails = ({ setData }) => {
 	return (
 		<>
 			<div className="py-5">
-				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold">
-					<div className="col textTrunc d-none d-md-flex Lexend">S/N</div>
-					<div className="col textTrunc d-none d-md-flex Lexend">network</div>
+				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold d-none d-md-flex">
+					<div className="col textTrunc Lexend">S/N</div>
+					<div className="col textTrunc Lexend">network</div>
 					<div className="col textTrunc Lexend">category</div>
 					<div className="col textTrunc Lexend">biller</div>
 					<div className="col textTrunc Lexend">provider price</div>
@@ -132,74 +132,107 @@ const DataBundleDetails = ({ setData }) => {
 					<div className="col textTrunc Lexend">status</div>
 					<div className="col textTrunc Lexend">action </div>
 				</div>
-				<div className="bg-white row mx-0">
+				<div className="bg-white d-block d-md-flex row mx-0">
 					{state?.length === 0 ? (
 						<EmptyComponent subtitle={"DataBundle state empty"} />
 					) : (
 						state?.map((item, index) => (
-							<div key={index} className="row mx-0 py-3 px-0 border-bottom">
-								<div className="col d-none d-md-flex textTrunc my-auto">
+							<div
+								key={index}
+								className="bg-white d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">S/N:</span>
 									{index + 1}
 								</div>
-								<div className="col d-none d-md-flex textTrunc my-auto">
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Network:</span>
 									{item?.network}
 								</div>
-								<div className="col textTrunc my-auto">
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Category:</span>
 									{item?.category?.name}
 								</div>
-								<div className="col textTrunc my-auto text-uppercase">
-									{item?.biller?.name}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Biller:</span>
+									<span className="text-uppercase">{item?.biller?.name}</span>
 								</div>
-								<div className="col d-none d-md-flex textTrunc my-auto">
-									{nairaSign}
-									{item?.provider_price
-										? numberWithCommas(Number(item?.provider_price).toFixed(2))
-										: 0}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">
+										Provider price:
+									</span>
+									<span>
+										{nairaSign}
+										{item?.provider_price
+											? numberWithCommas(
+													Number(item?.provider_price).toFixed(2)
+											  )
+											: 0}
+									</span>
 								</div>
-								<div className="col d-none d-md-flex textTrunc my-auto">
-									{nairaSign}
-									{item?.price
-										? numberWithCommas(Number(item?.price).toFixed(2))
-										: 0}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Price:</span>
+									<span>
+										{nairaSign}
+										{item?.price
+											? numberWithCommas(Number(item?.price).toFixed(2))
+											: 0}
+									</span>
 								</div>
-								<div className="col textTrunc my-auto">
-									{nairaSign}
-									{item?.resellerPrice
-										? numberWithCommas(Number(item?.resellerPrice).toFixed(2))
-										: 0}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Reseller:</span>
+									<span>
+										{nairaSign}
+										{item?.resellerPrice
+											? numberWithCommas(Number(item?.resellerPrice).toFixed(2))
+											: 0}
+									</span>
 								</div>
-								<div className="col textTrunc my-auto">
-									{nairaSign}
-									{item?.topuserPrice
-										? numberWithCommas(Number(item?.topuserPrice).toFixed(2))
-										: 0}
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Topuser:</span>
+									<span>
+										{nairaSign}
+										{item?.topuserPrice
+											? numberWithCommas(Number(item?.topuserPrice).toFixed(2))
+											: 0}
+									</span>
 								</div>
-								<div className="col textTrunc my-auto">{item?.validity}</div>
-								<div className="col textTrunc my-auto">{item?.allowance}</div>
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">Validity:</span>
+									{item?.validity}
+								</div>
+								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
+									<span className="fontReduce d-md-none Lexend">
+										Allowance:
+									</span>
+									{item?.allowance}
+								</div>
 								<div
-									className={`col textTrunc my-auto ${
+									className={`col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0 ${
 										item?.available
 											? "text-success text-success2"
 											: "text-danger text-danger2"
 									}`}>
+									<span className="fontReduce d-md-none Lexend">
+										Allowance:
+									</span>
 									{item?.available ? "Available" : "Not available"}
 								</div>
 								<div className="col textTrunc my-auto d-flex flex-column">
-									<div className="btn-group">
+									<div className="btn-group my-1 my-md-0">
 										<button
 											title="Add new Data price"
 											onClick={() => navigate(`/controls/data/${item?._id}`)}
-											className="btn btn-info text-white text-capitalize p-1 p-md-2 w-100 fontReduce2">
+											className="btn btn-info text-white text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											<MdMoreHoriz />
 										</button>
 										<button
 											title="Edit Data plan"
 											onClick={() => setData(item)}
-											className="btn btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+											className="btn btn-success2 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											<BsPen />
 										</button>
 									</div>
-									<div className="btn-group">
+									<div className="btn-group py-1 my-md-0">
 										<button
 											title={`${
 												item?.enabler === "enable" ? "Disable" : "Enable"
@@ -217,7 +250,7 @@ const DataBundleDetails = ({ setData }) => {
 												);
 												setLoad({ isLoad: false, loadData: "" });
 											}}
-											className="btn btn-primary1 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+											className="btn btn-primary1 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load?.isLoad && load?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
 											) : item?.enabler === "enable" ? (
@@ -234,7 +267,7 @@ const DataBundleDetails = ({ setData }) => {
 												await manageDataBundle(item, item?._id, "delete");
 												setLoad2({ isLoad: false, loadData: "" });
 											}}
-											className="btn btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
+											className="btn btn-danger2 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load2?.isLoad && load2?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
 											) : (

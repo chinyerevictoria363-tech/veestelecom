@@ -165,7 +165,13 @@ const Sidebar = () => {
 								<span className="text nav-text">Settings</span>
 							</Link>
 						</li>
-						<li className="" title="Logout" onClick={toggle}>
+						<li
+							className=""
+							title="Logout"
+							onClick={() => {
+								toggle();
+								toggleClose();
+							}}>
 							<Link to="#">
 								<BiLogIn className="icon" size={24} />
 								<span className="text nav-text">Logout</span>
