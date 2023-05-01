@@ -6,10 +6,16 @@ import "react-calendar/dist/Calendar.css";
 import { useNavigate } from "react-router-dom";
 import TransactionsFolder from "./Transactions";
 import { productArr } from "./Products";
+import { BecomeAgent } from "./Settings";
 
 const Dashboard = ({ usersArr }) => {
-  let { setStateName } = useContext(GlobalState);
+  let { setStateName, auth, usecase } = useContext(GlobalState);
   const navigate = useNavigate();
+
+  let [isRequest, setIsRequest] = useState(""),
+    closeRequest = () => {
+      setIsRequest("");
+    };
   useEffect(() => {
     setStateName("dashboard analysis");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -29,7 +35,29 @@ const Dashboard = ({ usersArr }) => {
         <div className="row mx-0 w-100">
           <div className="col-md-8">
             <FourBoxBar list={usersArr} />
-            <div className="tw-flex tw-gap-8">
+            <div>
+              {auth?.user?.privilege !== "reseller" &&
+                usecase?.usecase?.resellerUpgrade === "enable" && (
+                  <button
+                    onClick={() => setIsRequest("reseller")}
+                    className="btn btn-primary1
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white"
+                  >
+                    become a reseller
+                  </button>
+                )}
+              {auth?.user?.privilege !== "topuser" &&
+                usecase?.usecase?.topuserUpgrade === "enable" && (
+                  <button
+                    onClick={() => setIsRequest("topuser")}
+                    className="btn btn-primary1
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white"
+                  >
+                    become a topuser
+                  </button>
+                )}
+            </div>
+            {/* <div className="tw-flex tw-gap-8">
               <button
                 className="btn text-capitalize fw-bold btn-primary1"
                 onClick={goToFundwallet}
@@ -43,12 +71,13 @@ const Dashboard = ({ usersArr }) => {
               >
                 Upgrade Plan
               </button>
-            </div>
+            </div> */}
             <ProductList />
           </div>
           <MainCalenderComponent />
         </div>
         <TransactionsFolder />
+        <BecomeAgent isOpen={isRequest} back={closeRequest} />
       </Container>
     </div>
   );
