@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 
 const links = [
 	{ id: 1, name: "About", url: "#about" },
-	{ id: 1, name: "Contact", url: "https://wa.link/ln97sf" },
+	{ id: 1, name: "Contact", url: "https://wa.link/2psxt6" },
 	{ id: 1, name: "Services", url: "#services" },
 ];
 

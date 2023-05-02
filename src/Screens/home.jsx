@@ -203,7 +203,7 @@ const Home = () => {
                 data-aos-duration="2000"
                 className="tw-max-w-lg tw-mt-4"
               >
-                oin our Reseller team where we expose you to the hidden wealth
+                Join our Reseller team where we expose you to the hidden wealth
                 in telecommunication industry
               </p>
               {/* <div
@@ -225,7 +225,7 @@ const Home = () => {
                 </div>
               </div> */}
               <div data-aos="zoom-in-up" data-aos-duration="2000">
-                <a href="https://wa.link/ln97sf">
+                <a href="https://wa.link/2psxt6">
                   <Button />
                 </a>
               </div>

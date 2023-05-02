@@ -130,6 +130,9 @@ export const FourBoxBar = ({ list }) => {
                 <p className="text2 text2Big m-0">{item?.number}</p>
                 <h6 className="text-capitalize fontReduceBig">{item?.name}</h6>
               </div>
+              {item.name === "wallet balance" && (
+                <p className="col-12 tw-font-bold m-0">Fund Wallet</p>
+              )}
             </div>
           </div>
         ))}
