@@ -23,9 +23,9 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		let {
 			businessName,
 			stateOfResidence,
-			ninNumber,
+			// ninNumber,
 			dateOfBirth,
-			websiteURL,
+			// websiteURL,
 			privilege,
 		} = req.body;
 
@@ -127,16 +127,16 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			);
 
 		let errArr = [];
-		if (websiteURL) {
-			let findURL = await BecomeAgentModel.findOne({
-				websiteURL,
-				status: true,
-				statusText: "approved",
-			});
+		// if (websiteURL) {
+		// 	let findURL = await BecomeAgentModel.findOne({
+		// 		websiteURL,
+		// 		status: true,
+		// 		statusText: "approved",
+		// 	});
 
-			if (findURL)
-				errArr?.push({ msg: "Website URL exist", param: "websiteURL" });
-		}
+		// 	if (findURL)
+		// 		errArr?.push({ msg: "Website URL exist", param: "websiteURL" });
+		// }
 		let findBusinessName = await BecomeAgentModel.findOne({
 			businessName,
 			status: true,
@@ -146,25 +146,25 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		if (findBusinessName)
 			errArr?.push({ msg: "Business name exist", param: "businessName" });
 
-		let findNin = await BecomeAgentModel.findOne({
-			ninNumber,
-			status: true,
-			statusText: "approved",
-		});
+		// let findNin = await BecomeAgentModel.findOne({
+		// 	ninNumber,
+		// 	status: true,
+		// 	statusText: "approved",
+		// });
 
-		if (findNin)
-			errArr?.push({ msg: "NIN number exist", param: "businessName" });
+		// if (findNin)
+		// 	errArr?.push({ msg: "NIN number exist", param: "businessName" });
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
 		let newAgent = new BecomeAgentModel({
 			privilege,
 			user: req?.user?._id,
-			websiteURL,
+			// websiteURL,
 			businessName,
 			stateOfResidence,
 			dateOfBirth,
-			ninNumber,
+			// ninNumber,
 		});
 
 		await newAgent?.save();
