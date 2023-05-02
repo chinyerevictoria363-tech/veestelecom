@@ -21,7 +21,6 @@ const BecomeAgentSchema = new mongoose.Schema(
 		},
 		ninNumber: {
 			type: String,
-			required: true,
 			trim: true,
 		},
 		dateOfBirth: {
