@@ -31,21 +31,6 @@ const Dashboard = ({ usersArr }) => {
         <div className="row mx-0 w-100">
           <div className="col-md-8">
             <FourBoxBar list={usersArr} />
-            <div className="tw-flex tw-gap-8">
-              <button
-                className="btn text-capitalize fw-bold btn-primary1"
-                onClick={goToFundwallet}
-              >
-                Fund Wallet
-              </button>
-
-              <button
-                className="btn text-capitalize fw-bold btn-primary1"
-                onClick={goToSettings}
-              >
-                Upgrade Plan
-              </button>
-            </div>
             <ProductList />
             {/* <div className="row mx-0 w-100">
 							<div className="h25 col-md-6">
@@ -155,6 +140,9 @@ export const FourBoxBar = ({ list }) => {
                 <p className="text2 text2Big m-0">{item?.number}</p>
                 <h6 className="text-capitalize fontReduceBig">{item?.name}</h6>
               </div>
+              {item.name === "wallet balance" && (
+                <p className="col-12 tw-font-bold m-0">Fund Wallet</p>
+              )}
             </div>
           </div>
         ))}
@@ -187,9 +175,7 @@ export const ProductList = () => {
               className="shadow2 p-3 py-md-5 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center"
             >
               <div className="">
-                <div
-                  className={`mb-3 tw-flex tw-justify-center`}
-                >
+                <div className={`mb-3 tw-flex tw-justify-center`}>
                   {item?.icon}
                 </div>
                 <h6 className="Lexend textTrunc textTrunc2 fontReduce2">

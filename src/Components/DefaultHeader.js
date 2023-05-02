@@ -1,4 +1,4 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { GlobalState } from "../Data/Context";
@@ -7,8 +7,20 @@ import { Modal, ModalBody, ModalHeader } from "reactstrap";
 
 const DefaultHeader = () => {
 	const { auth, stateName } = useContext(GlobalState);
+	const [salutation, setSalutation] = useState("");
 	let navigate = useNavigate(),
 		param = useLocation();
+		useEffect(() => {
+			const date = new Date();
+			const hrs = date.getHours();
+			if (hrs < 12) {
+			  setSalutation("Good Morning");
+			} else if (hrs >= 12 && hrs <= 17) {
+			  setSalutation("Good Afternoon");
+			} else if (hrs >= 17 && hrs <= 24) {
+			  setSalutation("Good Evening");
+			}
+		  }, []);
 	return (
 		<section className="border-bottom bg-white">
 			<div className="pe-md-5 px-2 ps-md-3 d-flex align-items-center barFont justify-content-between defaultHead">
@@ -46,6 +58,12 @@ const DefaultHeader = () => {
 					</Link>
 				</header>
 			</div>
+			<div className="container">
+        <h3 className="ms-2 fs-5 fw-bold text-capitalize my-0 mb-2">
+          {param.pathname === "/dashboard" &&
+            salutation + ", " + auth?.user?.firstName + " " + auth?.user?.lastName}
+        </h3>
+      </div>
 		</section>
 	);
 };
