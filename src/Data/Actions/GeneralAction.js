@@ -848,6 +848,12 @@ export const manageTransaction =
 						search: criteria?.search,
 					})
 				);
+				dispatch(
+					getServicesHistoryPending({
+						limit: criteria?.limit,
+						search: criteria?.search,
+					})
+				);
 			} else if (type === "purchase") {
 				manageUserActiveness(criteria?.id, "purchase", "", "get");
 			}
