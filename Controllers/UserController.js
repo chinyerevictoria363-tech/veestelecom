@@ -267,7 +267,7 @@ export const LoginUser = async (req, res) => {
 		let { email, password } = req.body;
 
 		let userData = await UserModel.findOne({
-			$or: [{ telephone: email }, { email }],
+			$or: [{ telephone: email }, { email: email?.toLowerCase() }],
 		});
 
 		// If no user in db
