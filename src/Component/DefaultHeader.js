@@ -10,19 +10,6 @@ const DefaultHeader = () => {
   const [salutation, setSalutation] = useState("");
   let navigate = useNavigate(),
     param = useLocation();
-
-  //   const greetings = () => {
-  //     const date = new Date();
-  //     const hrs = date.getHours();
-  //     if (hrs < 12) {
-  //       setSalutation("Good Morning");
-  //     } else if (hrs >= 12 && hrs <= 17) {
-  //       setSalutation("Good Afternoon");
-  //     } else if (hrs >= 17 && hrs <= 24) {
-  //       setSalutation("Good Evening");
-  //     }
-  //   };
-
   useEffect(() => {
     const date = new Date();
     const hrs = date.getHours();
@@ -46,9 +33,26 @@ const DefaultHeader = () => {
               onClick={() => navigate(-1)}
             />
           )}
-          <h3 className="ms-2 text-capitalize my-0 fontReduceBig Lexend">
-            {stateName ? stateName : param.pathname.split("/")[1]}
-          </h3>
+          <div className="">
+            {param.pathname === "/dashboard" ? (
+              <small className="ms-2 text-uppercase fw-5 mb-3">
+                {auth?.user?.privilege}
+              </small>
+            ) : (
+              <h3 className="ms-2 text-capitalize my-0 fontReduceBig Lexend mb-3">
+                {stateName ? stateName : param.pathname.split("/")[1]}
+              </h3>
+            )}
+
+            <h3 className="ms-2 fs-5 fw-bold text-capitalize my-0 mb-2">
+              {param.pathname === "/dashboard" &&
+                salutation +
+                  ", " +
+                  auth?.user?.firstName +
+                  " " +
+                  auth?.user?.lastName}
+            </h3>
+          </div>
         </div>
         <header className="d-flex align-items-center my-auto justify-content-end container">
           <Link
@@ -66,17 +70,8 @@ const DefaultHeader = () => {
               }}
               className="rounded-circle img-fluid mx-md-3"
             />
-            <h6 className="d-none d-md-flex">
-              {auth?.user?.firstName} {auth?.user?.lastName}
-            </h6>
           </Link>
         </header>
-      </div>
-      <div className="container">
-        <h3 className="ms-2 fs-5 fw-bold text-capitalize my-0 mb-2">
-          {param.pathname === "/dashboard" &&
-            salutation + ", " + auth?.user?.firstName + " " + auth?.user?.lastName}
-        </h3>
       </div>
     </section>
   );

@@ -39,22 +39,6 @@ const ElectricityBill = () => {
   }, [settings?.settings]);
 
   console.log(stateData);
-
-  const getCommission = (type, amount) => {
-    switch (type) {
-      case "MTN":
-        return (stateData?.mtnCommission / 100) * amount;
-      case "GLO":
-        return (stateData?.gloCommission / 100) * amount;
-      case "AIRTEL":
-        return (stateData?.airtelCommission / 100) * amount;
-      case "9MOBILE":
-        return (stateData?.mobile9Commission / 100) * amount;
-      default:
-        return null;
-    }
-  };
-
   let init = {
       type: "PREPAID",
       disco: "",

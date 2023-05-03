@@ -16,7 +16,7 @@ const Home = () => {
         <div className="tw-absolute tw-bg-main tw-inset-0 tw-opacity-20"></div>
         <Navigation />
 
-        <div className="tw-container tw-mx-auto tw-px-4 tw-pt-20">
+        <div className="tw-container tw-mx-auto tw-px-4 tw-pt-40 md:tw-pt-20">
           <div className="tw-grid md:tw-grid-cols-2 tw-gap-12">
             <div
               data-aos="zoom-in"

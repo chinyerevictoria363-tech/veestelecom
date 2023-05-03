@@ -35,13 +35,13 @@ const Dashboard = ({ usersArr }) => {
         <div className="row mx-0 w-100">
           <div className="col-md-8">
             <FourBoxBar list={usersArr} />
-            <div>
+            <div className="d-flex flex-column flex-md-row">
               {auth?.user?.privilege !== "reseller" &&
                 usecase?.usecase?.resellerUpgrade === "enable" && (
                   <button
                     onClick={() => setIsRequest("reseller")}
                     className="btn btn-primary1
-								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white"
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 mb-3 mb-md-0 fontReduce2 text-white"
                   >
                     become a reseller
                   </button>
@@ -51,7 +51,7 @@ const Dashboard = ({ usersArr }) => {
                   <button
                     onClick={() => setIsRequest("topuser")}
                     className="btn btn-primary1
-								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white"
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 fontReduce2 text-white"
                   >
                     become a topuser
                   </button>
