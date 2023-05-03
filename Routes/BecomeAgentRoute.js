@@ -26,7 +26,7 @@ router
 			check("businessName", "Business name required").notEmpty(),
 			check("stateOfResidence", "State of residence required").notEmpty(),
 			check("privilege", "Privilege is required").notEmpty(),
-			check("ninNumber", "NIN required").notEmpty(),
+			// check("ninNumber", "NIN required").notEmpty(),
 		],
 		becomeAnAgentTopUser
 	);
