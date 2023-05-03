@@ -1510,7 +1510,7 @@ export const failTransaction = async (req, res) => {
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
 
-		if (req?.user?.isAdmin)
+		if (!req?.user?.isAdmin)
 			if (findTrans?.user?.toString() === req?.user?._id?.toString())
 				return ErrorResponse(
 					res,
@@ -1548,6 +1548,7 @@ export const failTransaction = async (req, res) => {
 							code: 300,
 						},
 					},
+					code: 300,
 				},
 				{ new: true }
 			);
@@ -1607,6 +1608,7 @@ export const failedMultipleTransaction = async (req, res) => {
 										code: 300,
 									},
 								},
+								code: 300,
 							},
 							{ new: true }
 						);
@@ -1651,7 +1653,7 @@ export const successTransaction = async (req, res) => {
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
 
-		if (req?.user?.isAdmin)
+		if (!req?.user?.isAdmin)
 			if (findTrans?.user?.toString() === req?.user?._id?.toString())
 				return ErrorResponse(
 					res,
@@ -1711,6 +1713,7 @@ export const successTransaction = async (req, res) => {
 						},
 					},
 					case: "manual",
+					code: 200,
 				},
 				{ new: true }
 			);
@@ -1809,6 +1812,7 @@ export const successMultipleTransaction = async (req, res) => {
 									},
 								},
 								case: "manual",
+								code: 200,
 							},
 							{ new: true }
 						);
