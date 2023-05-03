@@ -94,7 +94,7 @@ app.use("/api/v1/usecase", apiLimiter, UseCaseRoute);
 app.use("/api/v1/user", apiLimiterDouble, UserRoute);
 app.use("/api/v1/wallet", apiLimiterDouble, WalletRoute);
 
-// Page not found
+// Page not found.
 app.use((req, res) => {
 	res.status(400).json({
 		error: [{ msg: `Route not found`, param: "server" }],
