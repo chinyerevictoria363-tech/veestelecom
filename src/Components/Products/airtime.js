@@ -337,7 +337,8 @@ export const NetworkList = ({ state, setState }) => {
 					key={i}>
 					<div
 						style={{
-							height: "5rem",
+							height: "3rem",
+							width: "3rem",
 						}}
 						className={`rounded d-flex ${
 							state === item?.name
@@ -347,7 +348,7 @@ export const NetworkList = ({ state, setState }) => {
 						<img
 							src={item?.image?.url}
 							alt={item?.image?.name}
-							className="img-fluid imgFluid h-75 w-75 m-auto"
+							className="img-fluid imgFluid h-75 m-auto"
 						/>
 					</div>
 				</div>
