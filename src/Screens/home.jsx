@@ -16,7 +16,7 @@ const Home = () => {
         <div className="tw-absolute tw-bg-main tw-inset-0 tw-opacity-20"></div>
         <Navigation />
 
-        <div className="tw-container tw-mx-auto tw-px-4 tw-pt-20">
+        <div className="tw-container tw-mx-auto tw-px-4 tw-pt-40 md:tw-pt-20">
           <div className="tw-grid md:tw-grid-cols-2 tw-gap-12">
             <div
               data-aos="zoom-in"
@@ -203,10 +203,10 @@ const Home = () => {
                 data-aos-duration="2000"
                 className="tw-max-w-lg tw-mt-4"
               >
-                Lorem Ipsum is simply dummy text of the printing and typesetting
-                industry. Lorem
+                Join our Reseller team where we expose you to the hidden wealth
+                in telecommunication industry
               </p>
-              <div
+              {/* <div
                 data-aos="zoom-in-up"
                 data-aos-duration="2000"
                 className="tw-flex tw-items-center tw-gap-10 tw-my-8"
@@ -223,9 +223,11 @@ const Home = () => {
                   <p className="tw-font-bold tw-text-lg">09</p>
                   <p className="tw-text-sm tw-font-light">Minute</p>
                 </div>
-              </div>
+              </div> */}
               <div data-aos="zoom-in-up" data-aos-duration="2000">
-                <Button />
+                <a href="https://wa.link/2psxt6">
+                  <Button />
+                </a>
               </div>
             </div>
             <div
@@ -298,12 +300,14 @@ const Home = () => {
                 </Link>
               </p>
               <p className="tw-max-w-lg tw-mb-4 tw-text-sm">
-                <b>BE YOUR OWN BOSS!</b><br />Own a VTU website like ours and carry out your
-                business swiftly, you can start reselling by having access to
-                all our services such as: DATA BUNDLES, AIRTIME VTU, BULK SMS,
-                AIRTIME TO CASH, CABLE TV SUBSCRIPTIONS, ELECTRICITY BILLS
-                PAYMENT, DATA CARDS, RECHARGE CARDS PRINTING etc at affordable
-                prices. Interested? WHATSAPP 08126203500
+                <b>BE YOUR OWN BOSS!</b>
+                <br />
+                Own a VTU website like ours and carry out your business swiftly,
+                you can start reselling by having access to all our services
+                such as: DATA BUNDLES, AIRTIME VTU, BULK SMS, AIRTIME TO CASH,
+                CABLE TV SUBSCRIPTIONS, ELECTRICITY BILLS PAYMENT, DATA CARDS,
+                RECHARGE CARDS PRINTING etc at affordable prices. Interested?
+                WHATSAPP 08126203500
               </p>
               <div>socials</div>
             </div>

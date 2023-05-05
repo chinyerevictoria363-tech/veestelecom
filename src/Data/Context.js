@@ -23,6 +23,7 @@ import { getUseCase } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
 
 import { getNotify, manageNotify } from "./Actions/NotificationAction";
+import { manageUpgrade } from "./Reducer/UseCaseReducer";
 
 import {
 	buyServices,
@@ -69,6 +70,7 @@ const DataProvider = ({
 	generateVirtual,
 	getCards,
 	manageFundWalletPaystack,
+	manageUpgrade
 }) => {
 	const {
 		auth,
@@ -199,6 +201,7 @@ const DataProvider = ({
 		manageFundWalletPaystack,
 		airtimes_pin,
 		education,
+		manageUpgrade
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -231,4 +234,5 @@ export default connect(null, {
 	generateVirtual,
 	getCards,
 	manageFundWalletPaystack,
+	manageUpgrade
 })(DataProvider);

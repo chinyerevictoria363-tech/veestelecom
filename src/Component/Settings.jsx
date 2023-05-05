@@ -283,7 +283,7 @@ const ProfileSetup = ({
 	);
 };
 
-const BecomeAgent = ({ isOpen, back }) => {
+export const BecomeAgent = ({ isOpen, back }) => {
 	let {
 		usecase,
 		upgrade,
@@ -299,11 +299,9 @@ const BecomeAgent = ({ isOpen, back }) => {
 
 	let init = {
 			privilege: isOpen,
-			websiteURL: "",
 			businessName: "",
 			stateOfResidence: "",
 			dateOfBirth: "",
-			ninNumber: "",
 		},
 		[state, setState] = useState(init),
 		textChange =
@@ -328,8 +326,8 @@ const BecomeAgent = ({ isOpen, back }) => {
 				});
 			if (!state?.dateOfBirth)
 				errArr.push({ msg: "Date of birth is required", param: "dateOfBirth" });
-			if (!state?.ninNumber)
-				errArr.push({ msg: "NIN number is required", param: "ninNumber" });
+			// if (!state?.ninNumber)
+			// 	errArr.push({ msg: "NIN number is required", param: "ninNumber" });
 			if (errArr?.length > 0)
 				return returnErrors({
 					error: errArr,
@@ -367,7 +365,7 @@ const BecomeAgent = ({ isOpen, back }) => {
 							className="form-control py-3"
 						/>
 					</div>
-					<div className="mb-3">
+					{/* <div className="mb-3">
 						<label htmlFor="websiteURL">Website URL</label>
 						<input
 							type="url"
@@ -388,7 +386,7 @@ const BecomeAgent = ({ isOpen, back }) => {
 							placeholder="Your NIN number"
 							className="form-control py-3"
 						/>
-					</div>
+					</div> */}
 					<div className="mb-3">
 						<label htmlFor="stateOfResidence">State of Residence</label>
 						<input

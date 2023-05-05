@@ -11,6 +11,7 @@ const Airtime = () => {
 		toggle = () => {
 			setIsOpen(!isOpen);
 		};
+	let [stateData, setStateData] = useState(null);
 
 	let {
 		setStateName,
@@ -21,11 +22,31 @@ const Airtime = () => {
 		numberWithCommas,
 		nairaSign,
 		nairaSignNeutral,
+		settings,
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	useEffect(() => {
+		setStateData(settings?.settings);
+	}, [settings?.settings]);
+
+	const getCommission = (type, amount) => {
+		switch (type) {
+			case "MTN":
+				return (stateData?.mtnCommission / 100) * amount;
+			case "GLO":
+				return (stateData?.gloCommission / 100) * amount;
+			case "AIRTEL":
+				return (stateData?.airtelCommission / 100) * amount;
+			case "9MOBILE":
+				return (stateData?.mobile9Commission / 100) * amount;
+			default:
+				return null;
+		}
+	};
 
 	let init = {
 			phone: "",
@@ -83,6 +104,7 @@ const Airtime = () => {
 				<div className="downH2 d-flex">
 					{buyActive === 1 ? (
 						<>
+							{console.log(state)}
 							<div className="w-100">
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
 									<span>Network: </span>
@@ -95,6 +117,17 @@ const Airtime = () => {
 									<span className="fontInherit Lexend">
 										{nairaSign}{" "}
 										{numberWithCommas(Number(state?.amount).toFixed(2))}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+									<span>Commission: </span>
+									<span className="fontInherit Lexend">
+										{nairaSign}{" "}
+										{numberWithCommas(
+											Number(
+												getCommission(state?.network, state?.amount)
+											).toFixed(2)
+										)}
 									</span>{" "}
 								</p>
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
