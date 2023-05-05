@@ -477,6 +477,18 @@ const GeneralSettings = () => {
 					9MOBILE commission: {stateData?.mobile9Commission}%
 				</p>
 				<p className="fontReduce col-md-6">
+					MTN Card commission: {stateData?.mtnCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					GLO Card commission: {stateData?.gloCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					AIRTEL Card commission: {stateData?.airtelCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					9MOBILE Card commission: {stateData?.mobile9CardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
 					Electricity commission: {stateData?.electricityCommission}%
 				</p>
 				<p className="fontReduce col-md-6">

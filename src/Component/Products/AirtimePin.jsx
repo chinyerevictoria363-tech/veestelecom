@@ -12,6 +12,7 @@ const Airtime = () => {
 		toggle = () => {
 			setIsOpen(!isOpen);
 		};
+	let [stateData, setStateData] = useState(null);
 
 	let {
 		setStateName,
@@ -22,11 +23,31 @@ const Airtime = () => {
 		numberWithCommas,
 		nairaSign,
 		nairaSignNeutral,
+		settings,
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime pin history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+
+	useEffect(() => {
+		setStateData(settings?.settings);
+	}, [settings?.settings]);
+
+	const getCommission = (type, amount) => {
+		switch (type) {
+			case "MTN":
+				return (stateData?.mtnCardCommission / 100) * amount;
+			case "GLO":
+				return (stateData?.gloCardCommission / 100) * amount;
+			case "AIRTEL":
+				return (stateData?.airtelCardCommission / 100) * amount;
+			case "9MOBILE":
+				return (stateData?.mobile9CardCommission / 100) * amount;
+			default:
+				return null;
+		}
+	};
 
 	let init = {
 			amount: "",
@@ -100,6 +121,35 @@ const Airtime = () => {
 									<span className="fontInherit Lexend">
 										{nairaSign}{" "}
 										{numberWithCommas(Number(state?.amount).toFixed(2))}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+									<span>Quantity: </span>
+									<span className="fontInherit Lexend">
+										{numberWithCommas(Number(state?.quantity))}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+									<span>Total Amount: </span>
+									<span className="fontInherit Lexend">
+										{nairaSign}{" "}
+										{numberWithCommas(
+											Number(state?.amount * state?.quantity).toFixed(2)
+										)}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+									<span>Commission: </span>
+									<span className="fontInherit Lexend">
+										{nairaSign}{" "}
+										{numberWithCommas(
+											Number(
+												getCommission(
+													state?.network,
+													state?.amount * state?.quantity
+												)
+											).toFixed(2)
+										)}
 									</span>{" "}
 								</p>
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">

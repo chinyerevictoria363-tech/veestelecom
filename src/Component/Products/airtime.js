@@ -314,11 +314,11 @@ let DataLister = ({ item, setState, state }) => {
 	if (!list) return;
 
 	return (
-		<div className="col p-2" onClick={() => setState(item)}>
+		<div className="col-3 p-2" onClick={() => setState(item)}>
 			<div
 				style={{
-					height: "5rem",
-					width: "5rem",
+					height: "3.5rem",
+					width: "3.5rem",
 				}}
 				className={`rounded d-flex ${
 					state === item
@@ -331,7 +331,7 @@ let DataLister = ({ item, setState, state }) => {
 					className="img-fluid imgFluid h-75 w-75 m-auto"
 				/>
 			</div>
-			{item && <p className="Lexend text-uppercase">{item}</p>}
+			{item && <small className="Lexend text-uppercase">{item}</small>}
 		</div>
 	);
 };
