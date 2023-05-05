@@ -275,7 +275,7 @@ export const addConversion = async (req, res) => {
 			});
 		let errArr = [];
 
-		if (credit_mode === "wallet") {
+		if (credit_mode === "bank") {
 			if (!bank_name)
 				errArr.push({ msg: "Bank name is required", param: "bank_name" });
 			if (!bank_name)
