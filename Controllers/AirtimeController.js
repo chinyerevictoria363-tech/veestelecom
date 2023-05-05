@@ -2187,65 +2187,65 @@ export const generateAirtimePin = async (req, res) => {
 
 		await newHistory?.save();
 
-		// let settings = await SettingsModel.find(),
-		// 	commission = 1;
+		let settings = await SettingsModel.find(),
+			commission = 1;
 
-		// if (settings?.length > 0) {
-		// 	if (network?.toLowerCase()?.includes("mtn"))
-		// 		commission = settings?.[0]?.mtnCommission;
-		// 	if (network?.toLowerCase()?.includes("glo"))
-		// 		commission = settings?.[0]?.gloCommission;
-		// 	if (network?.toLowerCase()?.includes("airtel"))
-		// 		commission = settings?.[0]?.airtelCommission;
-		// 	if (network?.toLowerCase()?.includes("9mobile"))
-		// 		commission = settings?.[0]?.mobile9Commission;
-		// }
+		if (settings?.length > 0) {
+			if (network?.toLowerCase()?.includes("mtn"))
+				commission = settings?.[0]?.mtnCardCommission;
+			if (network?.toLowerCase()?.includes("glo"))
+				commission = settings?.[0]?.gloCardCommission;
+			if (network?.toLowerCase()?.includes("airtel"))
+				commission = settings?.[0]?.airtelCardCommission;
+			if (network?.toLowerCase()?.includes("9mobile"))
+				commission = settings?.[0]?.mobile9CardCommission;
+		}
 
-		// var returnValue = (Number(commission) / 100) * Number(factorPrice);
+		var returnValue = (Number(commission) / 100) * Number(factorPrice);
 
-		// try {
-		// 	var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
-		// 		user: req?.user?._id,
-		// 		title: "commission",
-		// 	});
-		// } catch (error) {
-		// 	console.log({ error: error.message });
-		// 	return ErrorResponse(res, 400, error.message, "model");
-		// }
+		try {
+			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+				user: req?.user?._id,
+				title: "commission",
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message, "model");
+		}
 
-		// var debitComm =
-		// 	req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
+		var debitComm =
+			req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
 
-		// var newHistory2 = new WalletHistory({
-		// 	transaction: newTransaction?._id,
-		// 	user: req?.user?._id,
-		// 	prevBalance: Number(debitComm),
-		// 	balance: Number(debitComm) + Number(returnValue),
-		// 	usage: "airtime",
-		// 	title: "commission",
-		// 	type: "credit",
-		// 	description: "airtime purchase",
-		// 	amount: returnValue,
-		// 	item_id: commission_item_id,
-		// 	domain: req?.userDomain,
-		// 	deviceProperties: req?.deviceInfo,
-		// 	channel: req?.userAuth,
-		// });
+		var newHistory2 = new WalletHistory({
+			transaction: newTransaction?._id,
+			user: req?.user?._id,
+			prevBalance: Number(debitComm),
+			balance: Number(debitComm) + Number(returnValue),
+			usage: "airtime_pin",
+			title: "commission",
+			type: "credit",
+			description: "airtime pin purchase",
+			amount: returnValue,
+			item_id: commission_item_id,
+			domain: req?.userDomain,
+			deviceProperties: req?.deviceInfo,
+			channel: req?.userAuth,
+		});
 
-		// await newHistory2?.save();
-		// let update =
-		// 	req?.userDomain === "test"
-		// 		? {
-		// 				test_commission:
-		// 					Number(wallet?.test_commission) + Number(returnValue),
-		// 		  }
-		// 		: {
-		// 				commission: Number(wallet?.commission) + Number(returnValue),
-		// 		  };
-		// await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+		await newHistory2?.save();
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_commission:
+							Number(wallet?.test_commission) + Number(returnValue),
+				  }
+				: {
+						commission: Number(wallet?.commission) + Number(returnValue),
+				  };
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 
 		res.json({
-			msg: `${network} Airtime purchase of NGN ${numberWithCommas(
+			msg: `${network} Airtime pin purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
 			)} for quantity: ${quantity} successful`,
 			data:
@@ -2268,12 +2268,12 @@ export const generateAirtimePin = async (req, res) => {
 					? {
 							test_available:
 								Number(wallet?.test_available) + Number(factorPrice),
-							// test_commission:
-							// 	Number(wallet?.test_commission) - Number(returnValue),
+							test_commission:
+								Number(wallet?.test_commission) - Number(returnValue),
 					  }
 					: {
 							available: Number(wallet?.available) - Number(factorPrice),
-							// commission: Number(wallet?.commission) + Number(returnValue),
+							commission: Number(wallet?.commission) + Number(returnValue),
 					  };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		}

@@ -43,6 +43,10 @@ router
 				airtelCommission,
 				gloCommission,
 				mtnCommission,
+				mobile9CardCommission,
+				airtelCardCommission,
+				gloCardCommission,
+				mtnCardCommission,
 				minimumDeposit,
 			} = req.body;
 
@@ -83,6 +87,18 @@ router
 					minimumDeposit: minimumDeposit
 						? minimumDeposit
 						: newSet?.minimumDeposit,
+					mobile9CardCommission: mobile9CardCommission
+						? mobile9CardCommission
+						: newSet?.mobile9CardCommission,
+					airtelCardCommission: airtelCardCommission
+						? airtelCardCommission
+						: newSet?.airtelCardCommission,
+					gloCardCommission: gloCardCommission
+						? gloCardCommission
+						: newSet?.gloCardCommission,
+					mtnCardCommission: mtnCardCommission
+						? mtnCardCommission
+						: newSet?.mtnCardCommission,
 				},
 				{ new: true }
 			);

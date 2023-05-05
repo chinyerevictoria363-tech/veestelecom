@@ -22,6 +22,22 @@ const SettingsSchema = new mongoose.Schema(
 			type: Number,
 			default: 3.0,
 		},
+		mtnCardCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		gloCardCommission: {
+			type: Number,
+			default: 3.0,
+		},
+		airtelCardCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		mobile9CardCommission: {
+			type: Number,
+			default: 3.0,
+		},
 		cablesCommission: {
 			type: Number,
 			default: 0.5,
