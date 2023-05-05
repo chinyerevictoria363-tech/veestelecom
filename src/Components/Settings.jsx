@@ -451,6 +451,10 @@ const GeneralSettings = () => {
 		[gloCommission, setGLOCommission] = useState(""),
 		[airtelCommission, setAIRTELCommission] = useState(""),
 		[mobile9Commission, set9MobileCommission] = useState(""),
+		[mtnCardCommission, setMTNCardCommission] = useState(""),
+		[gloCardCommission, setGLOCardCommission] = useState(""),
+		[airtelCardCommission, setAIRTELCardCommission] = useState(""),
+		[mobile9CardCommission, set9MobileCardCommission] = useState(""),
 		[cablesCommission, setCablesCommission] = useState(""),
 		[educationCommission, setEducationCommission] = useState(""),
 		[electricityCommission, setElectricityCommission] = useState(""),
@@ -469,6 +473,10 @@ const GeneralSettings = () => {
 			setGLOCommission(stateData?.gloCommission);
 			setAIRTELCommission(stateData?.airtelCommission);
 			set9MobileCommission(stateData?.mobile9Commission);
+			setMTNCardCommission(stateData?.mtnCardCommission);
+			setGLOCardCommission(stateData?.gloCardCommission);
+			setAIRTELCardCommission(stateData?.airtelCardCommission);
+			set9MobileCardCommission(stateData?.mobile9CardCommission);
 			setCablesCommission(stateData?.cablesCommission);
 			setEducationCommission(stateData?.educationCommission);
 			setElectricityCommission(stateData?.electricityCommission);
@@ -497,12 +505,15 @@ const GeneralSettings = () => {
 		if (type === "gloCommission") if (!gloCommission) return;
 		if (type === "airtelCommission") if (!airtelCommission) return;
 		if (type === "mobile9Commission") if (!mobile9Commission) return;
+		if (type === "mtnCardCommission") if (!mtnCardCommission) return;
+		if (type === "gloCardCommission") if (!gloCardCommission) return;
+		if (type === "airtelCardCommission") if (!airtelCardCommission) return;
+		if (type === "mobile9CardCommission") if (!mobile9CardCommission) return;
 		if (type === "cablesCommission") if (!cablesCommission) return;
 		if (type === "electricityCommission") if (!electricityCommission) return;
-		if (type === "airtimeToCashCommission")
-			if (type === "educationCommission")
-				// if (!airtimeToCashCommission) return;
-				if (!educationCommission) return;
+		// if (type === "airtimeToCashCommission")
+		// 	if (!airtimeToCashCommission) return;
+		if (type === "educationCommission") if (!educationCommission) return;
 
 		let data;
 		if (type === "mtnCommission")
@@ -524,6 +535,30 @@ const GeneralSettings = () => {
 				mobile9Commission: mobile9Commission
 					? mobile9Commission
 					: stateData?.mobile9Commission,
+			};
+		if (type === "mtnCardCommission")
+			data = {
+				mtnCardCommission: mtnCardCommission
+					? mtnCardCommission
+					: stateData?.mtnCardCommission,
+			};
+		if (type === "gloCardCommission")
+			data = {
+				gloCardCommission: gloCardCommission
+					? gloCardCommission
+					: stateData?.gloCardCommission,
+			};
+		if (type === "airtelCardCommission")
+			data = {
+				airtelCardCommission: airtelCardCommission
+					? airtelCardCommission
+					: stateData?.airtelCardCommission,
+			};
+		if (type === "mobile9CardCommission")
+			data = {
+				mobile9CardCommission: mobile9CardCommission
+					? mobile9CardCommission
+					: stateData?.mobile9CardCommission,
 			};
 		if (type === "cablesCommission")
 			data = {
@@ -577,6 +612,18 @@ const GeneralSettings = () => {
 					9MOBILE commission: {stateData?.mobile9Commission}%
 				</p>
 				<p className="fontReduce col-md-6">
+					MTN Card commission: {stateData?.mtnCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					GLO Card commission: {stateData?.gloCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					AIRTEL Card commission: {stateData?.airtelCardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					9MOBILE Card commission: {stateData?.mobile9CardCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
 					Electricity commission: {stateData?.electricityCommission}%
 				</p>
 				<p className="fontReduce col-md-6">
@@ -628,6 +675,50 @@ const GeneralSettings = () => {
 					setState={set9MobileCommission}
 					type={"mobile9Commission"}
 					label="9MOBILE commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mtnCardCommission}
+					setState={setMTNCardCommission}
+					type={"mtnCardCommission"}
+					label="MTN Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={gloCardCommission}
+					setState={setGLOCardCommission}
+					type={"gloCardCommission"}
+					label="GLO Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={airtelCardCommission}
+					setState={setAIRTELCardCommission}
+					type={"airtelCardCommission"}
+					label="AIRTEL Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mobile9CardCommission}
+					setState={set9MobileCardCommission}
+					type={"mobile9CardCommission"}
+					label="9MOBILE Card commission"
 					loading={loading}
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}

@@ -460,6 +460,21 @@ const ConvertAgentTop = () => {
 						placeholder="0800 000 0000"
 					/>
 				</div>
+				<div className="mb-3">
+					<label className="text-capitalize" htmlFor="name">
+						Percentage
+					</label>
+					<input
+						type="number"
+						className="form-control py-3 py-md-4 text-capitalize"
+						name="percentage"
+						id="percentage"
+						value={state?.percentage}
+						onChange={e => setState({ ...state, percentage: e.target.value })}
+						placeholder="80"
+						min={0}
+					/>
+				</div>
 				<Buttons
 					loading={loading}
 					title="update"
