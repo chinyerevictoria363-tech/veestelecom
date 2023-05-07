@@ -14,9 +14,19 @@ import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import bcrypt from "bcryptjs";
+import UseCaseModel from "../Models/UseCaseModel.js";
 
 export const buyAirtime = async (req, res) => {
 	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.airtime !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"airtime"
+			);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -1600,6 +1610,15 @@ export const buyAirtime = async (req, res) => {
 
 export const generateAirtimePin = async (req, res) => {
 	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.airtimePin !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"airtimePin"
+			);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({

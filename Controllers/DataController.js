@@ -16,6 +16,8 @@ import DataPriceModel from "../Models/DataPriceModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import moment from "moment";
 import bcrypt from "bcryptjs";
+import ReferralModel from "../Models/ReferralModel.js";
+import UseCaseModel from "../Models/UseCaseModel.js";
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
@@ -748,6 +750,16 @@ const randomInteger = (min, max) => {
 
 export const buyDataBundle = async (req, res) => {
 	try {
+		let usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.data !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"data"
+			);
+
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -846,30 +858,12 @@ export const buyDataBundle = async (req, res) => {
 		let nameType = "",
 			resBuy,
 			dataRes;
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
-			nameType = "ringo";
-		}
+
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
 			nameType = "honourworld";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("smeplug")) {
-			nameType = "smeplug";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
-			nameType = "chosen";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-			nameType = "rpi";
-		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
-		}
-
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ogdams")) {
-			nameType = "ogdams";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
-			nameType = "uzobest";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
@@ -1387,8 +1381,10 @@ export const buyDataBundle = async (req, res) => {
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "data", nameType);
-					let er = resErr?.error
+					let er = Array.isArray(resErr?.error)
 						? resErr?.error?.[0]
+						: resErr?.error
+						? resErr?.error
 						: error?.message
 						? error?.message
 						: error;
@@ -2337,6 +2333,69 @@ export const buyDataBundle = async (req, res) => {
 		});
 
 		await newHistory?.save();
+
+		let referral = await ReferralModel.findOne({ user: req?.user?._id });
+if (referral){
+	console.log("h2 one");
+			if (usecase?.[0]?.referralBonus === "enable") {
+				let walletUser = await WalletModel.findOne({
+					user: referral?.referee,
+				});
+console.log("hi 2");
+				var returnValue2 =
+					(Number(usecase?.[0]?.referralCommission) / 100) *
+					Number(factorPrice);
+
+				if (walletUser) {
+					try {
+						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+							user: walletUser?.user,
+							title: "referral",
+						});
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					var newWallet = new WalletHistory({
+						user: walletUser?.user,
+						prevBalance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral),
+						balance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral) + Number(returnValue2),
+						type: "credit",
+						description: `Data referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
+						item_id: wallet_item_id,
+						amount: Number(returnValue2),
+						domain: "live",
+						channel: "auth",
+						data: req?.body,
+						status: true,
+						statusText: "funded",
+						title: "referral",
+					});
+					await newWallet?.save();
+
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_referral:
+										Number(walletUser?.test_referral) + Number(returnValue2),
+							  }
+							: {
+									referral: Number(walletUser?.referral) + Number(returnValue2),
+							  };
+					await WalletModel.findOneAndUpdate(
+						{ user: walletUser?.user },
+						update
+					);
+				}
+			}}
+		
 
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(

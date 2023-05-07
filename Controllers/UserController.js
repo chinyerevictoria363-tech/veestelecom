@@ -20,6 +20,7 @@ import WalletHistory from "../Models/WalletHistory.js";
 import { isValidObjectId } from "../Middlewares/Auth.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import JwtToken from "../Models/JwtToken.js";
+import ReferralModel from "../Models/ReferralModel.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -39,7 +40,8 @@ export const RegisterUser = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { firstName, lastName, email, telephone, password } = req.body;
+		let { firstName, lastName, email, telephone, password, referral } =
+			req.body;
 
 		let errArr = [];
 
@@ -70,12 +72,19 @@ export const RegisterUser = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		var newUser, token;
+		var newUser, token, referralCode;
 		do {
 			token = getUniquePasscode(5);
 
 			var checkToken = await UserModel.findOne({ token });
 		} while (checkToken);
+		do {
+			referralCode = getUniquePasscode(5, "a");
+
+			var checkReferral = await UserModel.findOne({
+				referralCode: referralCode?.toUpperCase(),
+			});
+		} while (checkReferral);
 
 		// Create salt && hash
 		// Encrypt password
@@ -90,6 +99,7 @@ export const RegisterUser = async (req, res) => {
 			email: email?.toLowerCase(),
 			telephone,
 			password: savePassword,
+			referralCode,
 		};
 
 		newUser = new UserModel(
@@ -217,6 +227,22 @@ export const RegisterUser = async (req, res) => {
 				{ new: true }
 			);
 		}
+
+		if (referral) {
+			let findReferral = await UserModel.findOne({
+				referralCode: referral?.toUpperCase(),
+			});
+
+			if (findReferral) {
+				let newRefer = new ReferralModel({
+					user: newUser?._id,
+					referee: findReferral?._id,
+				});
+
+				await newRefer?.save();
+			}
+		}
+
 		console.log({ token, email }, "registration");
 		res.status(201).json({
 			status: "Okay",
@@ -408,6 +434,65 @@ export const LoginUser = async (req, res) => {
 			msg: `Welcome ${userData?.firstName} ${userData?.lastName}`,
 			token: accesstoken,
 			data: user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getReferrals = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let find = { referee: req?.user?._id };
+
+		let features = new APIfeatures(
+			ReferralModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query.populate(
+			"user referee",
+			"firstName lastName email telephone"
+		);
+
+		let totalData = await ReferralModel.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data.length
+		);
+
+		res.json({
+			msg: "Referral retrieved successfully",
+			data,
+			paginate,
 		});
 	} catch (error) {
 		console.log(error.message);

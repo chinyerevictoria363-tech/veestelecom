@@ -2,6 +2,18 @@ import mongoose from "mongoose";
 
 const UsecaseSchema = new mongoose.Schema(
 	{
+		referralBonus: {
+			type: String,
+			default: "enable",
+		},
+		referralUpgradeCommission: {
+			type: String,
+			default: 2,
+		},
+		referralCommission: {
+			type: String,
+			default: 0.5,
+		},
 		registration: {
 			type: String,
 			default: "enable",
@@ -35,6 +47,10 @@ const UsecaseSchema = new mongoose.Schema(
 			default: "enable",
 		},
 		airtime: {
+			type: String,
+			default: "enable",
+		},
+		airtimePin: {
 			type: String,
 			default: "enable",
 		},

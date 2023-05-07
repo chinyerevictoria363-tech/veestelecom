@@ -86,7 +86,9 @@ router
 		fundWalletFlutterwave
 	);
 
-router.route("/manage-referral").put(UserAuth, UserActive, moveReferral);
+router
+	.route("/manage-referral")
+	.put(UserAuth, UserActive, UserNonApiAuth, moveReferral);
 
 router
 	.route("/manual-funding")

@@ -497,7 +497,6 @@ export const getHonourworldDataPlans = async (req, res) => {
 			var resPackage = await axios.get(
 				`https://api.honourworld.com/api/v1/fetch/packages`,
 				{
-					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
 					headers: {
 						Authorization: `Bearer ${
 							tokenBiller?.apiKey
@@ -526,7 +525,6 @@ export const getHonourworldDataPlans = async (req, res) => {
 			var resTypes = await axios.get(
 				`https://api.honourworld.com/api/v1/tv/types`,
 				{
-					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
 					headers: {
 						Authorization: `Bearer ${
 							tokenBiller?.apiKey
@@ -555,7 +553,6 @@ export const getHonourworldDataPlans = async (req, res) => {
 			var resDisco = await axios.get(
 				`https://api.honourworld.com/api/v1/disco/types`,
 				{
-					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
 					headers: {
 						Authorization: `Bearer ${
 							tokenBiller?.apiKey
@@ -584,7 +581,6 @@ export const getHonourworldDataPlans = async (req, res) => {
 			var resData = await axios.get(
 				`https://api.honourworld.com/api/v1/get/data/plans`,
 				{
-					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
 					headers: {
 						Authorization: `Bearer ${
 							tokenBiller?.apiKey
@@ -612,13 +608,28 @@ export const getHonourworldDataPlans = async (req, res) => {
 		// console.log({ data: resPackage?.data });
 		let dstv, gotv, startimes;
 		for (let i = 0; i < resPackage?.data?.length; i++) {
-			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("dstv")) {
+			if (
+				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+					?.toLowerCase()
+					?.includes("dstv") ||
+				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("dstv")
+			) {
 				dstv = resPackage?.data?.[i];
 			}
-			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("gotv")) {
+			if (
+				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+					?.toLowerCase()
+					?.includes("gotv") ||
+				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("gotv")
+			) {
 				gotv = resPackage?.data?.[i];
 			}
-			if (resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("star")) {
+			if (
+				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+					?.toLowerCase()
+					?.includes("star") ||
+				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("star")
+			) {
 				startimes = resPackage?.data?.[i];
 			}
 			// console.log({ i: resPackage?.data?.[i] }, i);

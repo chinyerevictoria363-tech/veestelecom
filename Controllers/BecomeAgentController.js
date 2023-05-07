@@ -11,6 +11,7 @@ import UserModel from "../Models/UserModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
+import ReferralModel from "../Models/ReferralModel.js";
 
 export const becomeAnAgentTopUser = async (req, res) => {
 	try {
@@ -322,6 +323,75 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 			"user",
 			"email lastName firstName avatar privilege"
 		);
+
+		let referral = await ReferralModel.findOne({ user });
+
+		if (referral) {
+			if (usecase?.[0]?.referralBonus === "enable") {
+				let walletUser = await WalletModel.findOne({
+					wallet_id: referral?.referee,
+				});
+
+				var returnValue2 =
+					(Number(usecase?.[0]?.referralCommission) / 100) *
+					Number(
+						privilege === "topuser"
+							? usecase?.[0]?.topuserUpgradeFee
+							: usecase?.[0]?.resellerUpgradeFee
+					);
+
+				if (walletUser) {
+					try {
+						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+							user: walletUser?.user,
+							title: "referral",
+						});
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					let checkUser = await UserModel.findById(user);
+
+					var newWallet = new WalletHistory({
+						user: walletUser?.user,
+						prevBalance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral),
+						balance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral) + Number(returnValue2),
+						type: "credit",
+						description: `Upgrade referral bonus for user ${checkUser?.lastName} ${checkUser?.firstName}`,
+						item_id: wallet_item_id,
+						amount: Number(returnValue2),
+						domain: "live",
+						channel: "auth",
+						data: req?.body,
+						status: true,
+						statusText: "funded",
+						title: "referral",
+					});
+					await newWallet?.save();
+
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_referral:
+										Number(wallet?.test_referral) + Number(returnValue2),
+							  }
+							: {
+									referral: Number(wallet?.referral) + Number(returnValue2),
+							  };
+					await WalletModel.findOneAndUpdate(
+						{ user: walletUser?.user },
+						update
+					);
+				}
+			}
+		}
 
 		res.json({
 			msg: `${sendDetail?.user?.lastName} upgraded to ${privilege}`,

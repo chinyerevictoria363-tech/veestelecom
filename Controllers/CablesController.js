@@ -18,6 +18,7 @@ import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import { dataValidationControl } from "./UserController.js";
 import bcrypt from "bcryptjs";
+import ReferralModel from "../Models/ReferralModel.js";
 
 export const validateCablesIUC = async (req, res) => {
 	try {
@@ -2077,6 +2078,69 @@ export const buyCablesPlan = async (req, res) => {
 				  };
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+
+		let referral = await ReferralModel.findOne({ user: req?.user?._id });
+
+		if (referral) {
+			if (usecase?.[0]?.referralBonus === "enable") {
+				let walletUser = await WalletModel.findOne({
+					user: referral?.referee,
+				});
+
+				var returnValue2 =
+					(Number(usecase?.[0]?.referralCommission) / 100) *
+					Number(factorPrice);
+
+				if (walletUser) {
+					try {
+						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+							user: walletUser?.user,
+							title: "referral",
+						});
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					var newWallet = new WalletHistory({
+						user: walletUser?.user,
+						prevBalance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral),
+						balance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral) + Number(returnValue2),
+						type: "credit",
+						description: `Cables referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
+						item_id: wallet_item_id,
+						amount: Number(returnValue2),
+						domain: "live",
+						channel: "auth",
+						data: req?.body,
+						status: true,
+						statusText: "funded",
+						title: "referral",
+					});
+					await newWallet?.save();
+
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_referral:
+										Number(walletUser?.test_referral) + Number(returnValue2),
+							  }
+							: {
+									referral: Number(walletUser?.referral) + Number(returnValue2),
+							  };
+					await WalletModel.findOneAndUpdate(
+						{ user: walletUser?.user },
+						update
+					);
+				}
+			}
+		}
 
 		res.json({
 			msg: `${type} cables purchase NGN ${numberWithCommas(

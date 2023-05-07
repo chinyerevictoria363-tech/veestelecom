@@ -3,6 +3,7 @@ import { check, param, query } from "express-validator";
 import {
 	confirmEmail2,
 	getAllUsers,
+	getReferrals,
 	getUserDetails,
 	getUsers,
 	getUsersWalletPurchase,
@@ -119,6 +120,14 @@ router.post(
 );
 
 router
+	.route("/manage-referral")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		getReferrals
+	)
+
+	router
 	.route("/manage-users")
 	.get(
 		UserAuth,

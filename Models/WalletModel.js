@@ -35,6 +35,10 @@ const WalletSchema = new mongoose.Schema(
 			type: Number,
 			default: 0,
 		},
+		referral: {
+			type: Number,
+			default: 0,
+		},
 		test_bonus: {
 			type: Number,
 			default: 0,
@@ -44,6 +48,10 @@ const WalletSchema = new mongoose.Schema(
 			default: 0,
 		},
 		test_available: {
+			type: Number,
+			default: 0,
+		},
+		test_referral: {
 			type: Number,
 			default: 0,
 		},
