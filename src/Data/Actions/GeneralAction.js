@@ -57,8 +57,10 @@ import {
 	GET_ELECTRICITY,
 	GET_ELECTRICITY_FAIL,
 	GET_GENERAL_COMMISSION,
+	GET_GENERAL_REFERRAL,
 	GET_MONTH_TRANSACTIONS,
 	GET_MONTH_TRANSACTIONS_FAIL,
+	GET_REFERRAL,
 	GET_WALLET,
 	GET_WALLET_BALANCE,
 	GET_WALLET_BALANCE_FAIL,
@@ -70,6 +72,8 @@ import {
 	MOVE_BONUS_FAIL,
 	MOVE_COMMISSION,
 	MOVE_COMMISSION_FAIL,
+	MOVE_REFERRAL,
+	MOVE_REFERRAL_FAIL,
 	SEARCH_AIRTIME,
 	SEARCH_AIRTIME_FAIL,
 	SEARCH_AIRTIME_LOADING,
@@ -386,6 +390,8 @@ export const getWalletHistory = (type, data) => async dispatch => {
 						: GET_WALLET
 					: type === "bonus"
 					? GET_BONUS
+					: type === "referral"
+					? GET_REFERRAL
 					: type === "commission"
 					? data?.general
 						? GET_GENERAL_COMMISSION
@@ -417,6 +423,7 @@ export const manageWallet = (type, data, add) => async dispatch => {
 			if (type === "bonus") newType = MOVE_BONUS;
 			if (type === "wallet") newType = TRANSFER_FUND;
 			if (type === "commission") newType = MOVE_COMMISSION;
+			if (type === "referral") newType = MOVE_REFERRAL;
 		}
 
 		dispatch({
@@ -426,6 +433,7 @@ export const manageWallet = (type, data, add) => async dispatch => {
 		dispatch(getWalletHistory("wallet"));
 		dispatch(getWalletHistory("bonus"));
 		dispatch(getWalletHistory("commission"));
+		dispatch(getWalletHistory("referral"));
 		dispatch(getWalletBalance());
 		// if (add) dispatch(loadAllUser());
 		if (type === "wallet") {
@@ -446,6 +454,7 @@ export const manageWallet = (type, data, add) => async dispatch => {
 			if (type === "bonus") newType = MOVE_BONUS_FAIL;
 			if (type === "wallet") newType = TRANSFER_FUND_FAIL;
 			if (type === "commission") newType = MOVE_COMMISSION_FAIL;
+			if (type === "referral") newType = MOVE_REFERRAL_FAIL;
 		}
 		dispatch({
 			type: newType,
@@ -585,6 +594,22 @@ export const getCards = () => async dispatch => {
 
 		dispatch({
 			type: GET_CARDS_FAIL,
+		});
+	}
+};
+export const getReferrals = (data) => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/user/manage-referral?type=all${data?.limit ? `&limit=${data?.limit}`:""}`);
+		dispatch({
+			type: GET_GENERAL_REFERRAL,
+			payload: res?.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+
+		dispatch({
+			type: MOVE_REFERRAL_FAIL,
 		});
 	}
 };

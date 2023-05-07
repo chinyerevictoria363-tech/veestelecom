@@ -461,6 +461,11 @@ body {
 		stroke-dasharray: 234;
 	}
 }
+.force-d-flex,
+.modal-title {
+	display: flex !important;
+	align-items: center !important;
+}
 
 .darkPurple {
 	background: var(--dark-purple) !important;

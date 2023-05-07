@@ -14,6 +14,8 @@ import {
 	GET_CARDS_FAIL,
 	GET_COMMISSION,
 	GET_GENERAL_COMMISSION,
+	GET_GENERAL_REFERRAL,
+	GET_REFERRAL,
 	GET_WALLET,
 	GET_WALLET_BALANCE,
 	GET_WALLET_BALANCE_FAIL,
@@ -28,6 +30,8 @@ import {
 	MOVE_BONUS_FAIL,
 	MOVE_COMMISSION,
 	MOVE_COMMISSION_FAIL,
+	MOVE_REFERRAL,
+	MOVE_REFERRAL_FAIL,
 	SEARCH_WALLET,
 	SEARCH_WALLET_FAIL,
 	SEARCH_WALLET_LOADING,
@@ -307,6 +311,57 @@ export const CommissionReducer = (state = init2, action) => {
 			return { ...state, isMoved: false };
 		case LOGOUT:
 			return init2;
+		default:
+			return state;
+	}
+};
+
+let init3 = {
+	referral: [],
+	isMoved: false,
+	paginate: null,
+	general_referral: [],
+	general_paginate: null,
+};
+
+export const ReferralReducer = (state = init3, action) => {
+	let { type, payload } = action;
+	let data = payload?.data ? payload?.data : payload;
+
+	switch (type) {
+		case GET_REFERRAL:
+			return {
+				...state,
+				referral: data,
+				paginate: payload?.paginate,
+			};
+		case GET_GENERAL_REFERRAL:
+			return {
+				...state,
+				general_referral: data,
+				general_paginate: payload?.paginate,
+			};
+		case GET_WALLET_FAIL:
+			return {
+				...state,
+				commission: state?.referral,
+				general_referral: state?.general_referral,
+			};
+		case MOVE_REFERRAL:
+			return {
+				...state,
+				isMoved: true,
+				referral: [data, ...state?.referral],
+				paginate: {
+					...state?.paginate,
+					result: state?.paginate?.result + 1,
+					total: state?.paginate?.total + 1,
+				},
+			};
+		case MOVE_REFERRAL_FAIL:
+			return { ...state, isMoved: false };
+		case LOGOUT:
+			return init3;
 		default:
 			return state;
 	}

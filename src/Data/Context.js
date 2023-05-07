@@ -36,6 +36,7 @@ import {
 	getCards,
 	converterServices,
 	manageFundWalletPaystack,
+	getReferrals,
 } from "./Actions/GeneralAction";
 
 import { getCategory, getBiller, getProducts } from "./Actions/ProviderAction";
@@ -70,7 +71,8 @@ const DataProvider = ({
 	generateVirtual,
 	getCards,
 	manageFundWalletPaystack,
-	manageUpgrade
+	manageUpgrade,
+	getReferrals,
 }) => {
 	const {
 		auth,
@@ -96,6 +98,7 @@ const DataProvider = ({
 		activity,
 		airtimes_pin,
 		education,
+		referral,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -201,7 +204,9 @@ const DataProvider = ({
 		manageFundWalletPaystack,
 		airtimes_pin,
 		education,
-		manageUpgrade
+		manageUpgrade,
+		referral,
+		getReferrals,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -234,5 +239,6 @@ export default connect(null, {
 	generateVirtual,
 	getCards,
 	manageFundWalletPaystack,
-	manageUpgrade
+	manageUpgrade,
+	getReferrals,
 })(DataProvider);

@@ -17,6 +17,7 @@ import TransactionsReducer from "./TransactionsReducer";
 import WalletReducer, {
 	BonusReducer,
 	CommissionReducer,
+	ReferralReducer,
 } from "./WalletReducer";
 import AirtimeReducer, {
 	AirtimeConverterReducer,
@@ -52,4 +53,5 @@ export default combineReducers({
 	biz: BizReducer,
 	cables: CableReducer,
 	activity: ActivityReducer,
+	referral: ReferralReducer,
 });

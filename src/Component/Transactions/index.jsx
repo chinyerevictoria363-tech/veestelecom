@@ -359,12 +359,14 @@ const PDFMode = ({ thisData, setThisData }) => {
 						{thisData?.transactionType?.replace(/[_]/g, " ")}
 					</span>{" "}
 				</p>
-				<p className="text-capitalize border-bottom d-flex justify-content-between">
-					<span>provider: </span>
-					<span className="fontInherit Lexend text-uppercase">
-						{thisData?.provider}
-					</span>{" "}
-				</p>
+				{auth?.user?.isAdmin && (
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>provider: </span>
+						<span className="fontInherit Lexend text-uppercase">
+							{thisData?.provider}
+						</span>{" "}
+					</p>
+				)}
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>channel: </span>
 					<span className="fontInherit Lexend text-uppercase">

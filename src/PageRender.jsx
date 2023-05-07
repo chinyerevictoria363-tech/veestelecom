@@ -29,7 +29,7 @@ const PageRender = () => {
 			"auto-buy",
 			"electricity-bills",
 		],
-		escapeWallet = ["bonus", "commissions"];
+		escapeWallet = ["bonus", "commissions", "referral"];
 
 	useEffect(() => {
 		if (!auth?.isAuth) {

@@ -34,6 +34,7 @@ import {
 	getServicesHistory,
 	getWalletHistory,
 	getWalletBalance,
+	getReferrals,
 } from "./GeneralAction";
 import { getNotify } from "./NotificationAction";
 import { getActivity } from "../Reducer/BizReducer";
@@ -78,9 +79,12 @@ export const loadUser = () => async dispatch => {
 			dispatch(getWalletHistory("wallet"));
 			dispatch(getWalletHistory("bonus"));
 			dispatch(getWalletHistory("commission"));
+			dispatch(getWalletHistory("referral"));
 			dispatch(converterServices("get", "converter"));
+			dispatch(converterServices("get", "banks"));
 			dispatch(converterServices("get", "converter-number"));
 			dispatch(getActivity());
+			dispatch(getReferrals());
 			dispatch(getNotify("incoming"));
 			dispatch(getNotify("outgoing"));
 		} else {
