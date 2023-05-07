@@ -24,6 +24,7 @@ const Register = () => {
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
+		[terms, setTerms] = useState(false),
 		[submit, setSubmit] = useState(false),
 		navigate = useNavigate(),
 		textChange =
@@ -77,7 +78,7 @@ const Register = () => {
 				</small>
 				<form className="mt-4">
 					<div className="mb-3">
-						<label htmlFor="firstName">FirstName</label>
+						<label htmlFor="firstName">First Name</label>
 						<input
 							type="text"
 							required
@@ -88,7 +89,7 @@ const Register = () => {
 						/>
 					</div>
 					<div className="mb-3">
-						<label htmlFor="lastName">LastName</label>
+						<label htmlFor="lastName">Last Name</label>
 						<input
 							type="text"
 							required
@@ -144,16 +145,27 @@ const Register = () => {
 						/>
 						<EyeToggle typePass={typePass2} setTypePass={setTypePass2} />
 					</div>
+					<p className="text-center d-flex align-items-center">
+						<input
+							type="checkbox"
+							name="terms"
+							className="form-check-input form-check form-check-inline"
+							value={terms}
+							onChange={e => setTerms(e.target.checked)}
+							id=""
+						/>{" "}
+						<span>
+							By continuing you accept our standard terms and conditions and our
+							privacy policy.
+						</span>
+					</p>
 					<Buttons
 						onClick={handleSubmit}
 						loading={loading}
+						disabled={!terms}
 						title={"sign up"}
 						css="btn-primary1 text-capitalize py-3 w-100 my-4"
 					/>
-					<p className="text-center">
-						By continuing you accept our standard terms and conditions and our
-						privacy policy.
-					</p>
 					<p className="text-center">
 						Already have an account?
 						<Link
