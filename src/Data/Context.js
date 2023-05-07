@@ -71,6 +71,7 @@ import {
 	manualTransactions,
 	manualDirectDebit,
 	getServicesHistoryPending,
+	getReferrals,
 } from "./Actions/GeneralAction";
 import {
 	socketProfile,
@@ -168,6 +169,7 @@ const DataProvider = ({
 	getServicesHistoryPending,
 	manageEducationBundle,
 	getEducationBundle,
+	getReferrals,
 }) => {
 	const {
 		auth,
@@ -222,6 +224,7 @@ const DataProvider = ({
 		education,
 		educationBundle,
 		vtpass,
+		referral,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -453,6 +456,9 @@ const DataProvider = ({
 		getServicesHistoryPending,
 		pendings,
 		vtpass,
+
+		referral,
+		getReferrals,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -523,4 +529,5 @@ export default connect(null, {
 	getHonourworld,
 	getHusmoBalance,
 	getServicesHistoryPending,
+	getReferrals,
 })(DataProvider);

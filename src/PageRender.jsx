@@ -43,6 +43,7 @@ const PageRender = () => {
 			"give-bonus",
 			"bonus-data",
 			"commissions",
+			"referral",
 			"my-wallet",
 			"provider",
 			"manage-transactions",

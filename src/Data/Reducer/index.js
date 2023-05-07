@@ -38,6 +38,7 @@ import TransactionsReducer, { PendingTransctions } from "./TransactionsReducer";
 import WalletReducer, {
 	BonusReducer,
 	CommissionReducer,
+	ReferralReducer,
 } from "./WalletReducer";
 import AirtimeReducer, {
 	AirtimeConverterReducer,
@@ -102,4 +103,5 @@ export default combineReducers({
 	activity: ActivityReducer,
 	stat: ProviderStateReducer,
 	vtpass: VtpassReducer,
+	referral: ReferralReducer,
 });

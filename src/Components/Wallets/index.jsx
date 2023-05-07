@@ -148,7 +148,7 @@ const Wallets = () => {
 								<p className="text2 text-center fw-bold">Wallet ID</p>
 								<p className="text-center">{wallet?.balance?.wallet_id}</p>
 								<p
-									className="mt-auto myCursor"
+									className="mt-auto myCursor force-d-flex"
 									onClick={
 										wallet?.balance?.wallet_id
 											? () => {
@@ -219,6 +219,21 @@ const Wallets = () => {
 								{nairaSign}{" "}
 								{wallet?.balance?.bonus
 									? numberWithCommas(Number(wallet?.balance?.bonus).toFixed(2))
+									: 0}
+							</h5>
+						</div>
+					</Link>
+					<Link
+						to={`/wallets/referral`}
+						className="rounded20 shadow2 p-md-5 p-4 mx-2 mx-md-3 eachProduct myCursor text-dark text-decoration-none text-center">
+						<div>
+							<h6>Referral</h6>
+							<h5 className="textMini2">
+								{nairaSign}{" "}
+								{wallet?.balance?.referral
+									? numberWithCommas(
+											Number(wallet?.balance?.referral).toFixed(2)
+									  )
 									: 0}
 							</h5>
 						</div>
@@ -1372,8 +1387,14 @@ const MakeTransfer = ({ isOpen, back }) => {
 };
 
 export const BonusCommission = ({ type, general }) => {
-	const { bonus, commission, numberWithCommas, getWalletHistory, nairaSign } =
-		useContext(GlobalState);
+	const {
+		bonus,
+		commission,
+		numberWithCommas,
+		getWalletHistory,
+		nairaSign,
+		referral,
+	} = useContext(GlobalState);
 
 	let [state, setState] = useState(null);
 
@@ -1382,7 +1403,11 @@ export const BonusCommission = ({ type, general }) => {
 		setLoading(true);
 
 		await getWalletHistory(
-			type === "bonus" ? "bonus" : "commission",
+			type === "bonus"
+				? "bonus"
+				: type === "referral"
+				? "referral"
+				: "commission",
 			general
 				? {
 						limit: Number(
@@ -1396,6 +1421,8 @@ export const BonusCommission = ({ type, general }) => {
 						limit: Number(
 							type === "bonus"
 								? bonus?.paginate?.nextPage * bonus?.paginate?.limit
+								: type === "referral"
+								? referral?.paginate?.nextPage * referral?.paginate?.limit
 								: commission?.paginate?.nextPage * commission?.paginate?.limit
 						),
 				  }
@@ -1406,11 +1433,13 @@ export const BonusCommission = ({ type, general }) => {
 	useEffect(() => {
 		if (type === "bonus") {
 			setState(bonus?.bonus);
+		} else if (type === "referral") {
+			setState(referral?.referral);
 		} else {
 			if (general) setState(commission?.general_commission);
 			else setState(commission?.commission);
 		}
-	}, [type, bonus, commission, general]);
+	}, [type, bonus, commission, general, referral]);
 
 	if (!state) return;
 
@@ -1432,11 +1461,7 @@ export const BonusCommission = ({ type, general }) => {
 			</div>
 			<div className="bland2 row mx-0">
 				{state?.length === 0 ? (
-					<EmptyComponent
-						subtitle={`${
-							type === "bonus" ? "Bonus" : "Commission"
-						} list is empty`}
-					/>
+					<EmptyComponent subtitle={`${type} list is empty`} />
 				) : (
 					state?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
@@ -1473,6 +1498,8 @@ export const BonusCommission = ({ type, general }) => {
 				paginate={
 					type === "bonus"
 						? bonus?.paginate
+						: type === "referral"
+						? referral?.paginate
 						: general
 						? commission?.general_paginate
 						: commission?.paginate
@@ -1482,6 +1509,8 @@ export const BonusCommission = ({ type, general }) => {
 				next={
 					type === "bonus"
 						? bonus?.paginate?.next
+						: type === "referral"
+						? referral?.paginate?.next
 						: general
 						? commission?.general_paginate?.next
 						: commission?.paginate?.next

@@ -212,6 +212,12 @@ body {
 	background: var(--dark-blue);
 }
 
+.force-d-flex,
+.modal-title {
+	display: flex !important;
+	align-items: center !important;
+}
+
 .product-service {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
