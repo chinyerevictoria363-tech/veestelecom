@@ -931,7 +931,7 @@ export const resetPasswordUser = async (req, res) => {
 				.status(400)
 				.json({ error: [{ msg: "Invalid emails.", param: "email" }] });
 
-		let userData = await UserModel.findOne({ email });
+		let userData = await UserModel.findOne({ email: email?.toLowerCase() });
 
 		// If no user in db
 		if (!userData)

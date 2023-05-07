@@ -119,15 +119,9 @@ router.post(
 	RegisterAdmin
 );
 
-router
-	.route("/manage-referral")
-	.get(
-		UserAuth,
-		UserNonApiAuth,
-		getReferrals
-	)
+router.route("/manage-referral").get(UserAuth, UserNonApiAuth, getReferrals);
 
-	router
+router
 	.route("/manage-users")
 	.get(
 		UserAuth,
