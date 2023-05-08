@@ -1552,12 +1552,20 @@ export const RegisterAdmin = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		var newUser, token;
+		var newUser, token, referralCode;
 		do {
 			token = getUniquePasscode(5);
 
 			var checkToken = await UserModel.findOne({ token });
 		} while (checkToken);
+
+		do {
+			referralCode = getUniquePasscode(5, "a");
+
+			var checkReferral = await UserModel.findOne({
+				referralCode: referralCode?.toUpperCase(),
+			});
+		} while (checkReferral);
 
 		newUser = new UserModel({
 			firstName,
@@ -1568,6 +1576,7 @@ export const RegisterAdmin = async (req, res) => {
 			password: "@Pass4019",
 			privilege,
 			isAdmin: true,
+			referralCode: referralCode?.toUpperCase(),
 		});
 
 		await newUser.save();
