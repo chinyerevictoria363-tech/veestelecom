@@ -35,6 +35,7 @@ import BizVerification from "./Routes/BizVerificationRoute.js";
 import NotificationRoute from "./Routes/NotificationRoute.js";
 import ActivityRoute from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
+import FaqRoute from "./Routes/FaqRoutes.js";
 
 const app = express();
 
@@ -80,6 +81,7 @@ app.use("/api/v1/cables", apiLimiter, CablesRoute);
 app.use("/api/v1/data", apiLimiterDouble, DataRoute);
 app.use("/api/v1/electricity", apiLimiter, ElectricityRoute);
 app.use("/api/v1/education", apiLimiter, EducationRoute);
+app.use("/api/v1/faqs", apiLimiter, FaqRoute);
 app.use("/api/v1/feedback", apiLimiter, ContactRoute);
 app.use("/api/v1/file", apiLimiter, FileRoute);
 app.use("/api/v1/keys", apiLimiter, ApiKeyRoute);

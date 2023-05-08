@@ -21,6 +21,7 @@ import { isValidObjectId } from "../Middlewares/Auth.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import JwtToken from "../Models/JwtToken.js";
 import ReferralModel from "../Models/ReferralModel.js";
+import ManualAccountModel from "../Models/ManualAccountModel.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -1992,6 +1993,139 @@ export const getAllUsers = async (req, res) => {
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const addBankManual = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { account_number, bank_code, bank_name } = req?.body;
+
+		let checkBank = await ManualAccountModel.findOne({
+			bank_code,
+			account_number,
+		});
+
+		if (checkBank)
+			return ErrorResponse(
+				res,
+				400,
+				"This account number has already been added",
+				"account_number"
+			);
+
+		try {
+			var res1 = await axios.get(
+				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
+				{
+					baseURL: "https://api.paystack.co",
+					headers: { Authorization: `Bearer ${process.env.TEMP_PAYSTACK_KEY}` },
+				}
+			);
+		} catch (error) {
+			console.log({ error: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message
+			);
+		}
+
+		var newBank = new ManualAccountModel({
+			bank_code,
+			bank_name,
+			user: req?.user?._id,
+			account_name: res1?.data?.data?.account_name,
+			account_number: res1?.data?.data?.account_number,
+		});
+
+		await newBank?.save();
+
+		res.json({ msg: "Account number added successfully", data: newBank });
+	} catch (error) {
+		if (newBank) {
+			await ManualAccountModel.findByIdAndDelete(newBank?._id);
+		}
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteBankManual = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { id } = req?.query;
+
+		let checkId = isValidObjectId(id);
+
+		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
+
+		let findId = await ManualAccountModel.findById(id);
+
+		if (!findId) return ErrorResponse(res, 404, "Bank data not found", "id");
+
+		await ManualAccountModel?.findByIdAndDelete(id, { new: true });
+
+		res.json({
+			msg: `${findId?.bank_name} ${findId?.account_number} deleted successfully`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getBankManual = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let data = await ManualAccountModel?.find();
+
+		res.json({ msg: `Bank deleted successfully`, data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
 	}
 };

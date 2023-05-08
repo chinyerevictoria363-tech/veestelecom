@@ -1,8 +1,11 @@
 import express from "express";
 import { check, param, query } from "express-validator";
 import {
+	addBankManual,
 	confirmEmail2,
+	deleteBankManual,
 	getAllUsers,
+	getBankManual,
 	getReferrals,
 	getUserDetails,
 	getUsers,
@@ -60,6 +63,28 @@ router.put(
 	],
 	updateUserLogo
 );
+
+router
+	.route("/manage-manual-bank")
+	.post(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[
+			check("bank_code", "Account bank name/code is required").isNumeric(),
+			check("bank_name", "Account bank name/code is required").notEmpty(),
+			check("account_number", "Account number is required").isNumeric(),
+		],
+		addBankManual
+	)
+	.delete(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[query("id", "Valid id is required").isMongoId()],
+		deleteBankManual
+	)
+	.get(UserAuth, UserNonApiAuth, getBankManual);
 
 router.put(
 	"/update-password",
