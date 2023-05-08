@@ -36,7 +36,7 @@ import {
 	getWalletBalance,
 	getReferrals,
 } from "./GeneralAction";
-import { getNotify } from "./NotificationAction";
+import { getNotify, manageFaqs, manageManualBanks } from "./NotificationAction";
 import { getActivity } from "../Reducer/BizReducer";
 
 // LOGOUT
@@ -83,6 +83,8 @@ export const loadUser = () => async dispatch => {
 			dispatch(converterServices("get", "converter"));
 			dispatch(converterServices("get", "banks"));
 			dispatch(converterServices("get", "converter-number"));
+			dispatch(manageManualBanks("get"));
+			dispatch(manageFaqs("get"));
 			dispatch(getActivity());
 			dispatch(getReferrals());
 			dispatch(getNotify("incoming"));

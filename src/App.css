@@ -467,6 +467,14 @@ body {
 	align-items: center !important;
 }
 
+summary::webkit-details-marker {
+	display: none;
+}
+
+details {
+	box-shadow: 0 2px 2px 0 #666;
+}
+
 .darkPurple {
 	background: var(--dark-purple) !important;
 }

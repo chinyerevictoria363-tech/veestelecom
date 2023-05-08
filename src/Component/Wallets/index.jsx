@@ -288,7 +288,7 @@ const Wallets = () => {
 				)} */}
 			<MakeVirtual isOpen={isVirtual} back={toggleVirtual} />
 			<MoveFund isOpen={moveType} back={() => setMoveType(false)} />
-			<MakeManual isOpen={isManualPayment} back={toggleManualPayment} />
+			<ManualAccounts isOpen={isManualPayment} back={toggleManualPayment} />
 		</div>
 	);
 };
@@ -896,47 +896,97 @@ const MakeWithdraw = ({ isOpen, back }) => {
 	);
 };
 
-const MakeManual = ({ isOpen, back }) => {
+const MakeVirtual = ({ isOpen, back }) => {
+	const { wallet, generateVirtual, usecase } = useContext(GlobalState);
+	let [loading, setLoading] = useState(false);
+
 	return (
 		<>
-			<ModalComponents isOpen={isOpen} back={back} title="manual Payments">
-				<p>
-					<b>Account Name: </b>David Sampson
-				</p>
-				<p
-					className="mt-auto myCursor tw-flex tw-gap-2 tw-items-center"
-					onClick={() => {
-						navigator.clipboard.writeText("3048969454").then(
-							() => {
-								toast.info("Copied", { autoClose: 2000 });
-							},
-							err => {
-								toast.warn(`Could not copy: ${err}`, {
-									autoClose: 2000,
-								});
-							}
-						);
-					}}>
-					<b>Account Number: </b> 3048969454 <BiCopy />{" "}
-				</p>
-				<p>
-					<b>Bank Name: </b>First Bank
-				</p>
+			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
+				<form>
+					{usecase?.usecase?.fundWalletMonnify === "enable" && (
+						<>
+							{wallet?.wallet_details?.virtual ? (
+								<div>
+									{wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
+										<div
+											key={i}
+											className="my-3 d-flex align-items-center rounded10 bg-light p-3">
+											<div className="d-flex me-2">
+												<div
+													className="p-3 d-flex rounded10 align-items-center justify-content-center"
+													style={{
+														background: `${colorArr[i % colorArr.length]}`,
+													}}>
+													<RiShieldStarFill
+														size={24}
+														color={`${
+															colorArr[i % colorArr.length] === "#000000"
+																? "#fff"
+																: "#000"
+														}`}
+													/>
+												</div>
+											</div>
+											<div>
+												<h6 className="fw-bold text-muted">{it?.bankName}</h6>
+												<h6 className="fw-bold force-d-flex">
+													{it?.accountNumber}{" "}
+													<BiCopy
+														size={20}
+														className="ms-3 myCursor"
+														onClick={() => {
+															navigator.clipboard
+																.writeText(it?.accountNumber)
+																.then(
+																	() => {
+																		toast.info("Copied", { autoClose: 2000 });
+																	},
+																	err => {
+																		toast.warn(`Could not copy: ${err}`, {
+																			autoClose: 2000,
+																		});
+																	}
+																);
+														}}
+													/>{" "}
+												</h6>
+											</div>
+										</div>
+									))}
+								</div>
+							) : (
+								<Buttons
+									title={"generate account"}
+									css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+									width={"w-50"}
+									onClick={async () => {
+										setLoading(true);
+										await generateVirtual();
+										setLoading(false);
+									}}
+									style={{ borderRadius: "30px" }}
+									loading={loading}
+								/>
+							)}
+						</>
+					)}
+				</form>
 			</ModalComponents>
 		</>
 	);
 };
 
-const MakeVirtual = ({ isOpen, back }) => {
-	const { wallet, generateVirtual } = useContext(GlobalState);
-	let [loading, setLoading] = useState(false);
+const ManualAccounts = ({ isOpen, back }) => {
+	const { stat } = useContext(GlobalState);
+
 	return (
 		<>
-			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
+			<ModalComponents isOpen={isOpen} back={back} title="manual accounts">
 				<form>
-					{wallet?.wallet_details?.virtual ? (
+					{stat?.banks ? (
 						<div>
-							{wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
+							{stat?.banks?.map((it, i) => (
 								<div
 									key={i}
 									className="my-3 d-flex align-items-center rounded10 bg-light p-3">
@@ -957,23 +1007,26 @@ const MakeVirtual = ({ isOpen, back }) => {
 										</div>
 									</div>
 									<div>
-										<h6 className="fw-bold text-muted">{it?.bankName}</h6>
-										<h6 className="fw-bold">
-											{it?.accountNumber}{" "}
+										<h6 className="fw-bold text-muted">{it?.bank_name}</h6>
+										<h6 className="fw-bold text-muted">{it?.account_name}</h6>
+										<h6 className="fw-bold force-d-flex">
+											{it?.account_number}{" "}
 											<BiCopy
 												size={20}
 												className="ms-3 myCursor"
 												onClick={() => {
-													navigator.clipboard.writeText(it?.accountNumber).then(
-														() => {
-															toast.info("Copied", { autoClose: 2000 });
-														},
-														err => {
-															toast.warn(`Could not copy: ${err}`, {
-																autoClose: 2000,
-															});
-														}
-													);
+													navigator.clipboard
+														.writeText(it?.account_number)
+														.then(
+															() => {
+																toast.info("Copied", { autoClose: 2000 });
+															},
+															err => {
+																toast.warn(`Could not copy: ${err}`, {
+																	autoClose: 2000,
+																});
+															}
+														);
 												}}
 											/>{" "}
 										</h6>
@@ -981,20 +1034,7 @@ const MakeVirtual = ({ isOpen, back }) => {
 								</div>
 							))}
 						</div>
-					) : (
-						<Buttons
-							title={"generate account"}
-							css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-							width={"w-50"}
-							onClick={async () => {
-								setLoading(true);
-								await generateVirtual();
-								setLoading(false);
-							}}
-							style={{ borderRadius: "30px" }}
-							loading={loading}
-						/>
-					)}
+					) : null}
 				</form>
 			</ModalComponents>
 		</>

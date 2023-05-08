@@ -11,6 +11,10 @@ import {
 	UPDATE_NOTIFICATONS,
 	ADD_NOTIFICATONS,
 	ADD_NOTIFICATONS_FAIL,
+	GET_MANUAL_BANKS,
+	ADD_MANUAL_BANKS_FAIL,
+	GET_FAQS,
+	ADD_FAQS_FAIL,
 } from "./ActionTypes";
 import { toast } from "react-toastify";
 
@@ -82,5 +86,45 @@ export const manageNotify = (data, id, prior) => async dispatch => {
 		// 		: toast.error(error.msg, { autoClose: false })
 		// );
 		dispatch({ type: ADD_NOTIFICATONS_FAIL });
+	}
+};
+
+export const manageManualBanks = () => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/user/manage-manual-bank`);
+
+		dispatch({
+			type: GET_MANUAL_BANKS,
+			payload: res.data?.data,
+		});
+	} catch (err) {
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: ADD_MANUAL_BANKS_FAIL });
+	}
+};
+
+export const manageFaqs = () => async dispatch => {
+	try {
+		let res = await axios.get(`/api/v1/faqs`);
+
+		dispatch({
+			type: GET_FAQS,
+			payload: res.data?.data,
+		});
+	} catch (err) {
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: ADD_FAQS_FAIL });
 	}
 };

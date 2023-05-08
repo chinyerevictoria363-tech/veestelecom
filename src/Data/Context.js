@@ -1,6 +1,7 @@
 import React, { createContext, useState } from "react";
 import { connect, useSelector } from "react-redux";
 import { BiHomeAlt } from "react-icons/bi";
+import { FaQuestionCircle } from "react-icons/fa";
 import { TbActivity } from "react-icons/tb";
 import { VscBellDot } from "react-icons/vsc";
 import { AiOutlineSwap } from "react-icons/ai";
@@ -99,6 +100,8 @@ const DataProvider = ({
 		airtimes_pin,
 		education,
 		referral,
+		stat,
+		faqs,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -140,6 +143,11 @@ const DataProvider = ({
 			name: "Wallet",
 			url: "/wallets",
 			icon: <GiWallet className="icon" size={24} />,
+		},
+		{
+			name: "Faqs",
+			url: "/faqs",
+			icon: <FaQuestionCircle className="icon" size={24} />,
 		},
 		{
 			name: "Activity",
@@ -207,6 +215,8 @@ const DataProvider = ({
 		manageUpgrade,
 		referral,
 		getReferrals,
+		stat,
+		faqs,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
