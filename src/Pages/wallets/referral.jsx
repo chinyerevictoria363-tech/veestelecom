@@ -7,7 +7,7 @@ import moment from "moment";
 import { EmptyComponent } from "../../Utils";
 
 const Referral = () => {
-	let { setStateName } = useContext(GlobalState),
+	let { setStateName, auth } = useContext(GlobalState),
 		[active, setActive] = useState(0);
 
 	useEffect(() => {
@@ -19,6 +19,7 @@ const Referral = () => {
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
 				<h5 className="Lexend">Referral History</h5>
+				<small>Referral Code: {auth?.user?.referralCode}</small>
 				<div className="btn-group w-100 py-3">
 					<button
 						className={`btn py-3 text-capitalize fw-bold ${
