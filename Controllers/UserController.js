@@ -551,7 +551,7 @@ export const getUserDetails = async (req, res) => {
 
 		let user = await UserModel.findById(req?.user?._id)
 			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role referralCode"
 			)
 			.populate({
 				path: "avatar",
