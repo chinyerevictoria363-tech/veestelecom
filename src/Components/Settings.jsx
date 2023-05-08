@@ -809,6 +809,7 @@ export const EnablerSettings = () => {
 		[topuserUpgradeFee, setTopUserUpgradeFee] = useState(""),
 		[fundWalletFlutterwave, setfundWalletFlutterwave] = useState(""),
 		[fundWalletPaystack, setfundWalletPaystack] = useState(""),
+		[fundWalletMonnify, setfundWalletMonnify] = useState(""),
 		[fundWalletBudpay, setfundWalletBudpay] = useState(""),
 		[bizReseller, setBizReseller] = useState(""),
 		[bizUser, setBizUser] = useState(""),
@@ -845,6 +846,7 @@ export const EnablerSettings = () => {
 			setfundWalletPaystack(stateData?.fundWalletPaystack);
 			setBizReseller(stateData?.bizReseller);
 			setBizUser(stateData?.bizUser);
+			setfundWalletMonnify(stateData?.fundWalletMonnify);
 			setfundWalletBudpay(stateData?.fundWalletBudpay);
 		}
 	}, [stateData]);
@@ -888,6 +890,7 @@ export const EnablerSettings = () => {
 		if (type === "bizReseller") if (!bizReseller) return;
 		if (type === "bizUser") if (!bizUser) return;
 		if (type === "fundWalletBudpay") if (!fundWalletBudpay) return;
+		if (type === "fundWalletMonnify") if (!fundWalletMonnify) return;
 
 		let datum;
 		if (type === "cables")
@@ -997,6 +1000,12 @@ export const EnablerSettings = () => {
 				fundWalletFlutterwave: fundWalletFlutterwave
 					? fundWalletFlutterwave
 					: stateData?.fundWalletFlutterwave,
+			};
+		if (type === "fundWalletMonnify")
+			datum = {
+				fundWalletMonnify: fundWalletMonnify
+					? fundWalletMonnify
+					: stateData?.fundWalletMonnify,
 			};
 		if (type === "fundWalletPaystack")
 			datum = {
@@ -1187,22 +1196,14 @@ export const EnablerSettings = () => {
 						} `}>
 						Fund wallet through Paystack: {`${stateData?.fundWalletPaystack}d`}
 					</p>
-					{/* <p
+					<p
 						className={`col-md-6 fontReduce text-capitalize ${
-							stateData?.fundWalletBudpay === "enable"
+							stateData?.fundWalletMonnify === "enable"
 								? "text-success2 text-success-2 text-success"
 								: "text-danger2"
 						} `}>
-						Fund wallet through Budpay: {`${stateData?.fundWalletBudpay}d`}
+						Monnify Visibility: {`${stateData?.fundWalletMonnify}d`}
 					</p>
-					<p className="col-md-6 fontReduce text-capitalize">
-						Biz User fee: {nairaSign}{" "}
-						{numberWithCommas(Number(stateData?.bizUser).toFixed(2))}
-					</p>
-					<p className="col-md-6 fontReduce text-capitalize">
-						Biz Reseller fee: {nairaSign}{" "}
-						{numberWithCommas(Number(stateData?.bizReseller).toFixed(2))}
-					</p> */}
 				</div>
 			)}
 			<div className="row mx-0 g-4 pt-5">
@@ -1421,35 +1422,15 @@ export const EnablerSettings = () => {
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 				/>
-				{/* <GenCheck
-					state={fundWalletBudpay}
-					setState={setfundWalletBudpay}
-					type={"fundWalletBudpay"}
-					label="Fund wallet through Budpay"
+				<GenCheck
+					state={fundWalletMonnify}
+					setState={setfundWalletMonnify}
+					type={"fundWalletMonnify"}
+					label="Monnify visibility"
 					loading={loading}
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 				/>
-				<GenCheck
-					state={bizUser}
-					setState={setBizUser}
-					type={"bizUser"}
-					label="Biz User fee"
-					loading={loading}
-					loadingType={loadingType}
-					handleSubmit={handleSubmit}
-					input
-				/>
-				<GenCheck
-					state={bizReseller}
-					setState={setBizReseller}
-					type={"bizReseller"}
-					label="Biz Reseller fee"
-					loading={loading}
-					loadingType={loadingType}
-					handleSubmit={handleSubmit}
-					input
-				/> */}
 			</div>
 		</Container>
 	);
