@@ -19,7 +19,9 @@ const Referral = () => {
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
 				<h5 className="Lexend">Referral History</h5>
-				<small>Referral Code: {auth?.user?.referralCode}</small>
+				<small className="text2 Lexend">
+					Referral Code: {auth?.user?.referralCode}
+				</small>
 				<div className="btn-group w-100 py-3">
 					<button
 						className={`btn py-3 text-capitalize fw-bold ${
