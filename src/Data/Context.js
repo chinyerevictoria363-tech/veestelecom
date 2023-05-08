@@ -7,7 +7,7 @@ import { VscBellDot } from "react-icons/vsc";
 import { AiOutlineSwap } from "react-icons/ai";
 import { GiChart, GiWallet } from "react-icons/gi";
 import { IoCardOutline } from "react-icons/io5";
-// import { CiTimer } from "react-icons/ci";
+import { FaQuestionCircle } from "react-icons/fa";
 import { FiSliders } from "react-icons/fi";
 import { MdContentPaste } from "react-icons/md";
 import { CgController } from "react-icons/cg";
@@ -52,6 +52,8 @@ import {
 	sendNotification,
 	getNotificationsUser,
 	manageSlider,
+	manageManualBanks,
+	manageFaqs,
 } from "./Actions/NotificationAction";
 
 import {
@@ -170,6 +172,8 @@ const DataProvider = ({
 	manageEducationBundle,
 	getEducationBundle,
 	getReferrals,
+	manageManualBanks,
+	manageFaqs,
 }) => {
 	const {
 		auth,
@@ -225,6 +229,7 @@ const DataProvider = ({
 		educationBundle,
 		vtpass,
 		referral,
+		faqs,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -296,6 +301,11 @@ const DataProvider = ({
 			name: "Slider",
 			url: "/sliders",
 			icon: <FiSliders className="icon" size={24} />,
+		},
+		{
+			name: "Faqs",
+			url: "/faqs",
+			icon: <FaQuestionCircle className="icon" size={24} />,
 		},
 		{
 			name: "Control",
@@ -459,6 +469,9 @@ const DataProvider = ({
 
 		referral,
 		getReferrals,
+		manageManualBanks,
+		manageFaqs,
+		faqs,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -530,4 +543,6 @@ export default connect(null, {
 	getHusmoBalance,
 	getServicesHistoryPending,
 	getReferrals,
+	manageManualBanks,
+	manageFaqs,
 })(DataProvider);

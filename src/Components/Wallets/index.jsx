@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../../Data/Context";
 import { Container } from "reactstrap";
 import moment from "moment";
-import { BiCopy, BiDotsHorizontalRounded } from "react-icons/bi";
+import { BiCopy, BiDotsHorizontalRounded, BiTrashAlt } from "react-icons/bi";
 import { RiShieldStarFill } from "react-icons/ri";
 import { Buttons, EmptyComponent } from "../../Utils";
 import { Link } from "react-router-dom";
@@ -15,6 +15,7 @@ import { useFlutterwave, closePaymentModal } from "flutterwave-react-v3";
 import axios from "axios";
 import { usePaystackPayment } from "react-paystack";
 import { WalletForm } from "../../Pages/wallets/manual";
+import { useValidation } from "../../Data/useFetch";
 
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
@@ -39,6 +40,10 @@ const Wallets = () => {
 	let [isVirtual, setIsVirtual] = useState(false);
 	let toggleVirtual = () => {
 		setIsVirtual(!isVirtual);
+	};
+	let [isManual, setIsManual] = useState(false);
+	let toggleManual = () => {
+		setIsManual(!isManual);
 	};
 	let [isCard, setIsCard] = useState("");
 	let toggleCard = () => {
@@ -176,6 +181,11 @@ const Wallets = () => {
 									onClick={toggleVirtual}
 									css={"btn-dark rounded10 text-capitalize my-3 py-3"}
 									title="virtual account"
+								/>
+								<Buttons
+									onClick={toggleManual}
+									css={"btn-dark rounded10 text-capitalize my-3 py-3"}
+									title="manual account"
 								/>
 								{usecase?.usecase?.fundWallet === "enable" && (
 									<>
@@ -352,6 +362,7 @@ const Wallets = () => {
 						value={isCard}
 					/>
 				)} */}
+			<ManualAccounts isOpen={isManual} back={toggleManual} />
 			<MakeVirtual isOpen={isVirtual} back={toggleVirtual} />
 			<MoveFund isOpen={moveType} back={() => setMoveType(false)} />
 		</div>
@@ -1254,15 +1265,169 @@ const MakeWithdraw = ({ isOpen, back }) => {
 // };
 
 const MakeVirtual = ({ isOpen, back }) => {
-	const { wallet, generateVirtual } = useContext(GlobalState);
+	const { wallet, generateVirtual, usecase } = useContext(GlobalState);
 	let [loading, setLoading] = useState(false);
+
 	return (
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
 				<form>
-					{wallet?.wallet_details?.virtual ? (
+					{usecase?.usecase?.fundWalletMonnify === "enable" && (
+						<>
+							{wallet?.wallet_details?.virtual ? (
+								<div>
+									{wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
+										<div
+											key={i}
+											className="my-3 d-flex align-items-center rounded10 bg-light p-3">
+											<div className="d-flex me-2">
+												<div
+													className="p-3 d-flex rounded10 align-items-center justify-content-center"
+													style={{
+														background: `${colorArr[i % colorArr.length]}`,
+													}}>
+													<RiShieldStarFill
+														size={24}
+														color={`${
+															colorArr[i % colorArr.length] === "#000000"
+																? "#fff"
+																: "#000"
+														}`}
+													/>
+												</div>
+											</div>
+											<div>
+												<h6 className="fw-bold text-muted">{it?.bankName}</h6>
+												<h6 className="fw-bold force-d-flex">
+													{it?.accountNumber}{" "}
+													<BiCopy
+														size={20}
+														className="ms-3 myCursor"
+														onClick={() => {
+															navigator.clipboard
+																.writeText(it?.accountNumber)
+																.then(
+																	() => {
+																		toast.info("Copied", { autoClose: 2000 });
+																	},
+																	err => {
+																		toast.warn(`Could not copy: ${err}`, {
+																			autoClose: 2000,
+																		});
+																	}
+																);
+														}}
+													/>{" "}
+												</h6>
+											</div>
+										</div>
+									))}
+								</div>
+							) : (
+								<Buttons
+									title={"generate account"}
+									css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+									width={"w-50"}
+									onClick={async () => {
+										setLoading(true);
+										await generateVirtual();
+										setLoading(false);
+									}}
+									style={{ borderRadius: "30px" }}
+									loading={loading}
+								/>
+							)}
+						</>
+					)}
+				</form>
+			</ModalComponents>
+		</>
+	);
+};
+
+const ManualAccounts = ({ isOpen, back }) => {
+	const { stat, converter, manageManualBanks, auth } = useContext(GlobalState);
+	let init = {
+			account_number: "",
+			account_name: "",
+			bank_name: "",
+			bank_code: "",
+		},
+		[loading, setLoading] = useState(false),
+		[newState, setNewState] = useState(false),
+		[submit, setSubmit] = useState(false),
+		[state, setState] = useState(init),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setState({ ...state, [name]: value });
+			},
+		handleSubmitBank = async e => {
+			if (e) e.preventDefault();
+			if (
+				!state?.bank_code &&
+				!state?.bank_name &&
+				!state?.account_name &&
+				!state?.account_number
+			)
+				return toast.info("Please provide bank name and account number", {
+					autoClose: 10000,
+				});
+			setLoading(true);
+			await manageManualBanks("post", state);
+			setLoading(false);
+			setSubmit(true);
+		},
+		{ validateLoading, handleFetch } = useValidation(
+			"banks",
+			state,
+			setNewState
+		),
+		[active, setActive] = useState(false);
+
+	useEffect(() => {
+		if (state?.account_number?.length === 10 && state?.bank_code) handleFetch();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.account_number, state?.bank_code]);
+
+	useEffect(() => {
+		if (state?.bank_code) {
+			converter?.banks?.map(
+				item =>
+					item?.code === state?.bank_code &&
+					setState({ ...state, bank_name: item?.name })
+			);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.bank_code, converter]);
+
+	useEffect(() => {
+		if (newState) {
+			setState({
+				...state,
+				account_name: newState?.data?.account_name,
+				account_number: newState?.data?.account_number,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [newState]);
+
+	useEffect(() => {
+		if (submit && stat?.isAdded) {
+			setSubmit(false);
+			setActive(false);
+			setState(init);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, stat?.isDeleted, stat?.isAdded]);
+
+	return (
+		<>
+			<ModalComponents isOpen={isOpen} back={back} title="manual accounts">
+				<form>
+					{stat?.banks ? (
 						<div>
-							{wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
+							{stat?.banks?.map((it, i) => (
 								<div
 									key={i}
 									className="my-3 d-flex align-items-center rounded10 bg-light p-3">
@@ -1283,44 +1448,122 @@ const MakeVirtual = ({ isOpen, back }) => {
 										</div>
 									</div>
 									<div>
-										<h6 className="fw-bold text-muted">{it?.bankName}</h6>
-										<h6 className="fw-bold">
-											{it?.accountNumber}{" "}
+										<h6 className="fw-bold text-muted">{it?.bank_name}</h6>
+										<h6 className="fw-bold text-muted">{it?.account_name}</h6>
+										<h6 className="fw-bold force-d-flex">
+											{it?.account_number}{" "}
 											<BiCopy
 												size={20}
 												className="ms-3 myCursor"
 												onClick={() => {
-													navigator.clipboard.writeText(it?.accountNumber).then(
-														() => {
-															toast.info("Copied", { autoClose: 2000 });
-														},
-														err => {
-															toast.warn(`Could not copy: ${err}`, {
-																autoClose: 2000,
-															});
-														}
-													);
+													navigator.clipboard
+														.writeText(it?.account_number)
+														.then(
+															() => {
+																toast.info("Copied", { autoClose: 2000 });
+															},
+															err => {
+																toast.warn(`Could not copy: ${err}`, {
+																	autoClose: 2000,
+																});
+															}
+														);
 												}}
 											/>{" "}
 										</h6>
+										{auth?.user?.privilege === "superadmin" && (
+											<BiTrashAlt
+												size={20}
+												color="red"
+												onClick={async () => {
+													if (window.confirm("Do you want to delete this")) {
+														setLoading(true);
+														await manageManualBanks("delete", it);
+														setLoading(false);
+													}
+												}}
+												className="myCursor"
+											/>
+										)}
 									</div>
 								</div>
 							))}
 						</div>
-					) : (
+					) : null}
+					{active ? (
+						<>
+							<div className="mb-3">
+								<label className="text-capitalize" htmlFor="bank_code">
+									Account Bank
+								</label>
+								<select
+									className="form-control py-3 py-md-4 bg-transparent text-capitalize form-select"
+									name="bank_code"
+									placeholder="Account Bank"
+									value={state?.bank_code}
+									onChange={textChange("bank_code")}
+									readOnly={validateLoading}
+									id="bank_code">
+									<option value="">select bank</option>
+									{converter?.banks?.map((item, i) => (
+										<option value={item?.code} key={i}>
+											{item?.name}
+										</option>
+									))}
+								</select>
+							</div>
+							<div className="mb-3">
+								<label className="text-capitalize" htmlFor="name">
+									Bank account
+								</label>
+								<input
+									type="number"
+									className="form-control py-3 py-md-4 bg-transparent"
+									required
+									name="account_number"
+									readOnly={validateLoading}
+									value={state?.account_number}
+									onChange={textChange("account_number")}
+								/>
+							</div>
+							{state?.account_name && state?.account_number?.length === 10 && (
+								<div className="mb-3">
+									<label className="text-capitalize" htmlFor="name">
+										Account name
+									</label>
+									<input
+										type="text"
+										required
+										name="account_name"
+										readOnly
+										className="form-control py-3 py-md-4 bg-transparent"
+										value={state?.account_name}
+										onChange={textChange("account_name")}
+									/>
+								</div>
+							)}
+							<div>
+								<Buttons
+									title={"add"}
+									css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+									width={"w-50"}
+									style={{ borderRadius: "30px" }}
+									loading={loading}
+									onClick={handleSubmitBank}
+								/>
+							</div>
+						</>
+					) : auth?.user?.privilege === "superadmin" ? (
 						<Buttons
-							title={"generate account"}
+							title={"add new"}
 							css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
 							width={"w-50"}
 							onClick={async () => {
-								setLoading(true);
-								await generateVirtual();
-								setLoading(false);
+								setActive(true);
 							}}
 							style={{ borderRadius: "30px" }}
-							loading={loading}
 						/>
-					)}
+					) : null}
 				</form>
 			</ModalComponents>
 		</>

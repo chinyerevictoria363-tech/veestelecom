@@ -2,12 +2,21 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { returnErrors } from "../Reducer/ErrorReducer";
 import {
+	ADD_FAQS,
+	ADD_FAQS_FAIL,
+	ADD_MANUAL_BANKS,
+	ADD_MANUAL_BANKS_FAIL,
 	ADD_SLIDER,
 	ADD_SLIDER_FAIL,
+	DELETE_FAQS,
+	DELETE_MANUAL_BANKS,
 	DELETE_SLIDER,
+	GET_FAQS,
+	GET_MANUAL_BANKS,
 	GET_SLIDER,
 	GET_SLIDER_FAIL,
 	SET_SUCCESS,
+	UPDATE_FAQS,
 	UPDATE_SLIDER,
 } from "./ActionTypes";
 import { imageUpload } from "./AuthActions";
@@ -183,5 +192,75 @@ export const readNotification = data => async dispatch => {
 	} catch (err) {
 		if (err) console.log({ err });
 		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+	}
+};
+
+export const manageManualBanks = (type, data) => async dispatch => {
+	try {
+		let res;
+		if (type === "post") {
+			res = await axios.post(`/api/v1/user/manage-manual-bank`, { ...data });
+		} else if (type === "delete")
+			res = await axios.delete(`/api/v1/user/manage-manual-bank?id=${data?._id}`);
+		else {
+			res = await axios.get(`/api/v1/user/manage-manual-bank`);
+		}
+		dispatch({
+			type:
+				type === "delete"
+					? DELETE_MANUAL_BANKS
+					: type === "post"
+					? ADD_MANUAL_BANKS
+					: GET_MANUAL_BANKS,
+			payload: type === "delete" ? data : res.data?.data,
+		});
+		if (type !== "get")
+			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: ADD_MANUAL_BANKS_FAIL });
+	}
+};
+
+export const manageFaqs = (type, data) => async dispatch => {
+	try {
+		let res;
+		if (type === "post") {
+			res = await axios.post(`/api/v1/faqs`, { ...data });
+		} else if (type === "put")
+			res = await axios.put(`/api/v1/faqs?id=${data?._id}`, { ...data });
+		else if (type === "delete")
+			res = await axios.delete(`/api/v1/faqs?id=${data?._id}`);
+		else {
+			res = await axios.get(`/api/v1/faqs`);
+		}
+		dispatch({
+			type:
+				type === "delete"
+					? DELETE_FAQS
+					: type === "post"
+					? ADD_FAQS
+					: type === "put"
+					? UPDATE_FAQS
+					: GET_FAQS,
+			payload: type === "delete" ? data : res.data?.data,
+		});
+		if (type !== "get")
+			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		console.log({ err });
+		let error = err.response?.data?.error;
+		if (error) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: ADD_FAQS_FAIL });
 	}
 };

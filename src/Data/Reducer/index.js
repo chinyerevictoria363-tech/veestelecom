@@ -50,7 +50,7 @@ import ElectricityReducer, {
 } from "./ElectricityReducer";
 import BizReducer, { ActivityReducer } from "./BizReducer";
 import CableReducer, { CablesTypesReducer } from "./CableReducer";
-import { ProviderStateReducer } from "./StatReducer";
+import { FaqsReducer, ProviderStateReducer } from "./StatReducer";
 import EducationReducer, { EducationBundleReducer } from "./EducationReducer";
 
 export default combineReducers({
@@ -104,4 +104,5 @@ export default combineReducers({
 	stat: ProviderStateReducer,
 	vtpass: VtpassReducer,
 	referral: ReferralReducer,
+	faqs: FaqsReducer,
 });

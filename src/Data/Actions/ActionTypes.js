@@ -372,6 +372,17 @@ export const GET_NETWORK_LOADING = "GET_NETWORK_LOADING";
 export const GET_BANKS = "GET_BANKS";
 export const GET_BANKS_FAIL = "GET_BANKS_FAIL";
 
+export const GET_MANUAL_BANKS = "GET_MANUAL_BANKS";
+export const ADD_MANUAL_BANKS = "ADD_MANUAL_BANKS";
+export const ADD_MANUAL_BANKS_FAIL = "ADD_MANUAL_BANKS_FAIL";
+export const DELETE_MANUAL_BANKS = "DELETE_MANUAL_BANKS";
+
+export const GET_FAQS = "GET_FAQS";
+export const ADD_FAQS = "ADD_FAQS";
+export const UPDATE_FAQS = "UPDATE_FAQS";
+export const ADD_FAQS_FAIL = "ADD_FAQS_FAIL";
+export const DELETE_FAQS = "DELETE_FAQS";
+
 // WALLET
 export const GET_WALLET = "GET_WALLET";
 export const GET_WALLET_FAIL = "GET_WALLET_FAIL";

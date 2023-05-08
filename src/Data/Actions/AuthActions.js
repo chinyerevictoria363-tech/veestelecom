@@ -63,6 +63,8 @@ import {
 	getNotificationsFrom,
 	getNotificationsTo,
 	getSlider,
+	manageFaqs,
+	manageManualBanks,
 } from "./NotificationAction";
 import { getAllUserPrivileges, getUserPrivileges } from "./UserActions";
 import { getActivity } from "../Reducer/BizReducer";
@@ -155,6 +157,8 @@ export const loadUser = () => async dispatch => {
 			dispatch(getReferrals());
 			dispatch(getNotificationsFrom());
 			dispatch(getNotificationsTo());
+			dispatch(manageManualBanks("get"));
+			dispatch(manageFaqs("get"));
 			dispatch(getManualBonusHistory("manage-bonus"));
 			dispatch(getManualBonusHistory("manual-funding"));
 			dispatch(getBillerFunding());
