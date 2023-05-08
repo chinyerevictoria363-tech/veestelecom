@@ -100,7 +100,7 @@ export const RegisterUser = async (req, res) => {
 			email: email?.toLowerCase(),
 			telephone,
 			password: savePassword,
-			referralCode,
+			referralCode: referralCode?.toUpperCase(),
 		};
 
 		newUser = new UserModel(
