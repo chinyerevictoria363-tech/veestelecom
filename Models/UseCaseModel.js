@@ -46,6 +46,10 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
+		fundWalletMonnify: {
+			type: String,
+			default: "enable",
+		},
 		airtime: {
 			type: String,
 			default: "enable",
