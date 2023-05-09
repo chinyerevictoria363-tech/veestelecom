@@ -25,7 +25,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			businessName,
 			stateOfResidence,
 			// ninNumber,
-			dateOfBirth,
+			// dateOfBirth,
 			// websiteURL,
 			privilege,
 		} = req.body;
@@ -164,7 +164,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			// websiteURL,
 			businessName,
 			stateOfResidence,
-			dateOfBirth,
+			// dateOfBirth,
 			// ninNumber,
 		});
 

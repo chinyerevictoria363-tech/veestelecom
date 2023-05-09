@@ -25,7 +25,6 @@ const BecomeAgentSchema = new mongoose.Schema(
 		},
 		dateOfBirth: {
 			type: String,
-			required: true,
 			trim: true,
 		},
 		privilege: {
