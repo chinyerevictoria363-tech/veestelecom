@@ -661,7 +661,7 @@ export const AdminDetails = ({ privilege }) => {
 												}}
 												className="text-capitalize p-1 p-md-2 fontReduce2">
 												{load?.isLoad && load?.loadData === item?._id ? (
-													<ClipLoader color="back" size={16} />
+													<ClipLoader color="black" size={16} />
 												) : item?.status ? (
 													<HiThumbDown className="iconDash" color="green" />
 												) : (
