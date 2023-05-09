@@ -644,10 +644,13 @@ export const AdminDetails = ({ privilege }) => {
 								<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
 									{item?.wallet?.wallet_id}
 								</div>
-								<div className="col fontReduce2 textTrunc my-auto myCursor text-center">
+								<div className="col fontReduce2 textTrunc my-auto myCursor text-center d-flex align-items-center justify-content-end">
 									{auth?.user?._id === item?._id ? null : (
 										<>
 											<span
+												title={`${item?.status ? "Suspend" : "Activate"} ${
+													item?.privilege
+												}`}
 												onClick={async () => {
 													setLoad({ isLoad: true, loadData: item?._id });
 													await manageUserActiveness(
@@ -658,14 +661,15 @@ export const AdminDetails = ({ privilege }) => {
 												}}
 												className="text-capitalize p-1 p-md-2 fontReduce2">
 												{load?.isLoad && load?.loadData === item?._id ? (
-													<ClipLoader color="white" size={16} />
+													<ClipLoader color="back" size={16} />
 												) : item?.status ? (
-													<HiThumbDown className="iconDash" />
+													<HiThumbDown className="iconDash" color="green" />
 												) : (
-													<HiThumbUp className="iconDash" />
+													<HiThumbUp className="iconDash" color="red" />
 												)}
 											</span>
 											<span
+												title="More actions"
 												className="text-capitalize p-1 p-md-2 fontReduce2"
 												onClick={
 													auth?.user?._id === item?._id
