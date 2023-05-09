@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../Data/Context";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { Container } from "reactstrap";
 import { Buttons, EyeToggle } from "../Utils";
 import { toast } from "react-toastify";
@@ -21,6 +21,7 @@ const Register = () => {
 			email: "",
 			password: "",
 			confirmPassword: "",
+			referral: "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -31,7 +32,14 @@ const Register = () => {
 			name =>
 			({ target: { value } }) => {
 				setState({ ...state, [name]: value });
-			};
+			},
+		[getSearch] = useSearchParams();
+
+	useEffect(() => {
+		if (getSearch?.get("referral"))
+			setState({ ...state, referral: getSearch?.get("referral") });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [getSearch]);
 
 	let handleSubmit = async e => {
 		e.preventDefault();
@@ -144,6 +152,17 @@ const Register = () => {
 							onChange={textChange("confirmPassword")}
 						/>
 						<EyeToggle typePass={typePass2} setTypePass={setTypePass2} />
+					</div>
+					<div className="mb-3">
+						<label htmlFor="referral">Referral Code</label>
+						<input
+							type="tel"
+							required
+							name="referral"
+							className="form-control py-3"
+							value={state.referral}
+							onChange={textChange("referral")}
+						/>
 					</div>
 					<p className="text-center d-flex align-items-center">
 						<input
