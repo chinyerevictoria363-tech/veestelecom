@@ -7,7 +7,7 @@ import { BsImage } from "react-icons/bs";
 import { Buttons } from "../Utils";
 import { ModalComponents } from "./DefaultHeader";
 import { useParams } from "react-router-dom";
-import moment from "moment";
+// import moment from "moment";
 
 const MainSettings = () => {
 	const { auth, updateUser, setStateName } = useContext(GlobalState);
@@ -301,7 +301,7 @@ export const BecomeAgent = ({ isOpen, back }) => {
 			privilege: isOpen,
 			businessName: "",
 			stateOfResidence: "",
-			dateOfBirth: "",
+			// dateOfBirth: "",
 		},
 		[state, setState] = useState(init),
 		textChange =
@@ -324,8 +324,8 @@ export const BecomeAgent = ({ isOpen, back }) => {
 					msg: "State of residence is required",
 					param: "stateOfResidence",
 				});
-			if (!state?.dateOfBirth)
-				errArr.push({ msg: "Date of birth is required", param: "dateOfBirth" });
+			// if (!state?.dateOfBirth)
+			// 	errArr.push({ msg: "Date of birth is required", param: "dateOfBirth" });
 			// if (!state?.ninNumber)
 			// 	errArr.push({ msg: "NIN number is required", param: "ninNumber" });
 			if (errArr?.length > 0)
@@ -398,7 +398,7 @@ export const BecomeAgent = ({ isOpen, back }) => {
 							className="form-control py-3"
 						/>
 					</div>
-					<div className="mb-3">
+					{/* <div className="mb-3">
 						<label htmlFor="dateOfBirth">Date of birth</label>
 						<input
 							type="date"
@@ -409,7 +409,7 @@ export const BecomeAgent = ({ isOpen, back }) => {
 							className="form-control py-3"
 							max={moment().format("YYYY-MM-DD")}
 						/>
-					</div>
+					</div> */}
 					<Buttons
 						title={`Proceed ${nairaSignNeutral} ${
 							isOpen === "reseller"
