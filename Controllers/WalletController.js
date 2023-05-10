@@ -26,6 +26,7 @@ import ActivityModel from "../Models/ActivityModel.js";
 import BonusModel from "../Models/BonusModel.js";
 import BillerModel from "../Models/BillerModel.js";
 import bcrypt from "bcryptjs";
+import { referralSystem } from "./ElectricityController.js";
 
 export const getWalletHistory = async (req, res) => {
 	try {
@@ -2058,6 +2059,14 @@ export const WebhookFlutterwave = async (req, res) => {
 						{ new: true }
 					);
 				}
+				await referralSystem(
+					req,
+					res,
+					usecase,
+					factorAmount,
+					"flutterwave",
+					"wallet"
+				);
 
 				let newNotification = new NotificationModel({
 					user: walletId?.user,
@@ -2254,6 +2263,15 @@ export const WebhookLinkPaystack = async (req, res) => {
 						{ new: true }
 					);
 
+					await referralSystem(
+						req,
+						res,
+						usecase,
+						data?.amount / 100,
+						"paystack",
+						"wallet"
+					);
+
 					let pender = new PendingHistoryModel({
 						data: data,
 						user: userFind?._id,
@@ -2402,6 +2420,14 @@ export const WebhookMonnify = async (req, res) => {
 					{ new: true }
 				);
 			}
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				eventData?.settlementAmount,
+				"monnify",
+				"wallet"
+			);
 			let pender = new PendingHistoryModel({
 				data: eventData,
 				user: walletId?.user,
@@ -2492,6 +2518,16 @@ export const WebhookBudpay = async (req, res) => {
 					{ new: true }
 				);
 			}
+
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				data?.requested_amount,
+				"budpay",
+				"wallet"
+			);
+
 			let pender = new PendingHistoryModel({
 				data: data,
 				user: walletId?.user,
@@ -2659,6 +2695,14 @@ export const fundWallet = async (req, res) => {
 					{ new: true }
 				);
 			}
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				dataRes?.amount / 100,
+				"paystack",
+				"wallet"
+			);
 		}
 		console.log({
 			msg: `Your wallet funding ${
@@ -4125,6 +4169,14 @@ export const fundWalletFlutterwave = async (req, res) => {
 					{ new: true }
 				);
 			}
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				res1?.data?.amount_settled,
+				"flutterwave",
+				"wallet"
+			);
 		}
 		console.log({
 			msg: `Your wallet funding ${res1?.data?.processor_response}`,
@@ -4178,6 +4230,28 @@ export const fundWalletFlutterwave = async (req, res) => {
 
 export const generateTransactionReference = async (req, res) => {
 	try {
+		let usecase = await UseCaseModel.find(),
+			{ amount } = req?.query;
+
+		if (usecase?.[0]?.cardFundingMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+				)}`,
+				"cardFundingMini"
+			);
+
+		if (usecase?.[0]?.cardFundingMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+				)}`,
+				"cardFundingMax"
+			);
 		try {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
@@ -4863,6 +4937,222 @@ export const setWalletPin = async (req, res) => {
 				...newWallet?._doc,
 				wallet_pin: newWallet?.wallet_pin ? true : false,
 			},
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const fundWalletMonnify = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+
+		if (usecase?.[0]?.fundWalletMonnifyCard !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWalletMonnifyCard"
+			);
+
+		if (!process.env?.MONNIFY_API_KEY)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		console.log({ body: req?.body });
+		// let { transactionReference } = req?.body;
+
+		// if (process.env?.MONNIFY_SECRET_KEY) {
+		// 	try {
+		// 		var resAuth = await axios.post(
+		// 			`/api/v1/auth/login`,
+		// 			{},
+		// 			{
+		// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+		// 				auth: {
+		// 					username: process?.env?.MONNIFY_API_KEY,
+		// 					password: process?.env?.MONNIFY_SECRET_KEY,
+		// 				},
+		// 			}
+		// 		);
+		// 	} catch (error) {
+		// 		console.log({ error: error.message });
+		// 		console.log({ errorAPIMonnify: error.response?.data });
+		// 		return ErrorResponse(
+		// 			res,
+		// 			400,
+		// 			error?.response?.data?.error_description
+		// 				? error?.response?.data?.error_description
+		// 				: error?.message
+		// 		);
+		// 	}
+		// 	if (resAuth?.data?.responseBody?.accessToken) {
+		// 		console.log(
+		// 			{
+		// 				dat: resAuth?.data?.responseBody,
+		// 			},
+		// 			"hi"
+		// 		);
+		// 		try {
+		// 			console.log({
+		// 				ref: transactionReference,
+		// 				ref2: req?.body?.transactionReference,
+		// 			});
+		// 			var resMon = await axios.get(
+		// 				`/api/v2/transactions/${req?.body?.transactionReference}`,
+		// 				{
+		// 					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+		// 					headers: {
+		// 						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+		// 					},
+		// 				}
+		// 			);
+		// 			console.log({ dataMon: resMon?.data?.responseBody });
+		// 		} catch (error) {
+		// 			console.log({ error: error.message });
+		// 			console.log({ errorAPIMonnify: error.response?.data });
+		// 			return ErrorResponse(
+		// 				res,
+		// 				400,
+		// 				error?.response?.data?.responseMessage
+		// 					? error?.response?.data?.responseMessage
+		// 					: error?.message
+		// 			);
+		// 		}
+		// 	}
+		// }
+
+		// var walletId = await WalletModel.findOne({ user: req?.user?._id });
+
+		// if (resMon?.data?.responseBody?.paymentStatus === "PAID") {
+		// 	var eventData = resMon?.data?.responseBody;
+
+		// 	let findPender = await PendingHistoryModel?.findOne({
+		// 		"data.transactionReference": eventData?.transactionReference,
+		// 	});
+
+		// 	if (!findPender && walletId) {
+		// 		try {
+		// 			var wallet_item_id = await getSerialNo(
+		// 				res,
+		// 				WalletHistory,
+		// 				`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
+		// 					?.split(" ")
+		// 					?.join("|")}|WH|W`,
+		// 				{
+		// 					user: walletId?.user,
+		// 					title: "wallet",
+		// 				}
+		// 			);
+		// 		} catch (error) {
+		// 			console.log({ error: error.message });
+		// 			return ErrorResponse(res, 400, error.message);
+		// 		}
+
+		// 		var newWallet = new WalletHistory({
+		// 			user: walletId?.user,
+		// 			prevBalance: walletId?.available,
+		// 			balance: walletId?.available + Number(eventData?.settlementAmount),
+		// 			type: "credit",
+		// 			title: "wallet",
+		// 			usage: "wallet",
+		// 			description: `User funded wallet through ${
+		// 				eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
+		// 					? "virtual account"
+		// 					: eventData?.paymentMethod?.trim()?.toLowerCase()
+		// 			}`,
+		// 			data: eventData,
+		// 			amount: Number(eventData?.settlementAmount),
+		// 			item_id:
+		// 				eventData?.product?.type?.toUpperCase() !== "RESERVED_ACCOUNT"
+		// 					? eventData?.product?.reference?.includes("WH|W")
+		// 						? eventData?.product?.reference
+		// 						: wallet_item_id
+		// 					: wallet_item_id,
+		// 			status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+		// 			statusText:
+		// 				usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+		// 		});
+		// 		await newWallet?.save();
+		// 		if (usecase?.[0]?.autoFund === "enable") {
+		// 			await WalletModel.findOneAndUpdate(
+		// 				{ user: walletId?.user },
+		// 				{
+		// 					available:
+		// 						Number(walletId?.available) +
+		// 						Number(eventData?.settlementAmount),
+		// 				},
+		// 				{ new: true }
+		// 			);
+		// 		}
+		// 		let pender = new PendingHistoryModel({
+		// 			data: eventData,
+		// 			user: walletId?.user,
+		// 			amount: eventData?.settlementAmount,
+		// 			statusText: eventData?.paymentStatus,
+		// 			status: true,
+		// 			type:
+		// 				eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
+		// 					? "virtual"
+		// 					: eventData?.paymentMethod?.trim()?.toLowerCase(),
+		// 			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+		// 			wallet: newWallet,
+		// 			provider: "monnify",
+		// 		});
+
+		// 		await pender?.save();
+
+		// 		let newNotification = new NotificationModel({
+		// 			user: walletId?.user,
+		// 			title: "Monnify",
+		// 			recipients: [walletId?.user],
+		// 			message: `Wallet funding ${
+		// 				eventData?.paymentMethod
+		// 			} of NGN ${numberWithCommas(eventData?.settlementAmount)} ${
+		// 				eventData?.paymentStatus
+		// 			}: ${eventData?.paymentDescription}`,
+		// 		});
+		// 		await newNotification?.save();
+		// 	}
+		// }
+
+		res.json({
+			msg: `Your wallet funding ${req?.body?.status}, ${
+				req?.body?.status === "SUCCESS"
+					? "your wallet will be credited upon approval from payment gateway provider"
+					: ""
+			}`,
+			data: null,
+			status: req?.body?.status,
 		});
 	} catch (error) {
 		console.log(error.message);

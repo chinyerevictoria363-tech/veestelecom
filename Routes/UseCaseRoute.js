@@ -66,8 +66,15 @@ router
 					fundWalletPaystack,
 					fundWalletFlutterwave,
 					fundWalletBudpay,
+					fundWalletMonnify,
+					fundWalletMonnifyCard,
 					bizReseller,
 					bizUser,
+					referralBonus,
+					referralBonusType,
+					referralBonusFixed,
+					referralBonusValue,
+					referralBonusLimit,
 				} = req.body;
 
 				let usecase = await UseCaseModel.find();
@@ -82,6 +89,83 @@ router
 				}
 				let valueArr = ["disable", "enable"],
 					caseStudy = "";
+					if (referralBonus) {
+						caseStudy = "Referral bonus";
+						if (!valueArr?.includes(referralBonus))
+							return ErrorResponse(res, 400, null, null, [
+								{
+									msg: "Request type not valid",
+									param: "referralBonus",
+									suggestions: valueArr,
+								},
+							]);
+					}
+					if (referralBonusFixed) {
+						caseStudy = "Referral bonus";
+						let valueArr = ["fixed", "percentage"];
+						if (!valueArr?.includes(referralBonusFixed))
+							return ErrorResponse(res, 400, null, null, [
+								{
+									msg: "Request type not valid",
+									param: "referralBonusFixed",
+									suggestions: valueArr,
+								},
+							]);
+					}
+					if (referralBonusType) {
+						caseStudy = "Referral bonus type";
+						let valueArr = ["wallet", "transaction"];
+						if (!valueArr?.includes(referralBonusType))
+							return ErrorResponse(res, 400, null, null, [
+								{
+									msg: "Request type not valid",
+									param: "referralBonusType",
+									suggestions: valueArr,
+								},
+							]);
+					}
+					if (referralBonusValue) {
+						caseStudy = "Referral bonus value";
+						if (Number(referralBonusValue) < 0)
+							return ErrorResponse(
+								res,
+								400,
+								"Invalid amount, kindly double check",
+								"referralBonusValue"
+							);
+					}
+					if (referralBonusLimit) {
+						caseStudy = "Referral bonus limit";
+						if (Number(referralBonusLimit) < 0)
+							return ErrorResponse(
+								res,
+								400,
+								"Invalid amount, kindly double check",
+								"referralBonusLimit"
+							);
+					}
+				if (fundWalletMonnify) {
+					caseStudy = "Monnify visibility option";
+					if (!valueArr?.includes(fundWalletMonnify))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletMonnify",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletMonnifyCard) {
+					caseStudy = "Monnify card option";
+					if (!valueArr?.includes(fundWalletMonnifyCard))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletMonnifyCard",
+								suggestions: valueArr,
+							},
+						]);
+				}
 				if (fundWalletPaystack) {
 					caseStudy = "Paystack card option";
 					if (!valueArr?.includes(fundWalletPaystack))
@@ -418,6 +502,27 @@ router
 						fundWalletBudpay: fundWalletBudpay
 							? fundWalletBudpay
 							: newUseCase?.fundWalletBudpay,
+						fundWalletMonnify: fundWalletMonnify
+							? fundWalletMonnify
+							: newUseCase?.fundWalletMonnify,
+						fundWalletMonnifyCard: fundWalletMonnifyCard
+							? fundWalletMonnifyCard
+							: newUseCase?.fundWalletMonnifyCard,
+						referralBonus: referralBonus
+							? referralBonus
+							: newUseCase?.referralBonus,
+						referralBonusLimit: referralBonusLimit
+							? referralBonusLimit
+							: newUseCase?.referralBonusLimit,
+						referralBonusValue: referralBonusValue
+							? referralBonusValue
+							: newUseCase?.referralBonusValue,
+						referralBonusFixed: referralBonusFixed
+							? referralBonusFixed
+							: newUseCase?.referralBonusFixed,
+						referralBonusType: referralBonusType
+							? referralBonusType
+							: newUseCase?.referralBonusType,
 					},
 					{ new: true }
 				);

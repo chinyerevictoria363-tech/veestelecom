@@ -6,6 +6,7 @@ import {
 	deleteCardSaved,
 	fundWallet,
 	fundWalletFlutterwave,
+	fundWalletMonnify,
 	generateBudpayVirtualAccount,
 	generateTransactionReference,
 	generateVirtualAccount,
@@ -84,6 +85,15 @@ router
 			check("amount", "Amount required").isNumeric(),
 		],
 		fundWalletFlutterwave
+	);
+
+router
+	.route("/manage-monnify")
+	.post(
+		UserAuth,
+		UserActive,
+		[check("transactionReference", "Payment reference required").notEmpty()],
+		fundWalletMonnify
 	);
 
 router

@@ -1268,68 +1268,7 @@ export const buyElectricity = async (req, res) => {
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 
-		let referral = await ReferralModel.findOne({ user: req?.user?._id });
-
-		if (referral) {
-			if (usecase?.[0]?.referralBonus === "enable") {
-				let walletUser = await WalletModel.findOne({
-					user: referral?.referee,
-				});
-
-				var returnValue2 =
-					(Number(usecase?.[0]?.referralCommission) / 100) *
-					Number(factorPrice);
-
-				if (walletUser) {
-					try {
-						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
-							user: walletUser?.user,
-							title: "referral",
-						});
-					} catch (error) {
-						console.log({ error: error.message });
-						return ErrorResponse(res, 400, error.message);
-					}
-
-					var newWallet = new WalletHistory({
-						user: walletUser?.user,
-						prevBalance:
-							req?.userDomain === "test"
-								? Number(walletUser?.test_referral)
-								: Number(walletUser?.referral),
-						balance:
-							req?.userDomain === "test"
-								? Number(walletUser?.test_referral)
-								: Number(walletUser?.referral) + Number(returnValue2),
-						type: "credit",
-						description: `Electricity referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
-						item_id: wallet_item_id,
-						amount: Number(returnValue2),
-						domain: "live",
-						channel: "auth",
-						data: req?.body,
-						status: true,
-						statusText: "funded",
-						title: "referral",
-					});
-					await newWallet?.save();
-
-					let update =
-						req?.userDomain === "test"
-							? {
-									test_referral:
-										Number(walletUser?.test_referral) + Number(returnValue2),
-							  }
-							: {
-									referral: Number(walletUser?.referral) + Number(returnValue2),
-							  };
-					await WalletModel.findOneAndUpdate(
-						{ user: walletUser?.user },
-						update
-					);
-				}
-			}
-		}
+		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
 
 		res.json({
 			msg: `${type} ${
@@ -1892,5 +1831,93 @@ export const toggleAllDiscoPlan = async (req, res) => {
 		return res.status(500).json({
 			msg: error.message,
 		});
+	}
+};
+
+export let referralSystem = async (
+	req,
+	res,
+	usecase,
+	factorPrice,
+	type,
+	thisCase = "transaction"
+) => {
+	let referral = await ReferralModel.findOne({ user: req?.user?._id });
+	if (referral) {
+		if (
+			usecase?.[0]?.referralBonus === "enable" &&
+			usecase?.[0]?.referralBonusType === thisCase
+		) {
+			let walletUser = await WalletModel.findOne({
+				user: referral?.referee,
+			});
+			var returnValue2 = 10;
+			if (usecase?.[0]?.referralBonusFixed === "fixed")
+				returnValue2 = Number(usecase?.[0]?.referralBonusValue);
+			if (usecase?.[0]?.referralBonusFixed === "percentage")
+				returnValue2 =
+					(Number(usecase?.[0]?.referralBonusValue) / 100) *
+					Number(factorPrice);
+			let findExisting = await WalletHistory.find({
+				"data.user": referral?.user?.toString(),
+				"data.referee": referral?.referee?.toString(),
+				"title": "referral",
+			});
+			if (findExisting?.length < usecase?.[0]?.referralBonusLimit)
+				if (walletUser) {
+					try {
+						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+							user: walletUser?.user,
+							title: "referral",
+						});
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					var newWallet = new WalletHistory({
+						user: walletUser?.user,
+						prevBalance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral),
+						balance:
+							req?.userDomain === "test"
+								? Number(walletUser?.test_referral)
+								: Number(walletUser?.referral) + Number(returnValue2),
+						type: "credit",
+						description: `Referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
+						item_id: wallet_item_id,
+						amount: Number(returnValue2),
+						domain: "live",
+						channel: "auth",
+						data: req?.body,
+						status: true,
+						statusText: "funded",
+						title: "referral",
+						data: {
+							user: referral?.user?.toString(),
+							referee: referral?.referee?.toString(),
+							type,
+							case: thisCase,
+						},
+					});
+					await newWallet?.save();
+
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_referral:
+										Number(walletUser?.test_referral) + Number(returnValue2),
+							  }
+							: {
+									referral: Number(walletUser?.referral) + Number(returnValue2),
+							  };
+					await WalletModel.findOneAndUpdate(
+						{ user: walletUser?.user },
+						update
+					);
+				}
+		}
 	}
 };

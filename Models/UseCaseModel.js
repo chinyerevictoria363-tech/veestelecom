@@ -6,13 +6,21 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
-		referralUpgradeCommission: {
+		referralBonusType: {
 			type: String,
-			default: 2,
+			default: "wallet",
 		},
-		referralCommission: {
+		referralBonusFixed: {
 			type: String,
-			default: 0.5,
+			default: "fixed",
+		},
+		referralBonusValue: {
+			type: Number,
+			default: 1,
+		},
+		referralBonusLimit: {
+			type: Number,
+			default: 1,
 		},
 		registration: {
 			type: String,
@@ -47,6 +55,10 @@ const UsecaseSchema = new mongoose.Schema(
 			default: "enable",
 		},
 		fundWalletMonnify: {
+			type: String,
+			default: "enable",
+		},
+		fundWalletMonnifyCard: {
 			type: String,
 			default: "enable",
 		},
