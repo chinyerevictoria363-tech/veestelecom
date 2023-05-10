@@ -574,29 +574,25 @@ export const getReferrals = data => async dispatch => {
 	}
 };
 
-export const manageFundWalletFlutterwave = (data, update) => async dispatch => {
+export const manageFundWalletFlutterwave = (data, type) => async dispatch => {
 	try {
-		let res;
-
-		if (update)
-			res = await axios.put(`/api/v1/wallet/manage-flutterwave`, { ...data });
-		else
-			res = await axios.post(`/api/v1/wallet/manage-flutterwave`, { ...data });
+		let res = await axios.post(`/api/v1/wallet/manage-${type}`, {
+			...data,
+		});
 
 		let newType;
 
 		dispatch(getWalletBalance());
 		dispatch(getCards());
-		if (update) newType = UPDATE_WALLET_FLUTTERWAVE;
-		else newType = FUND_WALLET_FLUTTERWAVE;
+		newType = FUND_WALLET_FLUTTERWAVE;
 
 		let dataNew = res?.data?.data?._id
 			? res?.data?.data?.data
 			: res?.data?.data;
-		console.log({ balance: res.data, dataNew });
+
 		dispatch({
 			type: newType,
-			payload: res?.data?.data ? res?.data?.data : res?.data,
+			payload: res?.data,
 			data: dataNew,
 		});
 
@@ -610,8 +606,7 @@ export const manageFundWalletFlutterwave = (data, update) => async dispatch => {
 		let error = err.response?.data?.error;
 
 		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
-		if (update) newType = UPDATE_WALLET_FLUTTERWAVE_FAIL;
-		else newType = FUND_WALLET_FLUTTERWAVE_FAIL;
+		newType = FUND_WALLET_FLUTTERWAVE_FAIL;
 
 		dispatch({
 			type: newType,

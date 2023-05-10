@@ -810,9 +810,15 @@ export const EnablerSettings = () => {
 		[fundWalletFlutterwave, setfundWalletFlutterwave] = useState(""),
 		[fundWalletPaystack, setfundWalletPaystack] = useState(""),
 		[fundWalletMonnify, setfundWalletMonnify] = useState(""),
+		[fundWalletMonnifyCard, setfundWalletMonnifyCard] = useState(""),
 		[fundWalletBudpay, setfundWalletBudpay] = useState(""),
 		[bizReseller, setBizReseller] = useState(""),
 		[bizUser, setBizUser] = useState(""),
+		[referralBonus, setreferralBonus] = useState(""),
+		[referralBonusType, setreferralBonusType] = useState(""),
+		[referralBonusLimit, setreferralBonusLimit] = useState(""),
+		[referralBonusValue, setreferralBonusValue] = useState(""),
+		[referralBonusFixed, setreferralBonusFixed] = useState(""),
 		[submit, setSubmit] = useState(false);
 
 	useEffect(() => {
@@ -847,7 +853,13 @@ export const EnablerSettings = () => {
 			setBizReseller(stateData?.bizReseller);
 			setBizUser(stateData?.bizUser);
 			setfundWalletMonnify(stateData?.fundWalletMonnify);
+			setfundWalletMonnifyCard(stateData?.fundWalletMonnifyCard);
 			setfundWalletBudpay(stateData?.fundWalletBudpay);
+			setreferralBonus(stateData?.referralBonus);
+			setreferralBonusType(stateData?.referralBonusType);
+			setreferralBonusFixed(stateData?.referralBonusFixed);
+			setreferralBonusValue(stateData?.referralBonusValue);
+			setreferralBonusLimit(stateData?.referralBonusLimit);
 		}
 	}, [stateData]);
 
@@ -891,6 +903,12 @@ export const EnablerSettings = () => {
 		if (type === "bizUser") if (!bizUser) return;
 		if (type === "fundWalletBudpay") if (!fundWalletBudpay) return;
 		if (type === "fundWalletMonnify") if (!fundWalletMonnify) return;
+		if (type === "fundWalletMonnifyCard") if (!fundWalletMonnifyCard) return;
+		if (type === "referralBonus") if (!referralBonus) return;
+		if (type === "referralBonusType") if (!referralBonusType) return;
+		if (type === "referralBonusFixed") if (!referralBonusFixed) return;
+		if (type === "referralBonusLimit") if (!referralBonusLimit) return;
+		if (type === "referralBonusValue") if (!referralBonusValue) return;
 
 		let datum;
 		if (type === "cables")
@@ -1007,6 +1025,12 @@ export const EnablerSettings = () => {
 					? fundWalletMonnify
 					: stateData?.fundWalletMonnify,
 			};
+		if (type === "fundWalletMonnifyCard")
+			datum = {
+				fundWalletMonnifyCard: fundWalletMonnifyCard
+					? fundWalletMonnifyCard
+					: stateData?.fundWalletMonnifyCard,
+			};
 		if (type === "fundWalletPaystack")
 			datum = {
 				fundWalletPaystack: fundWalletPaystack
@@ -1026,6 +1050,34 @@ export const EnablerSettings = () => {
 				fundWalletBudpay: fundWalletBudpay
 					? fundWalletBudpay
 					: stateData?.fundWalletBudpay,
+			};
+		if (type === "referralBonus")
+			datum = {
+				referralBonus: referralBonus ? referralBonus : stateData?.referralBonus,
+			};
+		if (type === "referralBonusType")
+			datum = {
+				referralBonusType: referralBonusType
+					? referralBonusType
+					: stateData?.referralBonusType,
+			};
+		if (type === "referralBonusFixed")
+			datum = {
+				referralBonusFixed: referralBonusFixed
+					? referralBonusFixed
+					: stateData?.referralBonusFixed,
+			};
+		if (type === "referralBonusLimit")
+			datum = {
+				referralBonusLimit: referralBonusLimit
+					? referralBonusLimit
+					: stateData?.referralBonusLimit,
+			};
+		if (type === "referralBonusValue")
+			datum = {
+				referralBonusValue: referralBonusValue
+					? referralBonusValue
+					: stateData?.referralBonusValue,
 			};
 		// console.log({ data, state });
 		setLoadingType(type);
@@ -1203,6 +1255,38 @@ export const EnablerSettings = () => {
 								: "text-danger2"
 						} `}>
 						Monnify Visibility: {`${stateData?.fundWalletMonnify}d`}
+					</p>
+					<p
+						className={`col-md-6 fontReduce text-capitalize ${
+							stateData?.fundWalletMonnifyCard === "enable"
+								? "text-success2 text-success-2 text-success"
+								: "text-danger2"
+						} `}>
+						Monnify Card Payment: {`${stateData?.fundWalletMonnifyCard}d`}
+					</p>
+					<p
+						className={`col-md-6 fontReduce text-capitalize ${
+							stateData?.referralBonus === "enable"
+								? "text-success2 text-success-2 text-success"
+								: "text-danger2"
+						} `}>
+						Referral Bonus: {`${stateData?.referralBonus}d`}
+					</p>
+					<p className="col-md-6 fontReduce text-capitalize">
+						Referral bonus means: {stateData?.referralBonusType}
+					</p>
+					<p className="col-md-6 fontReduce text-capitalize">
+						Referral bonus type: {stateData?.referralBonusFixed}
+					</p>
+					<p className="col-md-6 fontReduce text-capitalize">
+						Referral bonus amount:{" "}
+						{stateData?.referralBonusFixed === "fixed" ? nairaSign : null}{" "}
+						{numberWithCommas(Number(stateData?.referralBonusValue).toFixed(2))}{" "}
+						{stateData?.referralBonusFixed === "percentage" ? "%" : null}
+					</p>
+					<p className="col-md-6 fontReduce text-capitalize">
+						Referral bonus limit:{" "}
+						{numberWithCommas(Number(stateData?.referralBonusLimit))}
 					</p>
 				</div>
 			)}
@@ -1431,6 +1515,70 @@ export const EnablerSettings = () => {
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 				/>
+				<GenCheck
+					state={fundWalletMonnifyCard}
+					setState={setfundWalletMonnifyCard}
+					type={"fundWalletMonnifyCard"}
+					label="Monnify Card Payment"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+				/>
+				<GenCheck
+					state={referralBonus}
+					setState={setreferralBonus}
+					type={"referralBonus"}
+					label="Referral Bonus"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+				/>
+				<GenCheck
+					state={referralBonusType}
+					setState={setreferralBonusType}
+					type={"referralBonusType"}
+					label="Referral Bonus Means"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					arr={[
+						{ value: "wallet", title: "Wallet" },
+						{ value: "transaction", title: "Transaction" },
+					]}
+				/>
+				<GenCheck
+					state={referralBonusFixed}
+					setState={setreferralBonusFixed}
+					type={"referralBonusFixed"}
+					label="Referral Bonus Type"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					arr={[
+						{ value: "fixed", title: "Fixed" },
+						{ value: "percentage", title: "Percentage" },
+					]}
+				/>
+				<GenCheck
+					state={referralBonusValue}
+					setState={setreferralBonusValue}
+					type={"referralBonusValue"}
+					label="Referral bonus Value"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+				/>
+				<GenCheck
+					state={referralBonusLimit}
+					setState={setreferralBonusLimit}
+					type={"referralBonusLimit"}
+					label="Referral bonus limit"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+				/>
 			</div>
 		</Container>
 	);
@@ -1446,6 +1594,7 @@ let GenCheck = ({
 	handleSubmit,
 	input,
 	percentage,
+	arr,
 }) => {
 	return (
 		<div className="mb-3 d-flex justify-content-center col-md-6">
@@ -1474,8 +1623,18 @@ let GenCheck = ({
 						value={state}
 						onChange={e => setState(e.target.value)}>
 						<option value="">Select one</option>
-						<option value="enable">Enabled</option>
-						<option value="disable">Disabled</option>
+						{arr ? (
+							arr?.map((item, i) => (
+								<option value={item?.value} key={i}>
+									{item?.title}
+								</option>
+							))
+						) : (
+							<>
+								<option value="enable">Enabled</option>
+								<option value="disable">Disabled</option>
+							</>
+						)}
 					</select>
 				)}
 				<Buttons
