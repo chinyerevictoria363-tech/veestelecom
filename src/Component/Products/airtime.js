@@ -322,7 +322,7 @@ export const DataNetworkList = ({ state, setState }) => {
 	let { data } = useContext(GlobalState);
 	return (
 		<div className="row mx-0">
-			{[...new Set(data?.dataToBuy?.map(item => item?.category?.name))]
+			{[...new Set(data?.dataToBuy?.map(item => item?.category?.categoryId))]
 				?.sort()
 				?.reverse()
 				?.map((item, i) => (
