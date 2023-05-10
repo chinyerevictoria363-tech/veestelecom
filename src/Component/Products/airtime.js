@@ -364,7 +364,11 @@ let DataLister = ({ item, setState, state }) => {
 					className="img-fluid imgFluid h-75 w-75 m-auto"
 				/>
 			</div>
-			{item && <small className="Lexend text-uppercase">{item}</small>}
+			{item && (
+				<small className="Lexend text-uppercase text-center">
+					{item?.includes("_") ? item?.slice(item?.indexOf("_") + 1) : item}
+				</small>
+			)}
 		</div>
 	);
 };
