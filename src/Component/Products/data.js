@@ -428,13 +428,19 @@ const DataList = ({ setIsBuy }) => {
 	const { data } = useContext(GlobalState);
 	let [state, setState] = useState(null),
 		[stateMTNSME, setStateMTNSME] = useState([]),
+		[stateMTNSME2, setStateMTNSME2] = useState([]),
 		[stateMTNDG, setStateMTNDG] = useState([]),
 		[stateMTNCG, setStateMTNCG] = useState([]),
 		[stateAIRTELDG, setStateAIRTELDG] = useState([]),
 		[stateAIRTELCG, setStateAIRTELCG] = useState([]),
+		[stateAIRTELSME, setStateAIRTELSME] = useState([]),
 		[stateGLOCG, setStateGLOCG] = useState([]),
+		[stateGLODG, setStateGLODG] = useState([]),
+		[stateGLOSME, setStateGLOSME] = useState([]),
 		[state9MOBILE, setState9MOBILE] = useState([]),
+		[state9MOBILESME, setState9MOBILESME] = useState([]),
 		[state9MOBILECG, setState9MOBILECG] = useState([]),
+		[state9MOBILEDG, setState9MOBILEDG] = useState([]),
 		[stateGLO, setStateGLO] = useState([]);
 
 	useEffect(() => {
@@ -443,6 +449,11 @@ const DataList = ({ setIsBuy }) => {
 			setStateMTNSME(
 				data?.dataToBuy?.filter(
 					item => item?.category?.categoryId?.toLowerCase() === "mtn_sme"
+				)
+			);
+			setStateMTNSME2(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "mtn_sme2"
 				)
 			);
 			setStateMTNDG(
@@ -455,6 +466,21 @@ const DataList = ({ setIsBuy }) => {
 					item => item?.category?.categoryId?.toLowerCase() === "mtn_cg"
 				)
 			);
+			setStateGLOCG(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "glo_cg"
+				)
+			);
+			setStateGLODG(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "glo_dg"
+				)
+			);
+			setStateGLOSME(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "glo_sme"
+				)
+			);
 			setStateGLO(
 				data?.dataToBuy?.filter(
 					item => item?.category?.categoryId?.toLowerCase() === "glo"
@@ -463,6 +489,11 @@ const DataList = ({ setIsBuy }) => {
 			setStateGLOCG(
 				data?.dataToBuy?.filter(
 					item => item?.category?.categoryId?.toLowerCase() === "glo_cg"
+				)
+			);
+			setStateAIRTELSME(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "airtel_sme"
 				)
 			);
 			setStateAIRTELDG(
@@ -485,9 +516,19 @@ const DataList = ({ setIsBuy }) => {
 					item => item?.category?.categoryId?.toLowerCase() === "9mobile_cg"
 				)
 			);
+			setState9MOBILESME(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "9mobile_sme"
+				)
+			);
+			setState9MOBILEDG(
+				data?.dataToBuy?.filter(
+					item => item?.category?.categoryId?.toLowerCase() === "9mobile_dg"
+				)
+			);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [data?.dataToBuy, data?.data_direct]);
+	}, [data?.main_data, data?.data_direct, data?.dataToBuy]);
 
 	if (!state) return;
 
@@ -507,7 +548,9 @@ const DataList = ({ setIsBuy }) => {
 			</div>
 			<h5 className="text-capitalize my-3 Lexend">MTN</h5>
 			<div className="bland2 row mx-0">
-				<h6 className="text-capitalize my-3 Lexend">MTN SME</h6>
+				{stateMTNSME?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">MTN SME</h6>
+				)}
 				{stateMTNSME
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -518,7 +561,22 @@ const DataList = ({ setIsBuy }) => {
 							setIsBuy={setIsBuy}
 						/>
 					))}
-				<h6 className="text-capitalize my-3 Lexend">MTN CG</h6>
+				{stateMTNSME2?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">MTN SME 2</h6>
+				)}
+				{stateMTNSME2
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{stateMTNCG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">MTN CG</h6>
+				)}
 				{stateMTNCG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -529,7 +587,9 @@ const DataList = ({ setIsBuy }) => {
 							setIsBuy={setIsBuy}
 						/>
 					))}
-				<h6 className="text-capitalize my-3 Lexend">MTN DG</h6>
+				{stateMTNDG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">MTN DG</h6>
+				)}
 				{stateMTNDG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -543,7 +603,9 @@ const DataList = ({ setIsBuy }) => {
 			</div>
 			<h5 className="text-capitalize my-3 Lexend">GLO</h5>
 			<div className="bland2 row mx-0">
-				<h6 className="text-capitalize my-3 Lexend">GLO</h6>
+				{stateGLO?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">GLO</h6>
+				)}
 				{stateGLO
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -554,8 +616,36 @@ const DataList = ({ setIsBuy }) => {
 							setIsBuy={setIsBuy}
 						/>
 					))}
-				<h6 className="text-capitalize my-3 Lexend">GLO CG</h6>
+				{stateGLOSME?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">GLO SME</h6>
+				)}
+				{stateGLOSME
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{stateGLOCG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">GLO CG</h6>
+				)}
 				{stateGLOCG
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{stateGLODG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">GLO DG</h6>
+				)}
+				{stateGLODG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
 						<UserDataRecurrence
@@ -568,7 +658,22 @@ const DataList = ({ setIsBuy }) => {
 			</div>
 			<h5 className="text-capitalize my-3 Lexend">AIRTEL</h5>
 			<div className="bland2 row mx-0">
-				<h6 className="text-capitalize my-3 Lexend">AIRTEL CG</h6>
+				{stateAIRTELSME?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">AIRTEL SME</h6>
+				)}
+				{stateAIRTELSME
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{stateAIRTELCG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">AIRTEL CG</h6>
+				)}
 				{stateAIRTELCG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -579,7 +684,9 @@ const DataList = ({ setIsBuy }) => {
 							setIsBuy={setIsBuy}
 						/>
 					))}
-				<h6 className="text-capitalize my-3 Lexend">AIRTEL DG</h6>
+				{stateAIRTELDG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">AIRTEL DG</h6>
+				)}
 				{stateAIRTELDG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -593,7 +700,9 @@ const DataList = ({ setIsBuy }) => {
 			</div>
 			<h5 className="text-capitalize my-3 Lexend">9MOBILE</h5>
 			<div className="bland2 row mx-0">
-				<h6 className="text-capitalize my-3 Lexend">9MOBILE</h6>
+				{state9MOBILE?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">9MOBILE</h6>
+				)}
 				{state9MOBILE
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (
@@ -604,7 +713,35 @@ const DataList = ({ setIsBuy }) => {
 							setIsBuy={setIsBuy}
 						/>
 					))}
-				<h6 className="text-capitalize my-3 Lexend">9MOBILE CG</h6>
+				{state9MOBILESME?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">9MOBILE SME</h6>
+				)}
+				{state9MOBILESME
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{state9MOBILEDG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">9MOBILE DG</h6>
+				)}
+				{state9MOBILEDG
+					?.sort((a, b) => a?.price - b?.price)
+					?.map((item, index) => (
+						<UserDataRecurrence
+							item={item}
+							index={index}
+							key={index}
+							setIsBuy={setIsBuy}
+						/>
+					))}
+				{state9MOBILECG?.length > 0 && (
+					<h6 className="text-capitalize my-3 Lexend">9MOBILE CG</h6>
+				)}
 				{state9MOBILECG
 					?.sort((a, b) => a?.price - b?.price)
 					?.map((item, index) => (

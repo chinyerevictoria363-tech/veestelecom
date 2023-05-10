@@ -13,6 +13,7 @@ import LoadMore, { BottomTab } from "../LoadMore";
 import { useFlutterwave, closePaymentModal } from "flutterwave-react-v3";
 import axios from "axios";
 import { usePaystackPayment } from "react-paystack";
+import { useMonnifyPayment } from "react-monnify";
 
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
@@ -277,6 +278,17 @@ const Wallets = () => {
 						apiKey={key?.paystack}
 					/>
 				)}
+			{process.env.REACT_APP_MONNIFY_API_KEY &&
+				process.env.REACT_APP_MONNIFY_CONTRACT_CODE &&
+				usecase?.usecase?.fundWalletMonnifyCard === "enable" &&
+				isCard === "monnify" && (
+					<MakeCardsMonnify
+						isOpen={isCard === "monnify"}
+						back={toggleCard}
+						back2={() => setIsCard("")}
+						value={isCard}
+					/>
+				)}
 			{/* {usecase?.usecase?.fundWalletBudpay === "enable" &&
 				isCard === "budpay" && (
 					<MakeCardsBudpay
@@ -449,6 +461,34 @@ const MakeCardType = ({ isOpen, back, setIsCard }) => {
 								</div>
 							</div>
 						)} */}
+						{process.env.REACT_APP_MONNIFY_API_KEY &&
+							process.env.REACT_APP_MONNIFY_CONTRACT_CODE &&
+							usecase?.usecase?.fundWalletMonnifyCard === "enable" && (
+								<div
+									onClick={() => setDetails("monnify")}
+									className={`my-3 border-bottom d-flex align-items-center rounded10 myCursor flex-column p-3 ${
+										details === "monnify" ? "list-group-item-info" : ""
+									}`}>
+									<div className="d-flex flex-column mx-auto">
+										<div
+											className="p-3 d-flex rounded10 align-items-center justify-content-center"
+											style={{
+												background: "#EFEFEF",
+												height: "5rem",
+												width: "100%",
+											}}>
+											<img
+												src="https://monnify.com/assets/img/svg/site-logo.svg"
+												alt="Monnify"
+												className="img-fluid objectFit h-100 w-100"
+											/>
+										</div>
+									</div>
+									<div className="text-center">
+										<h6 className="fw-bold text-dark Lexend text2p">Monnify</h6>
+									</div>
+								</div>
+							)}
 					</div>
 					<Buttons
 						title={"proceed"}
@@ -503,7 +543,7 @@ const MakeCardsFlutter = ({ isOpen, back, back2, apiKey }) => {
 		if (payment_data) {
 			let sendBackend = async () => {
 				setLoading(true);
-				await manageFundWalletFlutterwave(payment_data);
+				await manageFundWalletFlutterwave(payment_data, "flutterwave");
 				setLoading(false);
 				setSubmit(true);
 			};
@@ -726,6 +766,183 @@ const MakeCardsFlutter = ({ isOpen, back, back2, apiKey }) => {
 // 		</>
 // 	);
 // };
+
+const MakeCardsMonnify = ({ isOpen, back, back2 }) => {
+	const {
+		wallet,
+		returnErrors,
+		usecase,
+		auth,
+		manageFundWalletFlutterwave,
+		nairaSignNeutral,
+	} = useContext(GlobalState);
+
+	let [payment_data, setPayment] = useState(null);
+
+	let close = () => {
+		console.log("Closed");
+	};
+	let onComplete = response => {
+		console.log(response);
+		setPayment(response);
+	};
+	let [amount, setAmount] = useState(""),
+		[reference, setReference] = useState(),
+		config = {
+			apiKey: process.env.REACT_APP_MONNIFY_API_KEY,
+			contractCode: process.env.REACT_APP_MONNIFY_CONTRACT_CODE,
+			reference,
+			amount,
+			currency: "NGN",
+			payment_options: "card",
+			customerEmail: auth?.user?.email,
+			customerMobileNumber: auth?.user?.telephone,
+			customerFullName: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
+			paymentDescription:
+				process.env.REACT_APP_AGENT_NAME +
+				" Wallet Funding" +
+				"Card wallet funding",
+			isTestMode: process.env.NODE_ENV === "development",
+			onComplete: onComplete,
+			onClose: close,
+		},
+		handleMonnifyPayment = useMonnifyPayment(config);
+
+	useEffect(() => {
+		if (reference) {
+			handleMonnifyPayment(onComplete, close);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [reference]);
+
+	useEffect(() => {
+		if (payment_data) {
+			let sendBackend = async () => {
+				setLoading(true);
+				await manageFundWalletFlutterwave(
+					payment_data?.status === "SUCCESS"
+						? payment_data
+						: {
+								...payment_data,
+								transactionReference: payment_data?.paymentReference,
+						  },
+					"monnify"
+				);
+				setLoading(false);
+				setSubmit(true);
+			};
+
+			sendBackend();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [payment_data]);
+
+	let [loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		handleSubmit = async e => {
+			e?.preventDefault();
+			if (Number(amount) <= 0)
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMini
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMax
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (!process.env.REACT_APP_MONNIFY_API_KEY)
+				return returnErrors({
+					error: [
+						{
+							msg: `Your request could not be processed at the moment, please try again later`,
+							param: "flutterwave",
+						},
+					],
+				});
+			// console.log({ payment_data });
+			try {
+				setLoading(true);
+				var resp = await axios.get(
+					`/api/v1/wallet/generate-wallet-reference?amount=${amount}`
+				);
+				// console.log({ resp: resp?.data });
+				setReference(resp?.data?.data);
+				setLoading(false);
+			} catch (err) {
+				setLoading(false);
+				console.log({ err });
+				let error = err.response?.data?.error;
+				if (error) {
+					returnErrors({ error, status: err?.response?.status });
+				}
+				if (err?.response?.status === 429) toast.error(err?.response?.data);
+			}
+		};
+
+	useEffect(() => {
+		if (submit && wallet?.isFunded) {
+			back2();
+			setSubmit(false);
+			setReference("");
+			setPayment(null);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, wallet?.isFunded]);
+
+	// console.log({ wal: wallet?.data, updateValue });
+	return (
+		<>
+			<ModalComponents
+				isOpen={isOpen ? true : false}
+				back={back}
+				title="Monnify checkout process">
+				<form>
+					<div className="mb-3">
+						<label htmlFor="value">Amount</label>
+						<input
+							type={"number"}
+							placeholder="50000"
+							className="form-control py-3 rounded10"
+							value={amount}
+							onChange={e => setAmount(e.target.value)}
+						/>
+					</div>
+
+					<Buttons
+						title={"Pay"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={() => handleSubmit()}
+					/>
+				</form>
+			</ModalComponents>
+		</>
+	);
+};
 
 export const MakeCardsPaystack = ({ isOpen, back, back2, apiKey }) => {
 	const {
