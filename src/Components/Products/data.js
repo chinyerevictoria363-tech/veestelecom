@@ -118,7 +118,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 
 	useEffect(() => {
 		if (datum) {
-			setBuy({ ...buy, ...datum, name: datum?.category?.name });
+			setBuy({ ...buy, ...datum, name: datum?.category?.categoryId });
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [datum]);
@@ -129,7 +129,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 				?.sort((a, b) => a?.price - b?.price)
 				?.filter(
 					item =>
-						item?.category?.name?.toLowerCase() === buy?.name?.toLowerCase()
+						item?.category?.categoryId?.toLowerCase() === buy?.name?.toLowerCase()
 				);
 			setType(newOne);
 		}
@@ -161,7 +161,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 		if (buy?.name && buy?.planId) {
 			let item = data?.dataToBuy?.find(
 				item =>
-					item?.category?.name?.toLowerCase() === buy?.name?.toLowerCase() &&
+					item?.category?.categoryId?.toLowerCase() === buy?.name?.toLowerCase() &&
 					Number(item?.planId) === Number(buy?.planId)
 			);
 
