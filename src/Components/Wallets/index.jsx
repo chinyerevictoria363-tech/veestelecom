@@ -122,6 +122,19 @@ const Wallets = () => {
 									</h5>
 									<small>Bonus</small>
 								</div>
+								<div
+									className="col text-center myCursor"
+									onClick={() => setMoveType("referral")}>
+									<h5 className="fw-bold">
+										{nairaSign}
+										{wallet?.balance?.referral
+											? numberWithCommas(
+													Number(wallet?.balance?.referral).toFixed(2)
+											  )
+											: 0}
+									</h5>
+									<small>Referral</small>
+								</div>
 								<div className="col text-center">
 									<h5 className="fw-bold">
 										{nairaSign}
@@ -384,7 +397,7 @@ const Wallets = () => {
 export default Wallets;
 
 const MoveFund = ({ isOpen, back }) => {
-	const { bonus, commission, manageWallet } = useContext(GlobalState);
+	const { bonus, commission, manageWallet, referral } = useContext(GlobalState);
 
 	let [loading, setLoading] = useState(false),
 		[submit, setSubmit] = useState(false);
@@ -403,6 +416,14 @@ const MoveFund = ({ isOpen, back }) => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [isOpen, submit, bonus?.isMoved]);
+	
+	useEffect(() => {
+		if (isOpen === "referral" && submit && referral?.isMoved) {
+			setSubmit(false);
+			back();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isOpen, submit, referral?.isMoved]);
 
 	useEffect(() => {
 		if (isOpen === "commission" && submit && commission?.isMoved) {
