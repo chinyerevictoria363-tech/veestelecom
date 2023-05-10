@@ -2337,11 +2337,21 @@ export const WebhookMonnify = async (req, res) => {
 			"monnify-webhook"
 		);
 
-		var usecase = await UseCaseModel.find();
+		var usecase = await UseCaseModel.find(),
+			walletId;
 
-		var walletId = await WalletModel.findOne({
-			wallet_id: eventData?.product?.reference,
-		});
+		if (eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT") {
+			walletId = await WalletModel.findOne({
+				wallet_id: eventData?.product?.reference,
+			});
+		} else {
+			let userId = await UserModel.findOne({
+				email: eventData?.customer?.email,
+			});
+			if (userId) {
+				walletId = await WalletModel.findOne({ user: userId?._id });
+			}
+		}
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.transactionReference": eventData?.transactionReference,
@@ -2349,7 +2359,7 @@ export const WebhookMonnify = async (req, res) => {
 
 		if (!findPender && walletId) {
 			try {
-				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 					user: walletId?.user,
 					title: "wallet",
 				});
@@ -2365,10 +2375,19 @@ export const WebhookMonnify = async (req, res) => {
 				type: "credit",
 				title: "wallet",
 				usage: "wallet",
-				description: "User funded wallet through virtual account",
+				description: `User funded wallet through ${
+					eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
+						? "virtual account"
+						: eventData?.paymentMethod?.trim()?.toLowerCase()
+				}`,
 				data: eventData,
 				amount: Number(eventData?.settlementAmount),
-				item_id: wallet_item_id,
+				item_id:
+					eventData?.product?.type?.toUpperCase() !== "RESERVED_ACCOUNT"
+						? eventData?.product?.reference?.includes("WH|W")
+							? eventData?.product?.reference
+							: wallet_item_id
+						: wallet_item_id,
 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
 				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
 			});
@@ -2389,7 +2408,10 @@ export const WebhookMonnify = async (req, res) => {
 				amount: eventData?.settlementAmount,
 				statusText: eventType,
 				status: true,
-				type: "virtual",
+				type:
+					eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
+						? "virtual"
+						: eventData?.paymentMethod?.trim()?.toLowerCase(),
 				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
 				wallet: newWallet,
 				provider: "monnify",
