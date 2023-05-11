@@ -129,7 +129,8 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 				?.sort((a, b) => a?.price - b?.price)
 				?.filter(
 					item =>
-						item?.category?.categoryId?.toLowerCase() === buy?.name?.toLowerCase()
+						item?.category?.categoryId?.toLowerCase() ===
+						buy?.name?.toLowerCase()
 				);
 			setType(newOne);
 		}
@@ -161,7 +162,8 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 		if (buy?.name && buy?.planId) {
 			let item = data?.dataToBuy?.find(
 				item =>
-					item?.category?.categoryId?.toLowerCase() === buy?.name?.toLowerCase() &&
+					item?.category?.categoryId?.toLowerCase() ===
+						buy?.name?.toLowerCase() &&
 					Number(item?.planId) === Number(buy?.planId)
 			);
 
@@ -304,7 +306,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 											: buy?.name?.split(" ")[0],
 									});
 									let findCate = category?.data?.find(
-										item => item?.name === buy?.name
+										item => item?.categoryId === buy?.name
 									);
 
 									if (findCate?.enabler !== "enable")
