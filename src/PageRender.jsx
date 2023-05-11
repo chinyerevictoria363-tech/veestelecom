@@ -41,7 +41,10 @@ const PageRender = () => {
 			}
 		}
 		if (auth?.isAuth) {
-			if (page === "login" && page === "register") {
+			if (page === "register") {
+				navigate("/");
+			}
+			if (page === "login") {
 				navigate("/");
 			}
 		}
