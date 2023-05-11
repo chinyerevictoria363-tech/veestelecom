@@ -41,7 +41,7 @@ const PageRender = () => {
 			}
 		}
 		if (auth?.isAuth) {
-			if (page === "login" || page === "register") {
+			if (page === "login" && page === "register") {
 				navigate("/");
 			}
 		}
@@ -57,8 +57,6 @@ const PageRender = () => {
 		else pageName = `${page}/${id}/${"[id]"}`;
 	} else if (id) {
 		if (page === "products" && escapeProducts.includes(id))
-			pageName = `${page}/${id}`;
-		else if (page === "transactions" && escape.includes(id))
 			pageName = `${page}/${id}`;
 		else if (page === "wallets" && escapeWallet.includes(id))
 			pageName = `${page}/${id}`;
