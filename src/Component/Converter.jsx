@@ -29,14 +29,8 @@ const MainConvert = () => {
 export default MainConvert;
 
 const ConvertTop = () => {
-	const {
-		converterServices,
-		network,
-		converter,
-		settings,
-		usecase,
-		returnErrors,
-	} = useContext(GlobalState);
+	const { converterServices, network, converter, usecase, returnErrors } =
+		useContext(GlobalState);
 	let init = {
 			account_number: "",
 			account_name: "",
@@ -156,14 +150,16 @@ const ConvertTop = () => {
 	useEffect(() => {
 		if (state?.amount) {
 			let commission = 80;
-			if (settings?.settings?.airtimeToCashCommission)
-				commission = settings?.settings?.airtimeToCashCommission;
+			let sendTO = converter?.numbers?.find(
+				item => item?.network?.toLowerCase() === state?.network?.toLowerCase()
+			);
+			if (sendTO) commission = sendTO?.percentage;
 
 			setReturnValue(
 				Number(Number(state?.amount) * (commission / 100)).toFixed(2)
 			);
 		}
-	}, [state?.amount, settings?.settings]);
+	}, [state?.amount, converter?.numbers, state?.network]);
 
 	useEffect(() => {
 		if (state?.network) {
