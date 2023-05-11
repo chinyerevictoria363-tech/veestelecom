@@ -241,7 +241,8 @@ export const addConversion = async (req, res) => {
 			credit_mode,
 		} = req?.body;
 
-		let creditMode = ["bank", "wallet"],errArr = []
+		let creditMode = ["bank", "wallet"],
+			errArr = [];
 
 		if (!creditMode?.includes(credit_mode))
 			return ErrorResponse(res, 400, "", "", [
@@ -277,12 +278,12 @@ export const addConversion = async (req, res) => {
 		if (credit_mode === "bank") {
 			if (!bank_name)
 				errArr.push({ msg: "Bank name is required", param: "bank_name" });
-			if (!bank_name)
+			if (!account_number)
 				errArr.push({
 					msg: "Account number is required",
 					param: "account_number",
 				});
-			if (!bank_name)
+			if (!account_name)
 				errArr.push({ msg: "Account name is required", param: "account_name" });
 		}
 
@@ -471,7 +472,7 @@ export const successUpdate = async (req, res) => {
 				return ErrorResponse(res, 400, error.message);
 			}
 
-			let amount,
+			var amount,
 				commission = Number(percentageFind?.percentage) / 100;
 
 			amount = Number(commission) * Number(findId?.amount);
