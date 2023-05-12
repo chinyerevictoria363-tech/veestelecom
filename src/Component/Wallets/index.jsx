@@ -635,7 +635,9 @@ const MakeCardsFlutter = ({ isOpen, back, back2, apiKey }) => {
 			// console.log({ payment_data });
 			try {
 				setLoading(true);
-				var resp = await axios.get(`/api/v2/wallet/generate-wallet-reference`);
+				var resp = await axios.get(
+					`/api/v1/wallet/generate-wallet-reference?amount=${amount}`
+				);
 				// console.log({ resp: resp?.data });
 				setReference(resp?.data?.data);
 				setLoading(false);
@@ -1061,7 +1063,9 @@ export const MakeCardsPaystack = ({ isOpen, back, back2, apiKey }) => {
 			// console.log({ payment_data });
 			try {
 				setLoading(true);
-				var resp = await axios.get(`/api/v2/wallet/generate-wallet-reference`);
+				var resp = await axios.get(
+					`/api/v1/wallet/generate-wallet-reference?amount=${amount}`
+				);
 				// console.log({ resp: resp?.data });
 				setReference(resp?.data?.data);
 				setLoading(false);
