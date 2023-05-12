@@ -38,6 +38,7 @@ router
 		try {
 			let {
 				electricityCommission,
+				educationCommission,
 				cablesCommission,
 				mobile9Commission,
 				airtelCommission,
@@ -73,6 +74,9 @@ router
 					electricityCommission: electricityCommission
 						? electricityCommission
 						: newSet?.electricityCommission,
+					educationCommission: educationCommission
+						? educationCommission
+						: newSet?.educationCommission,
 					cablesCommission: cablesCommission
 						? cablesCommission
 						: newSet?.cablesCommission,
