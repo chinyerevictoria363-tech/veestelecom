@@ -629,7 +629,7 @@ const ConverterHistory = () => {
 			</div>
 			<ModalComponents
 				title={"Decline conversion"}
-				isOpen={isDecline}
+				isOpen={isDecline ? true : false}
 				back={() => {
 					setIsDecline(false);
 				}}>
@@ -665,17 +665,26 @@ const ConverterHistory = () => {
 			</ModalComponents>
 			<ModalComponents
 				title={"Mark as done"}
-				isOpen={isUpdate}
+				isOpen={isUpdate ? true : false}
 				back={() => {
 					setIsUpdate(false);
 				}}>
 				<div className="downH2 d-flex">
 					<div className="my-auto w-100">
-						<p className="text-center">Has the transaction been completed?</p>
+						<p className="text-center">
+							Has the transaction been completed?
+							<span className="d-block">
+								{isUpdate?.credit_mode === "wallet"
+									? `Proceed to auto credit user`
+									: ``}
+							</span>
+						</p>
 						<div className="d-flex w-100">
 							<Buttons
 								loading={loading2}
-								title="confirm"
+								title={
+									isUpdate?.credit_mode === "wallet" ? "approve" : "confirm"
+								}
 								onClick={handleSubmit("converter", "put")}
 								css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
 								width={"w-50"}
