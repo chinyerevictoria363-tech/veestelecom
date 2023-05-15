@@ -126,7 +126,7 @@ export const getCategory = async (req, res) => {
 
 		let category = await CategoryModel.find()
 			.populate("product biller billerList", "name")
-			.select(req?.user?.isAdmin ? "" : "name enabler slug");
+			.select(req?.user?.isAdmin ? "" : "name enabler slug categoryId");
 
 		res.json({
 			msg: `Categories retrieved successfully`,
@@ -407,6 +407,7 @@ export const editCategory = async (req, res) => {
 			{
 				enabler: enabler ? enabler : findId?.enabler,
 				name: name ? newName?.replace(/[_]/g, " ") : findId?.name,
+				categoryId: name ? newName : findId?.categoryId,
 			},
 			{ new: true }
 		);

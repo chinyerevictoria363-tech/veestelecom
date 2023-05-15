@@ -1137,7 +1137,7 @@ export const getBiller = async (req, res) => {
 		let priArr = ["superadmin", "developer", "manager"];
 
 		let billers = await BillerModel.find().select(
-			priArr?.includes(req?.user?.privilege) ? "" : "name slug"
+			priArr?.includes(req?.user?.privilege) ? "" : "name slug billerId"
 		);
 
 		res.json({
