@@ -1326,6 +1326,11 @@ export const getUsers = async (req, res) => {
 				error: errors.array(),
 			});
 
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 200,
+		};
+
 		let { search, type } = req?.query;
 
 		let typeArr = [
