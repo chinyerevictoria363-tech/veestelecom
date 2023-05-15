@@ -11,6 +11,7 @@ import { useParams } from "react-router-dom";
 import { ModalComponents } from "../DefaultHeader";
 import { useReactToPrint } from "react-to-print";
 import { NetworkList2 } from "../Products/airtime";
+import ReactPaginate from "react-paginate";
 
 const TransactionsFolder = ({ subActive = 0 }) => {
 	return (
@@ -88,42 +89,88 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 	}, []);
 
 	let handleLoadMore = async () => {
-		setLoading(true);
+			setLoading(true);
 
-		if (search) {
+			if (search) {
+				await getServicesHistory("all", {
+					limit: Number(
+						transactions?.paginate?.nextPage * transactions?.paginate?.limit
+					),
+					search,
+					streamline,
+				});
+			} else {
+				await getServicesHistory("all", {
+					limit:
+						subActive === 2
+							? Number(
+									transactions?.month_paginate?.nextPage *
+										transactions?.month_paginate?.limit
+							  )
+							: subActive === 1
+							? Number(
+									transactions?.day_paginate?.nextPage *
+										transactions?.day_paginate?.limit
+							  )
+							: Number(
+									transactions?.paginate?.nextPage *
+										transactions?.paginate?.limit
+							  ),
+					streamline,
+				});
+			}
+			setLoading(false);
+		},
+		init = { category: "", network: "", type: "", status: "" },
+		[stateFilter, setStateFilter] = useState(init),
+		[isOpen, setIsOpen] = useState(false),
+		toggle = () => {
+			if (isOpen) setStateFilter(init);
+			setIsOpen(!isOpen);
+		},
+		[loadingFilter, setLoadingFilter] = useState(false),
+		[submit, setSubmit] = useState(false),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setStateFilter({ ...stateFilter, [name]: value });
+			},
+		handleFind = async () => {
+			setLoadingFilter(true);
 			await getServicesHistory("all", {
-				limit: Number(
-					transactions?.paginate?.nextPage * transactions?.paginate?.limit
-				),
 				search,
 				streamline,
+				filter: `${
+					stateFilter?.category ? `&category=${stateFilter?.category}` : ""
+				}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
+					stateFilter?.status ? `&status=${stateFilter?.status}` : ""
+				}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`,
 			});
-		} else {
-			await getServicesHistory("all", {
-				limit:
-					subActive === 2
-						? Number(
-								transactions?.month_paginate?.nextPage *
-									transactions?.month_paginate?.limit
-						  )
-						: subActive === 1
-						? Number(
-								transactions?.day_paginate?.nextPage *
-									transactions?.day_paginate?.limit
-						  )
-						: Number(
-								transactions?.paginate?.nextPage * transactions?.paginate?.limit
-						  ),
-				streamline,
-			});
+			setLoadingFilter(false);
+			setSubmit(true);
+		};
+
+	useEffect(() => {
+		if (submit && transactions?.isFound) {
+			setSubmit(false);
+			toggle();
 		}
-		setLoading(false);
-	};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, transactions?.isFound]);
 
 	if (!state) return <></>;
 
 	return (
 		<>
+			{page === "transactions" && (
+				<Buttons
+					title={"filter"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
+					width={"w-25 w25"}
+					onClick={toggle}
+					style={{ borderRadius: "30px" }}
+				/>
+			)}
 			{page !== "dashboard" && subActive === 0 && (
 				<>
 					<div className="w-50 w50">
@@ -139,7 +186,7 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 					</div>
 				</>
 			)}
-			<TransactionsData
+			<NewPaginate
 				state={page !== "dashboard" ? state : state?.slice(0, 10)}
 				setThisData={setThisData}
 				setState={setState}
@@ -201,6 +248,15 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 				}}
 				thisData={thisData}
 				setThisData={setThisData}
+			/>
+			<FindDetails
+				isOpen={isOpen}
+				back={toggle}
+				state={stateFilter}
+				textChange={textChange}
+				handleFind={handleFind}
+				loading={loadingFilter}
+				filter
 			/>
 		</>
 	);
@@ -956,4 +1012,182 @@ export const TopFolder = ({ setSubActive }) => {
 	];
 
 	return <ThreeBoxBar list={usersArr} setSubActive={setSubActive} />;
+};
+
+export const FindDetails = ({
+	state,
+	textChange,
+	handleFind,
+	loading,
+	isOpen,
+	back,
+	notype,
+	filter,
+}) => {
+	let { network, category } = useContext(GlobalState);
+	return (
+		<>
+			<ModalComponents
+				isOpen={isOpen}
+				toggle={back}
+				title={`${filter ? "Filter" : "Query"} selection`}>
+				<>
+					{!notype && (
+						<div className="mb-4">
+							<label htmlFor="Type">Type</label>
+							<select
+								className="form-control py-3 py-md-4 text-capitalize form-select"
+								name="type"
+								placeholder="Type"
+								value={state?.type}
+								onChange={textChange("type")}
+								id="type">
+								<option value="">select type</option>
+								<option value="data">Data</option>
+								<option value="airtime">Airtime</option>
+								<option value="cables">Cables subscription</option>
+								<option value="electricity">Bills payment</option>
+								<option value="airtime_pin">Recharge</option>
+								<option value="education">Education</option>
+							</select>
+						</div>
+					)}
+					<div className="mb-4">
+						<label htmlFor="Network">Network</label>
+						<select
+							className="form-control py-3 py-md-4 text-capitalize form-select"
+							name="network"
+							placeholder="Network"
+							value={state?.network}
+							onChange={textChange("network")}
+							id="network">
+							<option value="">select network</option>
+							{network?.data?.map((item, i) => (
+								<option value={item?.name} key={i}>
+									{item?.name}
+								</option>
+							))}
+						</select>
+					</div>
+					<div className="mb-4">
+						<label htmlFor="Category">Category</label>
+						<select
+							className="form-control py-3 py-md-4 text-capitalize form-select"
+							name="category"
+							placeholder="Category"
+							value={state?.category}
+							onChange={textChange("category")}
+							id="category">
+							<option value="">select category</option>
+							{category?.data?.map((item, i) => (
+								<option value={item?.categoryId} key={i}>
+									{item?.name}
+								</option>
+							))}
+						</select>
+					</div>
+					{filter && (
+						<div className="mb-4">
+							<label htmlFor="Status">Status</label>
+							<select
+								className="form-control py-3 py-md-4 text-capitalize form-select"
+								name="status"
+								placeholder="Status"
+								value={state?.status}
+								onChange={textChange("status")}
+								id="status">
+								<option value="">select status</option>
+								<option value={200}>Successful</option>
+								<option value={400}>Pending</option>
+								<option value={300}>Failed</option>
+							</select>
+						</div>
+					)}
+					<Buttons
+						title={filter ? "Filter" : "Query"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						onClick={handleFind}
+						loading={loading}
+						style={{ borderRadius: "30px" }}
+					/>
+				</>
+			</ModalComponents>
+		</>
+	);
+};
+
+export let NewPaginate = ({ state, setThisData, setState, type, criteria }) => {
+	let [range, setRange] = useState(10),
+		{ page } = useParams();
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+
+	return (
+		<>
+			{page !== "dashboard" && <MainRanger range={range} setRange={setRange} />}
+			<TransactionsData
+				state={currentItems}
+				setThisData={setThisData}
+				setState={setState}
+				type={type}
+				criteria={criteria}
+			/>
+			{page !== "dashboard" && (
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			)}
+		</>
+	);
+};
+
+export const MainPaginate = ({ handlePageClick, pageCount }) => (
+	<ReactPaginate
+		breakLabel="..."
+		nextLabel=">"
+		onPageChange={handlePageClick}
+		pageRangeDisplayed={5}
+		pageCount={pageCount}
+		previousLabel="<"
+		renderOnZeroPageCount={null}
+		className="list-unstyled d-flex align-items-center justify-content-end py-3"
+		pageClassName="mx-1 p-2 border rounded tex-capitalize text-decoration-none"
+		previousClassName="text-decoration-none d-none"
+		nextClassName="text-decoration-none d-none"
+		activeClassName="list-group-item-primary"
+	/>
+);
+
+export const MainRanger = ({ range, setRange }) => {
+	let rangeArr = [10, 50, 100, 200, 500, 1000];
+
+	return (
+		<div className="py-3">
+			<div className="col-3 col-md-1">
+				<select
+					className="form-control py-2 form-select"
+					name="range"
+					value={range}
+					onChange={e => {
+						setRange(Number(e.target.value));
+					}}>
+					{rangeArr?.map((item, i) => (
+						<option key={i} value={item}>
+							{item}
+						</option>
+					))}
+				</select>
+			</div>
+		</div>
+	);
 };

@@ -7,6 +7,7 @@ import { ModalComponents } from "./DefaultHeader";
 import moment from "moment";
 import LoadMore, { BottomTab } from "./LoadMore";
 import { BiTrashAlt } from "react-icons/bi";
+import { MainPaginate, MainRanger } from "./Transactions";
 
 const Notification = () => {
 	const { notifications, getNotify, setStateName } = useContext(GlobalState);
@@ -121,17 +122,32 @@ const NotificationList = ({ state, active }) => {
 		}
 	}, [submit, notifications?.isDeleted]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+
 	return (
 		<>
+			<MainRanger setRange={setRange} range={range} />
 			<div className="row mx-0 g-3 g-md-4 g-lg-5 py-3">
-				{state?.length === 0 ? (
+				{currentItems?.length === 0 ? (
 					<EmptyComponent
 						subtitle={`No ${
 							active === 1 ? "outgoing" : "incoming"
 						} notification yet`}
 					/>
 				) : (
-					state?.map((item, i) => (
+					currentItems?.map((item, i) => (
 						<div className="col-sm-6 col-md-3 p-2 p-md-3" key={i}>
 							<div className="rounded10 shadow2 eachProduct p-2 p-md-3 dashHeight">
 								<small className="Lexend fw-bold mb-2 d-md-flex justify-content-md-between">
@@ -191,6 +207,7 @@ const NotificationList = ({ state, active }) => {
 					))
 				)}
 			</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<AddNotification isOpen={isUser} back={toggleNotify} reply={isReply} />
 			<ModalComponents
 				isOpen={isDelete ? true : false}

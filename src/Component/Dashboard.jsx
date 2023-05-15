@@ -15,8 +15,8 @@ const Dashboard = ({ usersArr }) => {
 	let [isRequest, setIsRequest] = useState(""),
 		closeRequest = () => {
 			setIsRequest("");
-		},
-		navigate = useNavigate();
+		};
+	// navigate = useNavigate();
 	useEffect(() => {
 		setStateName("dashboard analysis");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -30,43 +30,41 @@ const Dashboard = ({ usersArr }) => {
 	//   navigate("/settings");
 	// };
 
-  return (
-    <div className="bg-white aboutScreen">
-      <Container className="py-5">
-        <div className="row mx-0 w-100">
-          <div className="col-md-8">
-            <FourBoxBar list={usersArr} />
-            <div className="d-flex flex-column flex-md-row">
-              {auth?.user?.privilege !== "reseller" &&
-                usecase?.usecase?.resellerUpgrade === "enable" && (
-                  <button
-                    onClick={() => setIsRequest("reseller")}
-                    className="btn btn-primary1
-								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 mb-3 mb-md-0 fontReduce2 text-white"
-                  >
-                    become a reseller
-                  </button>
-                )}
-              {auth?.user?.privilege !== "topuser" &&
-                usecase?.usecase?.topuserUpgrade === "enable" && (
-                  <button
-                    onClick={() => setIsRequest("topuser")}
-                    className="btn btn-primary1
-								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 fontReduce2 text-white"
-                  >
-                    become a topuser
-                  </button>
-                )}
-            </div>
-            <ProductList />
-          </div>
-          <MainCalenderComponent />
-        </div>
-        <TransactionsFolder />
-        <BecomeAgent isOpen={isRequest} back={closeRequest} />
-      </Container>
-    </div>
-  );
+	return (
+		<div className="bg-white aboutScreen">
+			<Container className="py-5">
+				<div className="row mx-0 w-100">
+					<div className="col-md-8">
+						<FourBoxBar list={usersArr} />
+						<div className="d-flex flex-column flex-md-row">
+							{auth?.user?.privilege !== "reseller" &&
+								usecase?.usecase?.resellerUpgrade === "enable" && (
+									<button
+										onClick={() => setIsRequest("reseller")}
+										className="btn btn-primary1
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 mb-3 mb-md-0 fontReduce2 text-white">
+										become a reseller
+									</button>
+								)}
+							{auth?.user?.privilege !== "topuser" &&
+								usecase?.usecase?.topuserUpgrade === "enable" && (
+									<button
+										onClick={() => setIsRequest("topuser")}
+										className="btn btn-primary1
+								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-3 fontReduce2 text-white">
+										become a topuser
+									</button>
+								)}
+						</div>
+						<ProductList />
+					</div>
+					<MainCalenderComponent />
+				</div>
+				<TransactionsFolder />
+				<BecomeAgent isOpen={isRequest} back={closeRequest} />
+			</Container>
+		</div>
+	);
 };
 
 export default Dashboard;
