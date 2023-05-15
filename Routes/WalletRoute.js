@@ -29,6 +29,7 @@ import {
 	updateManualApproval,
 	verifyBudpay,
 	WebhookBudpay,
+	WebhookFlutterwave,
 	WebhookLinkPaystack,
 	WebhookMonnify,
 } from "../Controllers/WalletController.js";
@@ -225,5 +226,7 @@ router.route("/manage-webhook").post(WebhookLinkPaystack);
 router.route("/manage-webhook-monnify").post(WebhookMonnify);
 
 router.route("/manage-webhook-budpay").post(WebhookBudpay);
+
+router.route("/manage-webhook-flutterwave").post(WebhookFlutterwave);
 
 export default router;

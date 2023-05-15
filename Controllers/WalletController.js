@@ -891,6 +891,14 @@ export const transferFund = async (req, res) => {
 			findUser = await UserModel?.findById(findUse?.user);
 		}
 
+		if (findUser?._id?.toString() === req?.user?._id?.toString())
+			return ErrorResponse(
+				res,
+				404,
+				"Request denied, you cannot transfer to yourself",
+				"user"
+			);
+
 		var findWallet2 = await WalletModel.findOne(
 			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
 		);
