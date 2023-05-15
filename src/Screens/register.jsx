@@ -154,7 +154,9 @@ const Register = () => {
 						<EyeToggle typePass={typePass2} setTypePass={setTypePass2} />
 					</div>
 					<div className="mb-3">
-						<label htmlFor="referral">Referral Code</label>
+						<label htmlFor="referral">
+							Referral Code <small className="text-muted">(optional)</small>
+						</label>
 						<input
 							type="tel"
 							required
