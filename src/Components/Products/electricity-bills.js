@@ -5,7 +5,7 @@ import { ModalComponents } from "../../Components";
 import { GlobalState } from "../../Data/Context";
 import { useValidation } from "../../Data/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
-import { TransactionDetails, TransactionsData } from "../Transactions";
+import { TransactionDetails, NewPaginate } from "../Transactions";
 
 const ElectricityBill = () => {
   let {
@@ -465,7 +465,7 @@ const ElectricityBillHistory = ({ setThisData, thisData }) => {
 					))
 				)}
 			</div> */}
-      <TransactionsData
+      <NewPaginate
         state={state}
         setState={setState}
         setThisData={setThisData}

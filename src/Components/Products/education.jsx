@@ -5,7 +5,7 @@ import { ModalComponents } from "..";
 import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { useValidation } from "../../Data/useFetch";
-import { TransactionDetails, TransactionsData } from "../Transactions";
+import { TransactionDetails, NewPaginate } from "../Transactions";
 
 const Education = () => {
   let [isOpen, setIsOpen] = useState(false),
@@ -420,7 +420,7 @@ const EducationHistory = () => {
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
-      <TransactionsData
+      <NewPaginate
         state={state}
         setState={setState}
         setThisData={setThisData}

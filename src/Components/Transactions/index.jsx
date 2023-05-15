@@ -11,6 +11,8 @@ import { useParams } from "react-router-dom";
 import { ModalComponents } from "../DefaultHeader";
 import { useReactToPrint } from "react-to-print";
 import { NetworkList2 } from "../Products/airtime";
+import { FindDetails } from "../../Pages/wallets/find-transactions";
+import ReactPaginate from "react-paginate";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }) => {
 	return (
@@ -87,42 +89,88 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 	}, []);
 
 	let handleLoadMore = async () => {
-		setLoading(true);
+			setLoading(true);
 
-		if (search) {
+			if (search) {
+				await getServicesHistory("all", {
+					limit: Number(
+						transactions?.paginate?.nextPage * transactions?.paginate?.limit
+					),
+					search,
+					streamline,
+				});
+			} else {
+				await getServicesHistory("all", {
+					limit:
+						subActive === 2
+							? Number(
+									transactions?.month_paginate?.nextPage *
+										transactions?.month_paginate?.limit
+							  )
+							: subActive === 1
+							? Number(
+									transactions?.day_paginate?.nextPage *
+										transactions?.day_paginate?.limit
+							  )
+							: Number(
+									transactions?.paginate?.nextPage *
+										transactions?.paginate?.limit
+							  ),
+					streamline,
+				});
+			}
+			setLoading(false);
+		},
+		init = { category: "", network: "", type: "", status: "" },
+		[stateFilter, setStateFilter] = useState(init),
+		[isOpen, setIsOpen] = useState(false),
+		toggle = () => {
+			if (isOpen) setStateFilter(init);
+			setIsOpen(!isOpen);
+		},
+		[loadingFilter, setLoadingFilter] = useState(false),
+		[submit, setSubmit] = useState(false),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setStateFilter({ ...stateFilter, [name]: value });
+			},
+		handleFind = async () => {
+			setLoadingFilter(true);
 			await getServicesHistory("all", {
-				limit: Number(
-					transactions?.paginate?.nextPage * transactions?.paginate?.limit
-				),
 				search,
 				streamline,
+				filter: `${
+					stateFilter?.category ? `&category=${stateFilter?.category}` : ""
+				}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
+					stateFilter?.status ? `&status=${stateFilter?.status}` : ""
+				}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`,
 			});
-		} else {
-			await getServicesHistory("all", {
-				limit:
-					subActive === 2
-						? Number(
-								transactions?.month_paginate?.nextPage *
-									transactions?.month_paginate?.limit
-						  )
-						: subActive === 1
-						? Number(
-								transactions?.day_paginate?.nextPage *
-									transactions?.day_paginate?.limit
-						  )
-						: Number(
-								transactions?.paginate?.nextPage * transactions?.paginate?.limit
-						  ),
-				streamline,
-			});
+			setLoadingFilter(false);
+			setSubmit(true);
+		};
+
+	useEffect(() => {
+		if (submit && transactions?.isFound) {
+			setSubmit(false);
+			toggle();
 		}
-		setLoading(false);
-	};
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, transactions?.isFound]);
 
 	if (!state) return <></>;
 
 	return (
 		<>
+			{page === "transactions" && (
+				<Buttons
+					title={"filter"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
+					width={"w-25 w25"}
+					onClick={toggle}
+					style={{ borderRadius: "30px" }}
+				/>
+			)}
 			{page !== "dashboard" && subActive === 0 && (
 				<>
 					<div className="w-50 w50">
@@ -138,7 +186,7 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 					</div>
 				</>
 			)}
-			<TransactionsData
+			<NewPaginate
 				state={page !== "dashboard" ? state : state?.slice(0, 10)}
 				setThisData={setThisData}
 				setState={setState}
@@ -200,6 +248,15 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 				}}
 				thisData={thisData}
 				setThisData={setThisData}
+			/>
+			<FindDetails
+				isOpen={isOpen}
+				back={toggle}
+				state={stateFilter}
+				textChange={textChange}
+				handleFind={handleFind}
+				loading={loadingFilter}
+				filter
 			/>
 		</>
 	);
@@ -327,7 +384,7 @@ export const SubMyTransactionsFolder = ({ subActive = 0 }) => {
 					</div>
 				</>
 			)}
-			<TransactionsData
+			<NewPaginate
 				state={page !== "dashboard" ? state2 : state2?.slice(0, 10)}
 				setThisData={setThisData}
 				setState={setState2}
@@ -1182,5 +1239,75 @@ export const TopFolder = ({ active = 0, setSubActive }) => {
 			list={active === 1 ? usersArr2 : usersArr}
 			setSubActive={setSubActive}
 		/>
+	);
+};
+
+export let NewPaginate = ({ state, setThisData, setState, type, criteria }) => {
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+
+	return (
+		<>
+			<MainRanger setRange={setRange} range={range} />
+			<TransactionsData
+				state={currentItems}
+				setThisData={setThisData}
+				setState={setState}
+				type={type}
+				criteria={criteria}
+			/>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+		</>
+	);
+};
+
+export const MainPaginate = ({ handlePageClick, pageCount }) => (
+	<ReactPaginate
+		breakLabel="..."
+		nextLabel=">"
+		onPageChange={handlePageClick}
+		pageRangeDisplayed={5}
+		pageCount={pageCount}
+		previousLabel="<"
+		renderOnZeroPageCount={null}
+		className="list-unstyled d-flex align-items-center justify-content-end py-3"
+		pageClassName="mx-1 p-2 border rounded tex-capitalize text-decoration-none"
+		previousClassName="text-decoration-none d-none"
+		nextClassName="text-decoration-none d-none"
+		activeClassName="list-group-item-primary"
+	/>
+);
+
+export const MainRanger = ({ range, setRange }) => {
+	let rangeArr = [10, 50, 100, 200, 500, 1000];
+
+	return (
+		<div className="py-3">
+			<div className="col-3 col-md-1">
+				<select
+					className="form-control py-2 form-select"
+					name="range"
+					value={range}
+					onChange={e => {
+						setRange(Number(e.target.value));
+					}}>
+					{rangeArr?.map((item, i) => (
+						<option key={i} value={item}>
+							{item}
+						</option>
+					))}
+				</select>
+			</div>
+		</div>
 	);
 };

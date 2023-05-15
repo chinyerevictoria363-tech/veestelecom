@@ -5,6 +5,7 @@ import { Container } from "reactstrap";
 import { EmptyComponent, Loader } from "../../../Utils";
 import moment from "moment";
 import { WalletDetails } from "../../../Components/Wallets";
+import { MainPaginate, MainRanger } from "../../../Components/Transactions";
 
 const UserWallet = () => {
 	const { allUsers, setStateName, manageUserActiveness } =
@@ -54,7 +55,6 @@ const UserWallet = () => {
 export default UserWallet;
 
 export const WalletHistoryList = ({ state }) => {
-	const { numberWithCommas, nairaSign } = useContext(GlobalState);
 	let [thisData, setThisData] = useState(null);
 	return (
 		<>
@@ -78,6 +78,16 @@ export const WalletHistoryList = ({ state }) => {
 					date
 				</div>
 			</div>
+			<NewWalletPaginate state={state} setThisData={setThisData} />
+			<WalletDetails setThisData={setThisData} thisData={thisData} />
+		</>
+	);
+};
+
+let WalletDeals = ({ state, setThisData }) => {
+	let { nairaSign, numberWithCommas } = useContext(GlobalState);
+	return (
+		<>
 			{state?.length === 0 ? (
 				<EmptyComponent subtitle={"User wallet history is empty"} />
 			) : (
@@ -114,7 +124,29 @@ export const WalletHistoryList = ({ state }) => {
 					</div>
 				))
 			)}
-			<WalletDetails setThisData={setThisData} thisData={thisData} />
+		</>
+	);
+};
+
+export let NewWalletPaginate = ({ state, setThisData }) => {
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+
+	return (
+		<>
+			<MainRanger range={range} setRange={setRange} />
+			<WalletDeals state={currentItems} setThisData={setThisData} />
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };

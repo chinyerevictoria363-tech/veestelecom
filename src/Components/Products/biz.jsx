@@ -3,7 +3,7 @@ import { Container } from "reactstrap";
 import { Buttons, EmptyComponent } from "../../Utils";
 import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
-import { TransactionDetails, TransactionsData } from "../Transactions";
+import { TransactionDetails, NewPaginate } from "../Transactions";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 
@@ -59,7 +59,7 @@ const MainBizHistory = () => {
 
 	return (
 		<div className="py-5">
-			<TransactionsData
+			<NewPaginate
 				state={data}
 				setState={setData}
 				setThisData={setThisData}

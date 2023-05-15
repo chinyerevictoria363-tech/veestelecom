@@ -4,7 +4,7 @@ import { Container } from "reactstrap";
 import { GlobalState } from "../../../Data/Context";
 import {
 	TransactionDetails,
-	TransactionsData,
+	NewPaginate,
 } from "../../../Components/Transactions";
 import { Loader } from "../../../Utils";
 
@@ -46,7 +46,7 @@ const UserPurchase = () => {
 				<Loader />
 			) : (
 				<Container className="py-5">
-					<TransactionsData
+					<NewPaginate
 						state={state}
 						setState={setState}
 						setThisData={setThisData}

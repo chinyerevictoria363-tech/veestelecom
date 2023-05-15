@@ -4,6 +4,7 @@ import { Container } from "reactstrap";
 import moment from "moment";
 import LoadMore, { BottomTab } from "../../Components/LoadMore";
 import { MainTransFinder } from "./find-transactions";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const BonusData = () => {
 	let { setStateName, stat } = useContext(GlobalState);
@@ -80,52 +81,69 @@ export const DataCommission = () => {
 		setState(transactions?.data);
 	}, [transactions?.data]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
 	if (!state) return;
 
+	const endOffset = itemOffset + range;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+
 	return (
-		<div className="pb-5 my-5">
-			<div className="bland row mx-0 py-3 px-0 text-capitalize">
-				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
-					date
-				</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
-					Description
-				</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">Amount</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">Sold at</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">Profit</div>
-			</div>
-			<div className="bland2 row mx-0">
-				{state?.map((item, index) => (
-					<div key={index} className="row mx-0 py-3 px-0 border-bottom">
-						<div className="col textTrunc fontReduce2 my-auto">{index + 1}</div>
-						<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-							{moment(item?.createdAt).format("L")}
-						</div>
-						<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
-							{item?.description}
-						</div>
-						<div className="col textTrunc fontReduce2 my-auto">
-							{nairaSign} {numberWithCommas(item?.amount - item?.profit)}
-						</div>
-						<div className="col textTrunc fontReduce2 my-auto">
-							{nairaSign} {numberWithCommas(item?.amount)}
-						</div>
-						<div className="col textTrunc fontReduce2 my-auto">
-							{nairaSign} {numberWithCommas(item?.profit)}
-						</div>
+		<>
+			<MainRanger setRange={setRange} range={range} />
+			<div className="py-5">
+				<div className="bland row mx-0 py-3 px-0 text-capitalize">
+					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
+						date
 					</div>
-				))}
+					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
+						Description
+					</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">Amount</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">Sold at</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">Profit</div>
+				</div>
+				<div className="bland2 row mx-0">
+					{currentItems?.map((item, index) => (
+						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
+							<div className="col textTrunc fontReduce2 my-auto">
+								{index + 1}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
+								{item?.description}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto">
+								{nairaSign} {numberWithCommas(item?.amount - item?.profit)}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto">
+								{nairaSign} {numberWithCommas(item?.amount)}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto">
+								{nairaSign} {numberWithCommas(item?.profit)}
+							</div>
+						</div>
+					))}
+				</div>
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+				<BottomTab state={state} paginate={transactions?.paginate_data} />
+				<LoadMore
+					next={transactions?.paginate_data?.next}
+					handleLoadMore={handleLoadMore}
+					loading={loading}
+				/>
 			</div>
-			<BottomTab state={state} paginate={transactions?.paginate_data} />
-			<LoadMore
-				next={transactions?.paginate_data?.next}
-				handleLoadMore={handleLoadMore}
-				loading={loading}
-			/>
-		</div>
+		</>
 	);
 };
-
-

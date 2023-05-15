@@ -10,6 +10,7 @@ import LoadMore, { BottomTab } from "./LoadMore";
 import { ModalComponents } from "./DefaultHeader";
 import { BiCheck, BiDotsHorizontalRounded } from "react-icons/bi";
 import { HiThumbDown } from "react-icons/hi";
+import { MainPaginate, MainRanger } from "./Transactions";
 
 const MainConvert = () => {
 	let { setStateName, auth } = useContext(GlobalState);
@@ -539,16 +540,28 @@ const ConverterHistory = () => {
 		setSubmit(true);
 	};
 
-	if (!state) return;
-	// console.log({ state, converter });
+	let [range, setRange] = useState(10);
 
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<>
-			<div className="pb-5 mt-5">
+			<div className="py-5">
 				<h3 className="Lexend text-capitalize mb-2 fontReduceBig">
 					{" "}
 					conversion history
 				</h3>
+		<MainRanger  setRange={setRange} range={range}/>
 				<div className="bland row mx-0 p-3 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
 						ID
@@ -568,7 +581,7 @@ const ConverterHistory = () => {
 					<div className="col textTrunc fontReduce fw-bold Lexend">action</div>
 				</div>
 				<div className="bg-white row mx-0">
-					{state?.map((item, index) => (
+					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3">
 							<div className="col d-none d-md-flex textTrunc my-auto fontReduce2">
 								{item?.item_id}
@@ -620,6 +633,7 @@ const ConverterHistory = () => {
 						</div>
 					))}
 				</div>
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 				<BottomTab state={state} paginate={converter?.paginate} />
 				<LoadMore
 					next={converter?.paginate?.next}

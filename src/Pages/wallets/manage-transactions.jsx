@@ -3,6 +3,7 @@ import { Container } from "reactstrap";
 // import { MainCalenderComponent } from "../../Components/Dashboard";
 import { GlobalState } from "../../Data/Context";
 import moment from "moment";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const Transactions = () => {
 	let { setStateName, stat } = useContext(GlobalState);
@@ -93,11 +94,24 @@ let MainTransactionsStatData = ({ state, factor }) => {
 		}
 	}, [state]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 
 	return (
 		<>
 			<div className="py-5">
+				<MainRanger setRange={setRange} range={range} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Data</div>
@@ -112,7 +126,7 @@ let MainTransactionsStatData = ({ state, factor }) => {
 					</div>
 				</div>
 				<div className="bland2 row mx-0">
-					{state?.map((item, index) => (
+					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col text-capitalize textTrunc fontReduce3 textTrunc2 my-auto">
 								{factor === "day"
@@ -125,21 +139,24 @@ let MainTransactionsStatData = ({ state, factor }) => {
 								{/* {item?.[factor]} */}
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								{nairaSign} {numberWithCommas(Number(item?.dataTotal).toFixed(2))}
+								{nairaSign}{" "}
+								{numberWithCommas(Number(item?.dataTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
 									({numberWithCommas(item?.dataCount)} time
 									{item?.dataCount !== 1 ? "s" : ""})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								{nairaSign} {numberWithCommas(Number(item?.airtimeTotal).toFixed(2))}
+								{nairaSign}{" "}
+								{numberWithCommas(Number(item?.airtimeTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
 									({numberWithCommas(item?.airtimeCount)} time
 									{item?.airtimeCount !== 1 ? "s" : ""})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								{nairaSign} {numberWithCommas(Number(item?.cablesTotal).toFixed(2))}
+								{nairaSign}{" "}
+								{numberWithCommas(Number(item?.cablesTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
 									({numberWithCommas(item?.cablesCount)} time
 									{item?.cablesCount !== 1 ? "s" : ""})
@@ -154,14 +171,16 @@ let MainTransactionsStatData = ({ state, factor }) => {
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								{nairaSign} {numberWithCommas(Number(item?.bizTotal).toFixed(2))}
+								{nairaSign}{" "}
+								{numberWithCommas(Number(item?.bizTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
 									({numberWithCommas(item?.bizCount)} time
 									{item?.bizCount !== 1 ? "s" : ""})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								{nairaSign} {numberWithCommas(Number(item?.educationTotal).toFixed(2))}
+								{nairaSign}{" "}
+								{numberWithCommas(Number(item?.educationTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
 									({numberWithCommas(item?.educationCount)} time
 									{item?.educationCount !== 1 ? "s" : ""})
@@ -170,6 +189,7 @@ let MainTransactionsStatData = ({ state, factor }) => {
 						</div>
 					))}
 				</div>
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend"></div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">

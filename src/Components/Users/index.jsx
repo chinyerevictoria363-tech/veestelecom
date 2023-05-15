@@ -14,6 +14,7 @@ import icon3 from "../../Assets/Money.png";
 import { ClipLoader } from "react-spinners";
 import { HiThumbDown, HiThumbUp } from "react-icons/hi";
 import { MakeBonus } from "../../Pages/wallets/give-bonus";
+import { MainPaginate, MainRanger } from "../Transactions";
 
 const Users = () => {
 	return <div>Users</div>;
@@ -132,7 +133,19 @@ export const UserListOne = () => {
 			setData(page === "dashboard" ? users?.users?.slice(0, 10) : users?.users);
 	}, [users?.users, page, users?.isFound, users?.mainSearch]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!data) return;
+
+	const currentItems = data.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(data.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % data.length;
+		setItemOffset(newOffset);
+	};
 
 	let actionArr = [
 		{
@@ -173,6 +186,7 @@ export const UserListOne = () => {
 							onChange={e => setSearch(e.target.value)}
 						/>
 					</div>
+					<MainRanger range={range} setRange={setRange} />
 				</>
 			)}
 			<div className="bland row mx-0 py-3 text-capitalize">
@@ -199,10 +213,10 @@ export const UserListOne = () => {
 				</div>
 			</div>
 			<div className="bland2 row mx-0">
-				{data?.length === 0 ? (
+				{currentItems?.length === 0 ? (
 					<EmptyComponent subtitle={"Users' list is empty"} />
 				) : (
-					data?.map((item, index) => (
+					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3 border-bottom">
 							<div className="col fontReduce2 textTrunc my-auto">
 								<div className="d-flex align-items-center w-100">
@@ -287,6 +301,10 @@ export const UserListOne = () => {
 			</div>
 			{page !== "dashboard" && (
 				<>
+					<MainPaginate
+						handlePageClick={handlePageClick}
+						pageCount={pageCount}
+					/>
 					<BottomTab
 						state={data}
 						paginate={users?.isFound ? users?.search_paginate : users?.paginate}
@@ -527,7 +545,19 @@ export const AdminDetails = ({ privilege }) => {
 		reseller?.isUpdated,
 		topuser?.isUpdated,
 	]);
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!data) return;
+
+	const currentItems = data.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(data.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % data.length;
+		setItemOffset(newOffset);
+	};
 
 	let actionArr = [
 		{
@@ -575,6 +605,7 @@ export const AdminDetails = ({ privilege }) => {
 								onChange={e => setSearch(e.target.value)}
 							/>
 						</div>
+						<MainRanger range={range} setRange={setRange} />
 					</>
 				)}
 				<div className="bland row mx-0 py-3 text-capitalize">
@@ -601,10 +632,10 @@ export const AdminDetails = ({ privilege }) => {
 					</div>
 				</div>
 				<div className="bland2 row mx-0">
-					{data?.length === 0 ? (
+					{currentItems?.length === 0 ? (
 						<EmptyComponent subtitle={`${privilege}' list is empty`} />
 					) : (
-						data?.map((item, index) => (
+						currentItems?.map((item, index) => (
 							<div key={index} className="row mx-0 p-3 border-bottom">
 								<div className="col fontReduce2 textTrunc my-auto">
 									<div className="d-flex align-items-center w-100">
@@ -690,6 +721,14 @@ export const AdminDetails = ({ privilege }) => {
 				</div>
 				<>
 					<>
+						{page !== "dashboard" && (
+							<>
+								<MainPaginate
+									handlePageClick={handlePageClick}
+									pageCount={pageCount}
+								/>
+							</>
+						)}
 						<BottomTab
 							state={data}
 							paginate={

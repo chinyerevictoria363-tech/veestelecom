@@ -4,6 +4,7 @@ import LoadMore, { BottomTab } from "../../Components/LoadMore";
 import { GlobalState } from "../../Data/Context";
 import { EmptyComponent } from "../../Utils";
 import moment from "moment";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const Activities = () => {
 	let { setStateName, activity, getReload, getActivity } =
@@ -61,11 +62,24 @@ const Activities = () => {
 		setLoading(false);
 	};
 
-	if (!state) return <></>;
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
+				<MainRanger setRange={setRange} range={range} />
 				<h4 className="Lexend">All activities</h4>
 				<div className="w-50 w50 mb-3">
 					<input
@@ -85,10 +99,10 @@ const Activities = () => {
 						<div className="col textTrunc Lexend">Action</div>
 						<div className="col textTrunc Lexend">Date</div>
 					</div>
-					{state?.length === 0 ? (
+					{currentItems?.length === 0 ? (
 						<EmptyComponent subtitle={"Activity is empty"} />
 					) : (
-						state?.map((it, i) => (
+						currentItems?.map((it, i) => (
 							<div key={i} className="row mx-0 py-3 border-bottom myCursor">
 								<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4">
 									{i + 1}
@@ -105,6 +119,10 @@ const Activities = () => {
 							</div>
 						))
 					)}
+					<MainPaginate
+						handlePageClick={handlePageClick}
+						pageCount={pageCount}
+					/>
 					<BottomTab state={state} paginate={activity?.paginate} />
 					<LoadMore
 						next={activity?.paginate?.next}

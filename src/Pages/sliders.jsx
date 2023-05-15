@@ -8,6 +8,7 @@ import { BiTrashAlt } from "react-icons/bi";
 import { HiThumbDown, HiThumbUp } from "react-icons/hi";
 import { BsPen } from "react-icons/bs";
 import { ClipLoader } from "react-spinners";
+import { MainPaginate, MainRanger } from "../Components/Transactions";
 
 const Sliders = () => {
 	let { setStateName } = useContext(GlobalState);
@@ -62,10 +63,23 @@ const SliderList = ({ setData }) => {
 		setState(sliders?.sliders);
 	}, [sliders?.sliders]);
 
+let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
 
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<div className="py-5">
+			<MainRanger  setRange={setRange} range={range}/>
 			<div className="bland row m-0 p-3 text-capitalize">
 				<div className="col Lexend fw-bold">Name</div>
 				<div className="col Lexend fw-bold">Image</div>
@@ -75,10 +89,10 @@ const SliderList = ({ setData }) => {
 				<div className="col Lexend fw-bold">Action</div>
 			</div>
 			<div className="bg-white row m-0 p-3">
-				{state?.length === 0 ? (
+				{currentItems?.length === 0 ? (
 					<EmptyComponent subtitle={"Slider collection empty"} />
 				) : (
-					state?.map((item, index) => (
+					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3 border-bottom">
 							<div className="col my-auto">{item?.title}</div>
 							<div className="col">
@@ -113,7 +127,7 @@ const SliderList = ({ setData }) => {
 												...item,
 												enabler:
 													item?.enabler === "enable" ? "disable" : "enable",
-											},
+												},
 											item?._id,
 											"edit"
 										);
@@ -122,11 +136,11 @@ const SliderList = ({ setData }) => {
 									className="btn btn-primary1 text-capitalize p-1 p-md-2 w-100 fontReduce2">
 									{load?.isLoad && load?.loadData === item?._id ? (
 										<ClipLoader color="white" size={16} />
-									) : item?.enabler === "enable" ? (
-										<HiThumbDown />
-									) : (
-										<HiThumbUp />
-									)}
+										) : item?.enabler === "enable" ? (
+											<HiThumbDown />
+											) : (
+												<HiThumbUp />
+												)}
 								</button>
 								<button
 									onClick={() => setData(item)}
@@ -142,15 +156,16 @@ const SliderList = ({ setData }) => {
 									className="btn btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2">
 									{load2?.isLoad && load2?.loadData === item?._id ? (
 										<ClipLoader color="white" size={16} />
-									) : (
-										<BiTrashAlt />
-									)}
+										) : (
+											<BiTrashAlt />
+											)}
 								</button>
 							</div>
 						</div>
 					))
-				)}
+					)}
 			</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</div>
 	);
 };

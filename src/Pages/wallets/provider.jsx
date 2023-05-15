@@ -3,6 +3,7 @@ import { Container } from "reactstrap";
 // import { MainCalenderComponent } from "../../Components/Dashboard";
 import { GlobalState } from "../../Data/Context";
 import moment from "moment";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const Provider = () => {
 	let { setStateName, stat } = useContext(GlobalState);
@@ -94,10 +95,23 @@ let MainProviderStatData = ({ state, factor }) => {
 		}
 	}, [state]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 	return (
 		<>
 			<div className="py-5">
+		<MainRanger  setRange={setRange} range={range}/>
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Monnify</div>
@@ -113,7 +127,7 @@ let MainProviderStatData = ({ state, factor }) => {
 					</div>
 				</div>
 				<div className="bland2 row mx-0">
-					{state?.map((item, index) => (
+					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col text-capitalize textTrunc fontReduce3 textTrunc2 my-auto">
 								{factor === "day"
@@ -168,6 +182,7 @@ let MainProviderStatData = ({ state, factor }) => {
 						</div>
 					))}
 				</div>
+					<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend"></div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">

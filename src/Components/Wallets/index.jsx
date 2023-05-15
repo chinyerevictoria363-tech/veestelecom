@@ -17,6 +17,7 @@ import { usePaystackPayment } from "react-paystack";
 import { WalletForm } from "../../Pages/wallets/manual";
 import { useValidation } from "../../Data/useFetch";
 import { useMonnifyPayment } from "react-monnify";
+import { MainPaginate, MainRanger } from "../Transactions";
 
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
@@ -1926,10 +1927,23 @@ export const BonusCommission = ({ type, general }) => {
 		}
 	}, [type, bonus, commission, general, referral]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
 
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<div className="py-5">
+			<MainRanger  setRange={setRange} range={range}/>
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
 					date
@@ -1945,10 +1959,10 @@ export const BonusCommission = ({ type, general }) => {
 				<div className="col textTrunc fontReduce fw-bold Lexend">Type</div>
 			</div>
 			<div className="bland2 row mx-0">
-				{state?.length === 0 ? (
+				{currentItems?.length === 0 ? (
 					<EmptyComponent subtitle={`${type} list is empty`} />
 				) : (
-					state?.map((item, index) => (
+					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
 								{moment(item?.createdAt).format("L HH:mm A")}
@@ -1978,6 +1992,7 @@ export const BonusCommission = ({ type, general }) => {
 					))
 				)}
 			</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<BottomTab
 				state={state}
 				paginate={
@@ -2255,6 +2270,19 @@ export const WalletDetails = ({ thisData, setThisData }) => {
 
 export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 	const { numberWithCommas, nairaSign } = useContext(GlobalState);
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 	return (
 		<>
 			<div className="w-50 w50 mb-3">
@@ -2267,6 +2295,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 					value={search}
 					onChange={e => setSearch(e.target.value)}
 				/>
+		<MainRanger  setRange={setRange} range={range}/>
 			</div>
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
@@ -2282,10 +2311,10 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
 				<div className="col d-none d-md-flex"></div>
 			</div>
-			{state?.length === 0 ? (
+			{currentItems?.length === 0 ? (
 				<EmptyComponent subtitle={"Wallet is empty"} />
 			) : (
-				state?.map((it, i) => (
+				currentItems?.map((it, i) => (
 					<div
 						onClick={() => setThisData(it)}
 						key={i}
@@ -2344,7 +2373,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 										it?.type === "credit"
 											? "list-group-item-success"
 											: "list-group-item-danger"
-									}`}>
+										}`}>
 									<BiDotsHorizontalRounded size={24} />
 								</div>
 							</div>
@@ -2352,6 +2381,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 					</div>
 				))
 			)}
+	<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };
@@ -2683,6 +2713,20 @@ export const PendingHistoryData = ({
 	setThisData,
 }) => {
 	const { numberWithCommas, nairaSign } = useContext(GlobalState);
+
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 	return (
 		<>
 			<div className="w-50 w50 mb-3">
@@ -2695,6 +2739,7 @@ export const PendingHistoryData = ({
 					value={search}
 					onChange={e => setSearch(e.target.value)}
 				/>
+		<MainRanger  setRange={setRange} range={range}/>
 			</div>
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex"></div>
@@ -2710,12 +2755,12 @@ export const PendingHistoryData = ({
 				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
 				<div className="col d-none d-md-flex"></div>
 			</div>
-			{state?.length === 0 ? (
+			{currentItems?.length === 0 ? (
 				<EmptyComponent subtitle={"Wallet is empty"} />
 			) : (
-				state?.map((it, i) => (
+				currentItems?.map((it, i) => (
 					<div
-						onClick={() => setThisData(it)}
+					onClick={() => setThisData(it)}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor">
 						<div className="col d-none d-md-flex fontReduce2">
@@ -2786,6 +2831,7 @@ export const PendingHistoryData = ({
 					</div>
 				))
 			)}
+					<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };

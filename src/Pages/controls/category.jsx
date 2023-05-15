@@ -7,6 +7,7 @@ import { Container } from "reactstrap";
 import { ModalComponents } from "../../Components";
 import { GlobalState } from "../../Data/Context";
 import { Buttons, EmptyComponent } from "../../Utils";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const ManageCategory = () => {
 	let { setStateName, toggleAvailabilty } = useContext(GlobalState);
@@ -109,11 +110,24 @@ const CategoryDetails = ({ setData, setType }) => {
 		else setState(category?.data);
 	}, [category?.mainSearch, category?.isFound, category?.data]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 
 	return (
 		<>
-			<div className="pb-5 my-5">
+			<div className="py-5">
+				<MainRanger setRange={setRange} range={range} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold d-none d-md-flex">
 					<div className="col textTrunc Lexend">S/N</div>
 					<div className="col textTrunc Lexend">name</div>
@@ -125,10 +139,10 @@ const CategoryDetails = ({ setData, setType }) => {
 					<div className="col textTrunc Lexend">action </div>
 				</div>
 				<div className="bg-white row mx-0">
-					{state?.length === 0 ? (
+					{currentItems?.length === 0 ? (
 						<EmptyComponent subtitle={"Category state empty"} />
 					) : (
-						state?.map((item, index) => (
+						currentItems?.map((item, index) => (
 							<div
 								key={index}
 								className="d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
@@ -240,6 +254,7 @@ const CategoryDetails = ({ setData, setType }) => {
 						))
 					)}
 				</div>
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			</div>
 		</>
 	);

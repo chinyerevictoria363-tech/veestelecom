@@ -4,6 +4,7 @@ import { GlobalState } from "../../Data/Context";
 import moment from "moment";
 import { Buttons } from "../../Utils";
 import { ModalComponents } from "../../Components";
+import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const FindTransactions = () => {
 	let { setStateName, stat } = useContext(GlobalState);
@@ -107,7 +108,7 @@ export const MainTransFinder = ({ weekly, daily, monthly, notype = false }) => {
 	);
 };
 
-const FindDetails = ({
+export const FindDetails = ({
 	state,
 	textChange,
 	handleFind,
@@ -115,11 +116,15 @@ const FindDetails = ({
 	isOpen,
 	back,
 	notype,
+	filter,
 }) => {
 	let { network, category, biller } = useContext(GlobalState);
 	return (
 		<>
-			<ModalComponents isOpen={isOpen} toggle={back} title="Query selection">
+			<ModalComponents
+				isOpen={isOpen}
+				toggle={back}
+				title={`${filter ? "Filter" : "Query"} selection`}>
 				<>
 					{!notype && (
 						<div className="mb-4">
@@ -136,7 +141,7 @@ const FindDetails = ({
 								<option value="airtime">Airtime</option>
 								<option value="cables">Cables subscription</option>
 								<option value="electricity">Bills payment</option>
-								<option value="biz">Biz Verification</option>
+								<option value="airtime_pin">Recharge Card</option>
 								<option value="education">Education</option>
 							</select>
 						</div>
@@ -192,8 +197,25 @@ const FindDetails = ({
 							))}
 						</select>
 					</div>
+					{filter && (
+						<div className="mb-4">
+							<label htmlFor="Status">Status</label>
+							<select
+								className="form-control py-3 py-md-4 text-capitalize form-select"
+								name="status"
+								placeholder="Status"
+								value={state?.status}
+								onChange={textChange("status")}
+								id="status">
+								<option value="">select status</option>
+								<option value={200}>Successful</option>
+								<option value={400}>Pending</option>
+								<option value={300}>Failed</option>
+							</select>
+						</div>
+					)}
 					<Buttons
-						title={"Query"}
+						title={filter ? "Filter" : "Query"}
 						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
 						width={"w-50"}
 						onClick={handleFind}
@@ -219,10 +241,24 @@ let MainFindTransactionsStatData = ({ state, factor }) => {
 		}
 	}, [state]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
 	if (!state) return;
+
+	const endOffset = itemOffset + range;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
 
 	return (
 		<>
+			<MainRanger setRange={setRange} range={range} />
 			<div className="py-5">
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
@@ -230,7 +266,7 @@ let MainFindTransactionsStatData = ({ state, factor }) => {
 					<div className="col textTrunc fontReduce fw-bold Lexend">Count</div>
 				</div>
 				<div className="bland2 row mx-0">
-					{state?.map((item, index) => (
+					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col text-capitalize textTrunc fontReduce3 textTrunc2 my-auto">
 								{factor === "day"
@@ -253,6 +289,7 @@ let MainFindTransactionsStatData = ({ state, factor }) => {
 						</div>
 					))}
 				</div>
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend"></div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">

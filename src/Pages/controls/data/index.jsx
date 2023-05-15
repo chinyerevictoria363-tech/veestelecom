@@ -9,6 +9,7 @@ import { HiThumbDown, HiThumbUp } from "react-icons/hi";
 import { ClipLoader } from "react-spinners";
 import { useNavigate } from "react-router-dom";
 import { MdMoreHoriz } from "react-icons/md";
+import { MainPaginate, MainRanger } from "../../../Components/Transactions";
 
 const Data = () => {
 	let { setStateName, toggleAvailabilty } = useContext(GlobalState);
@@ -113,11 +114,24 @@ const DataBundleDetails = ({ setData }) => {
 		else setState(dataBundle?.data);
 	}, [dataBundle?.mainSearch, dataBundle?.isFound, dataBundle?.data]);
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
 
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<>
 			<div className="py-5">
+		<MainRanger  setRange={setRange} range={range}/>
 				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold d-none d-md-flex">
 					<div className="col textTrunc Lexend">S/N</div>
 					<div className="col textTrunc Lexend">network</div>
@@ -133,13 +147,13 @@ const DataBundleDetails = ({ setData }) => {
 					<div className="col textTrunc Lexend">action </div>
 				</div>
 				<div className="bg-white d-block d-md-flex row mx-0">
-					{state?.length === 0 ? (
+					{currentItems?.length === 0 ? (
 						<EmptyComponent subtitle={"DataBundle state empty"} />
 					) : (
-						state?.map((item, index) => (
+						currentItems?.map((item, index) => (
 							<div
-								key={index}
-								className="bg-white d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
+							key={index}
+							className="bg-white d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
 								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 									<span className="fontReduce d-md-none Lexend">S/N:</span>
 									{index + 1}
@@ -247,15 +261,15 @@ const DataBundleDetails = ({ setData }) => {
 													},
 													item?._id,
 													"edit"
-												);
-												setLoad({ isLoad: false, loadData: "" });
-											}}
-											className="btn btn-primary1 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
+													);
+													setLoad({ isLoad: false, loadData: "" });
+												}}
+												className="btn btn-primary1 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load?.isLoad && load?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
-											) : item?.enabler === "enable" ? (
-												<HiThumbDown />
-											) : (
+												) : item?.enabler === "enable" ? (
+													<HiThumbDown />
+													) : (
 												<HiThumbUp />
 											)}
 										</button>
@@ -270,7 +284,7 @@ const DataBundleDetails = ({ setData }) => {
 											className="btn btn-danger2 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load2?.isLoad && load2?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
-											) : (
+												) : (
 												<BiTrashAlt />
 											)}
 										</button>
@@ -280,6 +294,7 @@ const DataBundleDetails = ({ setData }) => {
 						))
 					)}
 				</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			</div>
 		</>
 	);

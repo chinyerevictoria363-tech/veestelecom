@@ -4,6 +4,7 @@ import { ModalComponents } from "../Components";
 import { GlobalState } from "../Data/Context";
 import { Buttons } from "../Utils";
 import { useNavigate } from "react-router-dom";
+import { MainPaginate, MainRanger } from "../Components/Transactions";
 
 const Switchers = () => {
 	let { setStateName } = useContext(GlobalState);
@@ -77,11 +78,24 @@ const BillersDetails = () => {
 		setSubmit(true);
 	};
 
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
 	if (!state) return;
 
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<>
 			<div className="py-5">
+		<MainRanger  setRange={setRange} range={range}/>
 				<div className="bland row mx-0 p-3 text-capitalize">
 					<div className="col Lexend fw-bold">category name</div>
 					<div className="col Lexend fw-bold">category product</div>
@@ -89,7 +103,7 @@ const BillersDetails = () => {
 					<div className="col Lexend fw-bold">action </div>
 				</div>
 				<div className="bg-white row mx-0">
-					{state?.map((item, index) => (
+					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3 border-bottom">
 							<div className="col my-auto">{item?.name}</div>
 							<div className="col my-auto text-uppercase">
@@ -111,6 +125,7 @@ const BillersDetails = () => {
 						</div>
 					))}
 				</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			</div>
 			<ModalComponents title="choose new biller" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">

@@ -4,7 +4,7 @@ import { ModalComponents } from "../../Components";
 import { Buttons } from "../../Utils";
 import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
-import { TransactionDetails, TransactionsData } from "../Transactions";
+import { TransactionDetails, NewPaginate } from "../Transactions";
 import { DataNetworkList } from "./airtime";
 
 const Data = () => {
@@ -395,7 +395,7 @@ const TransferHistory = () => {
 
 	return (
 		<div className="py-5">
-			<TransactionsData
+			<NewPaginate
 				state={state}
 				setState={setState}
 				setThisData={setThisData}

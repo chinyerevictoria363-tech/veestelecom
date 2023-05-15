@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import LoadMore, { BottomTab } from "../Components/LoadMore";
 import { ModalComponents } from "../Components/DefaultHeader";
 import { UserTypeSelect } from "./wallets/give-bonus";
+import { MainPaginate, MainRanger } from "../Components/Transactions";
 
 const MainNotification = () => {
 	const {
@@ -137,8 +138,24 @@ const Notification = ({ state, paginate }) => {
 			({ target: { value } }) => {
 				setStateData({ ...stateData, [name]: value });
 			};
+
+			let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<div className="py-5">
+			<MainRanger  setRange={setRange} range={range}/>
 			{/* <SearchComponent /> */}
 			<div className="list-group-item-secondary px-2 py-3 row mx-0">
 				<span className="text-uppercase col fontReduce d-none d-md-flex">
@@ -151,10 +168,10 @@ const Notification = ({ state, paginate }) => {
 					action
 				</span>
 			</div>
-			{state?.length === 0 ? (
+			{currentItems?.length === 0 ? (
 				<EmptyComponent subtitle={"No available data"} />
 			) : (
-				state?.map((item, i) => (
+				currentItems?.map((item, i) => (
 					<div
 						className={`row mx-0 ${(i + 1) % 3 === 0 ? "bg-light" : ""}`}
 						key={i}>
@@ -182,7 +199,8 @@ const Notification = ({ state, paginate }) => {
 						</span>
 					</div>
 				))
-			)}
+				)}
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<BottomTab state={state} paginate={paginate} />
 			<MainNotify
 				isOpen={isOpen}
@@ -412,8 +430,24 @@ export const NotificationTwo = ({ state, paginate }) => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state2, isOpen]);
+
+	let [range, setRange] = useState(10);
+
+	const [itemOffset, setItemOffset] = useState(0);
+	const endOffset = itemOffset + range;
+	if (!state) return;
+
+	const currentItems = state.slice(itemOffset, endOffset);
+	const pageCount = Math.ceil(state.length / range);
+
+	const handlePageClick = event => {
+		const newOffset = (event.selected * range) % state.length;
+		setItemOffset(newOffset);
+	};
+	
 	return (
 		<div className="py-5">
+			<MainRanger  setRange={setRange} range={range}/>
 			<div className="list-group-item-secondary px-2 py-3 row mx-0">
 				<span className="text-uppercase col fontReduce d-none d-md-flex">
 					s/n
@@ -425,10 +459,10 @@ export const NotificationTwo = ({ state, paginate }) => {
 					action
 				</span>
 			</div>
-			{state?.length === 0 ? (
+			{currentItems?.length === 0 ? (
 				<EmptyComponent subtitle={"No available data"} />
 			) : (
-				state?.map((item, i) => (
+				currentItems?.map((item, i) => (
 					<div
 						className={`row mx-0 ${(i + 1) % 3 === 0 ? "bg-light" : ""}`}
 						key={i}>
@@ -460,6 +494,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 					</div>
 				))
 			)}
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<BottomTab state={state} paginate={paginate} />
 			<ModalComponents
 				isOpen={isOpen}

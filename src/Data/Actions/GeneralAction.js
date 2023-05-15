@@ -209,42 +209,43 @@ export const getServicesHistory = (type, data) => async dispatch => {
 			}
 			${data?.user ? `&user=${data?.user}` : ""}
 			${data?.search ? `&search=${data?.search}` : ""}
-			${type === "all" && data?.streamline ? `&streamline=${data?.streamline}` : ""}
-			`
+			${type === "all" && data?.streamline ? `&streamline=${data?.streamline}` : ""}${
+				data?.filter ? data?.filter : ""
+			}`
 		);
 
 		dispatch({
 			type:
 				type === "cables"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_CABLE
 						: GET_CABLE
 					: type === "airtime"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_AIRTIME
 						: GET_AIRTIME
 					: type === "airtime_pin"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_AIRTIME_PIN
 						: GET_AIRTIME_PIN
 					: type === "data"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_DATA
 						: GET_DATA
 					: type === "electricity"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_ELECTRICITY
 						: GET_ELECTRICITY
 					: type === "education"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_EDUCATION
 						: GET_EDUCATION
 					: type === "biz"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_BIZ
 						: GET_BIZ
 					: type === "all"
-					? data?.search
+					? data?.search || data?.filter
 						? SEARCH_TRANSACTION
 						: data?.streamline === "day"
 						? GET_DAY_TRANSACTIONS

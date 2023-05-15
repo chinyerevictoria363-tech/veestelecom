@@ -4,7 +4,7 @@ import { Buttons } from "../../Utils";
 import { ModalComponents } from "..";
 import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
-import { TransactionDetails, TransactionsData } from "../Transactions";
+import { TransactionDetails, NewPaginate } from "../Transactions";
 
 const Airtime = () => {
 	let [isOpen, setIsOpen] = useState(false),
@@ -295,7 +295,7 @@ const AirtimeHistory = () => {
 					))
 				)}
 			</div> */}
-			<TransactionsData
+			<NewPaginate
 				state={data}
 				setState={setData}
 				setThisData={setThisData}
