@@ -16,7 +16,7 @@ const Dashboard = ({ usersArr }) => {
 		closeRequest = () => {
 			setIsRequest("");
 		};
-	// navigate = useNavigate();
+	//  navigate = useNavigate();
 	useEffect(() => {
 		setStateName("dashboard analysis");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
