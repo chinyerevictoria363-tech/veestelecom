@@ -337,9 +337,11 @@ export const UserActive = async (req, res, next) => {
 
 export const UserLoginTimer = async (req, res, next) => {
 	try {
-		let userFind = await UserModel.findOne({ email: req?.body?.email }).select(
+		let userFind = await UserModel.findOne({
+			email: req?.body?.email?.toLowerCase(),
+		}).select(
 			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText"
-		);
+		)
 
 		if (!userFind) {
 			return res.status(404).json({
