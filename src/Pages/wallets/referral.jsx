@@ -26,16 +26,16 @@ const Referral = () => {
           <p
             // href={`${window?.location?.origin}/register?referral=${auth?.user?.referralCode}`}
             // target="_blank"
-            className="text-decoration-none text-dark text2 tw-flex tw-gap-2 tw-items-center"
+            className="text-decoration-none text-dark text-lg tw-mt-8 tw-font-bold"
             // rel="noopener noreferrer"
           >
             {/* Referral Code: {auth?.user?.referralCode} */}
-            Referral Code:{" "}
-            <span className="tw-text-xl tw-font-semibold tw-flex tw-items-center tw-gap-4">
+            Referral link:{" "}
+            <span className="tw-text-md tw-font-semibold tw-flex tw-items-center tw-gap-4 tw-p-2 tw-border tw-rounded-md tw-w-fit tw-border-black">
               {window?.location?.origin}/register?referral=$
               {auth?.user?.referralCode}{" "}
               <span
-                className="mt-auto myCursor force-d-flex"
+                className="mt-auto myCursor force-d-flex tw-px-2 tw-border-l tw-border-black"
                 onClick={
                   wallet?.balance?.wallet_id
                     ? () => {
@@ -57,7 +57,7 @@ const Referral = () => {
                     : null
                 }
               >
-                Copy <BiCopy />{" "}
+                <BiCopy />
               </span>
             </span>
           </p>
