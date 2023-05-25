@@ -883,12 +883,12 @@ export const buyDataBundle = async (req, res) => {
 		});
 
 		if (req?.userDomain === "test") {
-			if (Number(factorPrice) >= Number(wallet?.test_available))
+			if (Number(factorPrice) > Number(wallet?.test_available))
 				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
-			if (Number(factorPrice) >= Number(wallet?.available))
+			if (Number(factorPrice) > Number(wallet?.available))
 				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
 		}
 

@@ -169,13 +169,13 @@ export const buyElectricity = async (req, res) => {
 		});
 
 		if (req?.userDomain === "test") {
-			if (Number(factorPrice) >= Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+			if (Number(factorPrice) > Number(wallet?.test_available))
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet")
 		}
 
 		if (req?.userDomain === "live") {
-			if (Number(factorPrice) >= Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+			if (Number(factorPrice) > Number(wallet?.available))
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet")
 		}
 
 		if (nameType === "husmo") {
