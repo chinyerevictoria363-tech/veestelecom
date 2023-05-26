@@ -1205,7 +1205,7 @@ export const buyDataBundle = async (req, res) => {
 									? 400
 									: 300,
 							reference: resBuy?.data?.ident,
-							message: `${message[0]}`,
+							message: message?.[0] || message,
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {
@@ -1299,7 +1299,7 @@ export const buyDataBundle = async (req, res) => {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
-							message: `${message[0]}`,
+							message: message?.[0] || message,
 						};
 					}
 					var newTransactionFailed = new TransactionModel({
@@ -2245,7 +2245,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		if (req?.userDomain === "live")
-			if (!resBuy)
+			if (!resBuy) 
 				return ErrorResponse(
 					res,
 					400,

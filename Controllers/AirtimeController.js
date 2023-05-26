@@ -465,7 +465,7 @@ export const buyAirtime = async (req, res) => {
 									: 300,
 							reference: resBuy?.data?.ident,
 							message: Array.isArray(message)
-								? `${message[0]}`
+								? message?.[0] || message
 								: resBuy?.data?.api_response
 								? resBuy?.data?.api_response
 								: resBuy?.data?.Status,
@@ -553,7 +553,7 @@ export const buyAirtime = async (req, res) => {
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
 							message: Array.isArray(message)
-								? `${message[0]}`
+								? message?.[0] || message
 								: resErr?.api_response,
 						};
 					}
@@ -923,10 +923,10 @@ export const buyAirtime = async (req, res) => {
 							req?.userDomain === "test"
 								? {
 										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
+											Number(wallet2?.test_available) + Number(amount),
 								  }
 								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
+										available: Number(wallet2?.available) + Number(amount),
 								  };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -993,10 +993,10 @@ export const buyAirtime = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
+										Number(wallet2?.test_available) + Number(amount),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
+									available: Number(wallet2?.available) + Number(amount),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "airtime", nameType);
@@ -1948,7 +1948,7 @@ export const generateAirtimePin = async (req, res) => {
 							? resBuy?.data?.ident
 							: resBuy?.data?.id,
 						message: Array.isArray(message)
-							? `${message[0]}`
+							? message?.[0] || message
 							: resBuy?.data?.api_response
 							? resBuy?.data?.api_response
 							: resBuy?.data?.Status,
@@ -2035,7 +2035,7 @@ export const generateAirtimePin = async (req, res) => {
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
 							message: Array.isArray(message)
-								? `${message[0]}`
+								? message?.[0] || message
 								: resErr?.api_response,
 						};
 					}
