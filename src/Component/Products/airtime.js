@@ -182,6 +182,7 @@ const Airtime = () => {
 								<label htmlFor="telephone">Phone number</label>
 								<input
 									type={"tel"}
+									maxLength={11}
 									placeholder="08012345678"
 									className="form-control py-3"
 									value={state?.phone}

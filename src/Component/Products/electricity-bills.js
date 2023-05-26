@@ -127,223 +127,220 @@ const ElectricityBill = () => {
   }, [submit, electricity?.isAdded]);
 
   return (
-    <div className="bg-white aboutScreen">
-      <Container className="py-5">
-        {usecase?.usecase?.electricity === "enable" && (
-          <Buttons
-            title={"pay bills"}
-            css="btn-primary1 text-capitalize py-3 px-4 px-lg-5"
-            width={"w-25 w25"}
-            onClick={toggle}
-            style={{ borderRadius: "30px" }}
-          />
-        )}
-        <div className="btn-group w-100 py-3">
-          {btnTab?.map((item, i) => (
-            <button
-              key={i}
-              className={`btn py-3 text-capitalize fw-bold ${
-                i === active ? "border-bottom textColor" : ""
-              } rounded-0`}
-              onClick={() => setActive(i)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-        {active === 0 ? (
-          <ElectricityBillHistory
-            setThisData={setThisData}
-            thisData={thisData}
-          />
-        ) : (
-          <div className="row mx-0">
-            {electricity?.electricityToBuy?.map((item, i) => (
-              <div
-                onClick={
-                  usecase?.usecase?.electricity === "enable"
-                    ? () => setClickedData(item)
-                    : () => {}
-                }
-                className="col-4 col-md-3 px-2 p-md-3 text-center dashHeight dashHeight2"
-                key={i}
-              >
-                <div className="shadow2 p-3 p-md-4 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center fontReduce2 flex-column">
-                  <img
-                    src={item?.image?.url}
-                    alt={item?.disco}
-                    className="img-fluid rounded imgFluid"
-                    style={{
-                      height: "auto",
-                      width: "auto",
-                    }}
-                  />
-                  <h5 className="pt-3 Lexend fw-bold">{item?.disco}</h5>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Container>
-      <ModalComponents title="pay bills" isOpen={isOpen} back={toggle}>
-        <div className="downH2 d-flex">
-          {buyActive === 1 ? (
-            <div className="w-100">
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Type: </span>
-                <span className="fontInherit Lexend">{state?.type}</span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Disco: </span>
-                <span className="fontInherit Lexend">{state?.disco}</span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Meter Number: </span>
-                <span className="fontInherit Lexend">
-                  {state?.meterNo}
-                </span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Amount: </span>
-                <span className="fontInherit Lexend">
-                  {nairaSign}{" "}
-                  {numberWithCommas(Number(state?.amount).toFixed(2))}
-                </span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Commission: </span>
-                <span className="fontInherit Lexend">
-                  {nairaSign}{" "}
-                  {numberWithCommas(
-                    Number(
-                      (stateData?.electricityCommission / 100) * state?.amount
-                    ).toFixed(2)
-                  )}
-                </span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Customer name: </span>
-                <span className="fontInherit Lexend">
-                  {state?.user?.Customer_Name}
-                </span>{" "}
-              </p>
-              <p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
-                <span>Customer address: </span>
-                <span className="fontInherit Lexend">
-                  {state?.user?.Address}
-                </span>{" "}
-              </p>
-              <div className="d-flex justify-content-end">
-                <Buttons
-                  title={"back"}
-                  css="btn-outline-primary1 text-capitalize"
-                  width={"w-auto"}
-                  onClick={() => {
-                    setBuyActive(0);
-                  }}
-                />
-              </div>
-              <Buttons
-                title={"pay"}
-                css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
-                loading={loading}
-                width={"w-50 w50"}
-                onClick={() => {
-                  if (!state?.user) return;
-                  handleSubmit();
-                }}
-                style={{ borderRadius: "30px" }}
-              />
-            </div>
-          ) : (
-            <form className="w-100">
-              <div className="mb-4">
-                <label htmlFor="Type">Type</label>
-                <select
-                  name="type"
-                  id="type"
-                  value={state?.type}
-                  onChange={textChange("type")}
-                  className="form-control form-select py-3 rounded20"
-                >
-                  <option value="">Select bill type</option>
-                  <option value="PREPAID">PREPAID</option>
-                  <option value="POSTPAID">POSTPAID</option>
-                </select>
-              </div>
-              <div className="mb-4">
-                <label htmlFor="Disco">Platform</label>
-                <select
-                  name="disco"
-                  id="disco"
-                  value={state?.disco}
-                  onChange={textChange("disco")}
-                  className="form-control form-select py-3 rounded20"
-                >
-                  <option value="">Select bill platform</option>
-                  {electricity?.electricityToBuy?.map((item, i) => (
-                    <option value={item?.disco} key={i}>
-                      {item?.disco}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="mb-4">
-                <label htmlFor="telephone">Meter number</label>
-                <input
-                  type={"number"}
-                  placeholder="08012345678"
-                  value={state?.meterNo}
-                  onChange={textChange("meterNo")}
-                  className="form-control py-3"
-                />
-              </div>
-              <div className="mb-4">
-                <label htmlFor="value">Amount</label>
-                <input
-                  type={"number"}
-                  placeholder="500"
-                  value={state?.amount}
-                  onChange={textChange("amount")}
-                  className="form-control py-3"
-                  min={0}
-                />
-              </div>
-              <div className="mb-4">
-                <label htmlFor="value">Phone number</label>
-                <input
-                  type={"tel"}
-                  placeholder="080 000 0000"
-                  value={state?.phoneNumber}
-                  onChange={textChange("phoneNumber")}
-                  className="form-control py-3"
-                />
-              </div>
-              <Buttons
-                title={"proceed"}
-                css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
-                width={"w-50 w50"}
-                onClick={() => {
-                  if (!state?.meterNo) return;
-                  if (Number(state?.amount) <= 0)
-                    return returnErrors({
-                      error: [
-                        {
-                          msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
-                          param: "amount",
-                        },
-                      ],
-                    });
-                  setBuyActive(1);
-                }}
-                style={{ borderRadius: "30px" }}
-              />
-            </form>
-          )}
-        </div>
-      </ModalComponents>
-    </div>
-  );
+		<div className="bg-white aboutScreen">
+			<Container className="py-5">
+				{usecase?.usecase?.electricity === "enable" && (
+					<Buttons
+						title={"pay bills"}
+						css="btn-primary1 text-capitalize py-3 px-4 px-lg-5"
+						width={"w-25 w25"}
+						onClick={toggle}
+						style={{ borderRadius: "30px" }}
+					/>
+				)}
+				<div className="btn-group w-100 py-3">
+					{btnTab?.map((item, i) => (
+						<button
+							key={i}
+							className={`btn py-3 text-capitalize fw-bold ${
+								i === active ? "border-bottom textColor" : ""
+							} rounded-0`}
+							onClick={() => setActive(i)}>
+							{item}
+						</button>
+					))}
+				</div>
+				{active === 0 ? (
+					<ElectricityBillHistory
+						setThisData={setThisData}
+						thisData={thisData}
+					/>
+				) : (
+					<div className="row mx-0">
+						{electricity?.electricityToBuy?.map((item, i) => (
+							<div
+								onClick={
+									usecase?.usecase?.electricity === "enable"
+										? () => setClickedData(item)
+										: () => {}
+								}
+								className="col-4 col-md-3 px-2 p-md-3 text-center dashHeight dashHeight2"
+								key={i}>
+								<div className="shadow2 p-3 p-md-4 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center fontReduce2 flex-column">
+									<img
+										src={item?.image?.url}
+										alt={item?.disco}
+										className="img-fluid rounded imgFluid"
+										style={{
+											height: "auto",
+											width: "auto",
+										}}
+									/>
+									<h5 className="pt-3 Lexend fw-bold">{item?.disco}</h5>
+								</div>
+							</div>
+						))}
+					</div>
+				)}
+			</Container>
+			<ModalComponents title="pay bills" isOpen={isOpen} back={toggle}>
+				<div className="downH2 d-flex">
+					{buyActive === 1 ? (
+						<div className="w-100">
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Type: </span>
+								<span className="fontInherit Lexend">{state?.type}</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Disco: </span>
+								<span className="fontInherit Lexend">{state?.disco}</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Meter Number: </span>
+								<span className="fontInherit Lexend">
+									{state?.meterNo}
+								</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Amount: </span>
+								<span className="fontInherit Lexend">
+									{nairaSign}{" "}
+									{numberWithCommas(Number(state?.amount).toFixed(2))}
+								</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Commission: </span>
+								<span className="fontInherit Lexend">
+									{nairaSign}{" "}
+									{numberWithCommas(
+										Number(
+											(stateData?.electricityCommission / 100) * state?.amount
+										).toFixed(2)
+									)}
+								</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Customer name: </span>
+								<span className="fontInherit Lexend">
+									{state?.user?.Customer_Name}
+								</span>{" "}
+							</p>
+							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
+								<span>Customer address: </span>
+								<span className="fontInherit Lexend">
+									{state?.user?.Address}
+								</span>{" "}
+							</p>
+							<div className="d-flex justify-content-end">
+								<Buttons
+									title={"back"}
+									css="btn-outline-primary1 text-capitalize"
+									width={"w-auto"}
+									onClick={() => {
+										setBuyActive(0);
+									}}
+								/>
+							</div>
+							<Buttons
+								title={"pay"}
+								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
+								loading={loading}
+								width={"w-50 w50"}
+								onClick={() => {
+									if (!state?.user) return;
+									handleSubmit();
+								}}
+								style={{ borderRadius: "30px" }}
+							/>
+						</div>
+					) : (
+						<form className="w-100">
+							<div className="mb-4">
+								<label htmlFor="Type">Type</label>
+								<select
+									name="type"
+									id="type"
+									value={state?.type}
+									onChange={textChange("type")}
+									className="form-control form-select py-3 rounded20">
+									<option value="">Select bill type</option>
+									<option value="PREPAID">PREPAID</option>
+									<option value="POSTPAID">POSTPAID</option>
+								</select>
+							</div>
+							<div className="mb-4">
+								<label htmlFor="Disco">Platform</label>
+								<select
+									name="disco"
+									id="disco"
+									value={state?.disco}
+									onChange={textChange("disco")}
+									className="form-control form-select py-3 rounded20">
+									<option value="">Select bill platform</option>
+									{electricity?.electricityToBuy?.map((item, i) => (
+										<option value={item?.disco} key={i}>
+											{item?.disco}
+										</option>
+									))}
+								</select>
+							</div>
+							<div className="mb-4">
+								<label htmlFor="telephone">Meter number</label>
+								<input
+									type={"number"}
+									placeholder="08012345678"
+									value={state?.meterNo}
+									onChange={textChange("meterNo")}
+									className="form-control py-3"
+								/>
+							</div>
+							<div className="mb-4">
+								<label htmlFor="value">Amount</label>
+								<input
+									type={"number"}
+									placeholder="500"
+									value={state?.amount}
+									onChange={textChange("amount")}
+									className="form-control py-3"
+									min={0}
+								/>
+							</div>
+							<div className="mb-4">
+								<label htmlFor="value">Phone number</label>
+								<input
+									maxLength={11}
+									type={"tel"}
+									placeholder="080 000 0000"
+									value={state?.phoneNumber}
+									onChange={textChange("phoneNumber")}
+									className="form-control py-3"
+								/>
+							</div>
+							<Buttons
+								title={"proceed"}
+								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
+								width={"w-50 w50"}
+								onClick={() => {
+									if (!state?.meterNo) return;
+									if (Number(state?.amount) <= 0)
+										return returnErrors({
+											error: [
+												{
+													msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+													param: "amount",
+												},
+											],
+										});
+									setBuyActive(1);
+								}}
+								style={{ borderRadius: "30px" }}
+							/>
+						</form>
+					)}
+				</div>
+			</ModalComponents>
+		</div>
+	);
 };
 
 export default ElectricityBill;

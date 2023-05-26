@@ -286,6 +286,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 							<div className="mb-4">
 								<label htmlFor="telephone">Phone number</label>
 								<input
+									maxLength={11}
 									type={"tel"}
 									placeholder="300"
 									className="form-control py-3"
