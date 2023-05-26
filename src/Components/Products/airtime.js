@@ -199,6 +199,7 @@ const Airtime = () => {
 									className="form-control py-3"
 									value={state?.phone}
 									onChange={textChange("phone")}
+									maxLength={11}
 								/>
 							</div>
 							<Buttons

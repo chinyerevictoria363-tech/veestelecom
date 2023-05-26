@@ -402,6 +402,7 @@ const ConvertAgentTop = () => {
 							telephone
 						</label>
 						<input
+							maxLength={11}
 							type="tel"
 							className="form-control py-3 py-md-4 text-capitalize"
 							name="telephone"
@@ -447,6 +448,7 @@ const ConvertAgentTop = () => {
 						telephone
 					</label>
 					<input
+						maxLength={11}
 						type="tel"
 						className="form-control py-3 py-md-4 text-capitalize"
 						name="telephone"

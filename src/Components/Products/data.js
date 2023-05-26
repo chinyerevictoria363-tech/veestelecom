@@ -290,6 +290,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 									placeholder="300"
 									className="form-control py-3"
 									value={buy?.phone}
+									maxLength={11}
 									onChange={textChange("phone")}
 								/>
 							</div>
