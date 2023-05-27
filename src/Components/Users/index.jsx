@@ -667,9 +667,11 @@ export const AdminDetails = ({ privilege }) => {
 										{nairaSign}
 									</span>{" "}
 									<span>
-										{numberWithCommas(
-											Number(item?.wallet?.available).toFixed(2)
-										)}
+										{item?.wallet?.available
+											? numberWithCommas(
+													Number(item?.wallet?.available).toFixed(2)
+											  )
+											: 0}
 									</span>
 								</div>
 								<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
