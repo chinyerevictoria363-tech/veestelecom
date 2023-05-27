@@ -999,6 +999,7 @@ export const PrivilegeTopper = ({ privilege }) => {
 			topuser,
 			reseller,
 			user,
+			nairaSignNeutral,
 		} = useContext(GlobalState),
 		[columnUse, setColumnUse] = useState(null);
 
@@ -1037,17 +1038,21 @@ export const PrivilegeTopper = ({ privilege }) => {
 		{
 			icon: icon2,
 			name: "total transactions",
-			number: columnUse?.transactions
-				? numberWithCommas(Number(columnUse?.transactions).toFixed(2))
-				: 0,
+			number: `${nairaSignNeutral}${
+				columnUse?.transactions
+					? numberWithCommas(Number(columnUse?.transactions).toFixed(2))
+					: 0
+			}`,
 			color: "linear-gradient(90deg, #D88ADA 16.14%, #CA64FB 101.45%)",
 		},
 		{
 			icon: icon3,
 			name: "wallet balance",
-			number: columnUse?.wallet
-				? numberWithCommas(Number(columnUse?.wallet).toFixed(2))
-				: 0,
+			number: `${nairaSignNeutral}${
+				columnUse?.wallet
+					? numberWithCommas(Number(columnUse?.wallet).toFixed(2))
+					: 0
+			}`,
 			color: "linear-gradient(96.86deg, #F4EA75 18.88%, #F7BA5E 125.77%)",
 			link: "/users/agents",
 		},
