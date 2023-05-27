@@ -792,6 +792,14 @@ export const addWallet = async (req, res) => {
 			deviceProperties: req?.deviceInfo,
 		});
 
+		let newNotification = new NotificationModel({
+			user: req?.user?._id,
+			title: "Manual",
+			recipients: [findWallet?.user],
+			message: `Wallet credit of NGN ${numberWithCommas(amount)}`,
+		});
+		await newNotification?.save();
+
 		await newActivity?.save();
 
 		res.json({
@@ -2508,7 +2516,7 @@ export const WebhookBudpay = async (req, res) => {
 				type: "credit",
 				title: "wallet",
 				usage: "wallet",
-				description: `User funded wallet through budpay $${data?.channel}`,
+				description: `User funded wallet through budpay ${data?.channel}`,
 				data,
 				amount: Number(data?.requested_amount),
 				item_id: data?.reference,
@@ -4827,6 +4835,28 @@ export const debitWallet = async (req, res) => {
 				  }
 				: { available: Number(findWallet?.available) - Number(amount) };
 		await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
+
+		let newNotification = new NotificationModel({
+			user: req?.user?._id,
+			title: "Manual",
+			recipients: [findWallet?.user],
+			message: `Wallet debit of NGN ${numberWithCommas(amount)}`,
+		});
+		await newNotification?.save();
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `manually debited ${findUser?.lastName} ${
+				findUser?.firstName
+			} wallet with NGN ${numberWithCommas(Number(amount).toFixed(2))}`,
+			domain: req?.userDomain,
+			reference: newWallet?._id,
+			IdPath: "History",
+			data: newWallet,
+			deviceProperties: req?.deviceInfo,
+		});
+
+		await newActivity?.save();
 
 		res.json({
 			msg: `${findUser?.lastName} ${
