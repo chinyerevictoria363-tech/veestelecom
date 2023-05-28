@@ -190,12 +190,19 @@ export const loginUser = userData => async dispatch => {
 		let res = await axios.post(`/api/v1/user/login`, { ...userData });
 		dispatch(clearErrors());
 
-		dispatch({
-			type: LOGIN_USER,
-			payload: res.data,
-		});
-		dispatch(loadUser());
-		toast.success(res.data.msg, { autoClose: 5000 });
+		if (res?.data?.data?.isAdmin) {
+			dispatch({
+				type: LOGIN_USER,
+				payload: res.data,
+			});
+			dispatch(loadUser());
+			toast.success(res.data.msg, { autoClose: 5000 });
+		} else {
+			dispatch({ type: LOGIN_USER_FAIL });
+			dispatch(
+				returnErrors({ error: [{ msg: "Unauthorised User", param: "auth" }] })
+			);
+		}
 	} catch (err) {
 		if (err?.response?.status === 429 || err?.response?.status === 405)
 			toast.error(err?.response?.data ? err?.response?.data : err?.message);
