@@ -1149,15 +1149,7 @@ export const buyDataBundle = async (req, res) => {
 							: `https://www.rpidatang.com/api/data/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
-							network:
-								nameType === "husmo"
-									? findPlanId?.providerNetworkId
-									: findPlanId?.category?.categoryId?.includes("_")
-									? findPlanId?.category?.categoryId?.slice(
-											0,
-											findPlanId?.category?.categoryId?.indexOf("_")
-									  )
-									: findPlanId?.category?.categoryId,
+							network: findPlanId?.providerNetworkId,
 							plan: findPlanId?.providerPlanId,
 							Ported_number: true,
 						},
@@ -2245,7 +2237,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		if (req?.userDomain === "live")
-			if (!resBuy) 
+			if (!resBuy)
 				return ErrorResponse(
 					res,
 					400,
@@ -2265,6 +2257,9 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (nameType === "vtpass") {
 			actualAmount = resBuy?.data?.content?.transactions?.total_amount;
+		}
+		if (nameType === "chosen") {
+			actualAmount = resBuy?.data?.plan_amount;
 		}
 
 		var newTransaction = new TransactionModel({
