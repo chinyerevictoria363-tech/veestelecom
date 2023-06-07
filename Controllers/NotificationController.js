@@ -139,7 +139,7 @@ export const createNotify = async (req, res) => {
 					let mailSend = await mailProcessUser({
 						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
 						email: thisUser?.email,
-						subject: `Honour World: ${title}`,
+						subject: `Spike Mobile: ${title}`,
 						message,
 						privilege: thisUser?.privilege,
 						type: "notification",
@@ -170,7 +170,7 @@ export const createNotify = async (req, res) => {
 							to: [smsTelephone],
 							from: process.env.TERMII_API_SENDER
 								? process.env.TERMII_API_SENDER
-								: "Honour World",
+								: "Spike Mobile",
 							sms: message,
 							type: "plain",
 							api_key: process.env.TERMII_API_KEY,

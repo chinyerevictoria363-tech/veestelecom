@@ -22,6 +22,8 @@ export let EmailGmail = async details => {
 					? "mailverifyadmin.hbs"
 					: details.type === "reset"
 					? "resetpassword.hbs"
+					: details.type === "new_reg_user"
+					? "newreguser.hbs"
 					: details.type === "feedback"
 					? "feedback.hbs"
 					: "mailverify.hbs"
@@ -60,7 +62,7 @@ export let EmailGmail = async details => {
 		password: details.password,
 		account: process?.env.AGENT_ACCOUNT_NAME
 			? process?.env.AGENT_ACCOUNT_NAME
-			: "Honour World",
+			: "Spike Mobile",
 	});
 
 	// send mail with defined transport object
@@ -68,9 +70,9 @@ export let EmailGmail = async details => {
 		from: `${
 			process?.env.AGENT_ACCOUNT_NAME
 				? process?.env.AGENT_ACCOUNT_NAME
-				: "Honour World"
+				: "Spike Mobile"
 		}: ${process.env.MAIL_USER}`, // sender address
-		to: [details.email], // list of receivers
+		to: Array?.isArray(details?.email) ? details?.email : [details.email], // list of receivers
 		subject: details.subject, // Subject line
 		html: htmlToSend, // html body
 	});

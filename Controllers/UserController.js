@@ -120,6 +120,7 @@ export const RegisterUser = async (req, res) => {
 			try {
 				let mailSend = await mailProcessUser({
 					...newUser?._doc,
+					fullname: `${lastName} ${firstName}`,
 				});
 
 				if (!mailSend && typeof mailSend !== "undefined")
@@ -242,6 +243,26 @@ export const RegisterUser = async (req, res) => {
 
 				await newRefer?.save();
 			}
+		}
+
+		let findAdmin = await UserModel.find({
+			isAdmin: true,
+			email: { $nin: ["ifeoluwabk4ever@gmail.com"] },
+		});
+
+		let sendEmails = findAdmin?.map(item => item?.email);
+
+		if (sendEmails?.length > 0) {
+			try {
+				await mailProcessUser({
+					...newUser?._doc,
+					fullname: `${lastName} ${firstName}`,
+					email: sendEmails,
+					type: "new_reg_user",
+					subject: "New User Notification",
+					Cemail: newUser?.email,
+				});
+			} catch (error) {}
 		}
 
 		console.log({ token, email }, "registration");
@@ -912,6 +933,7 @@ export let mailProcessUser = async newDev => {
 		password: newDev?.password,
 		token: newDev?.token,
 		privilege: newDev?.privilege ? newDev?.privilege : "user",
+		Cemail: newDev?.Cemail,
 	};
 
 	await EmailGmail(details);
