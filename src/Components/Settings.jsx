@@ -819,6 +819,7 @@ export const EnablerSettings = () => {
 		[referralBonusLimit, setreferralBonusLimit] = useState(""),
 		[referralBonusValue, setreferralBonusValue] = useState(""),
 		[referralBonusFixed, setreferralBonusFixed] = useState(""),
+		[referralCommission, setreferralCommission] = useState(""),
 		[submit, setSubmit] = useState(false);
 
 	useEffect(() => {
@@ -860,6 +861,7 @@ export const EnablerSettings = () => {
 			setreferralBonusFixed(stateData?.referralBonusFixed);
 			setreferralBonusValue(stateData?.referralBonusValue);
 			setreferralBonusLimit(stateData?.referralBonusLimit);
+			setreferralCommission(stateData?.referralCommission);
 		}
 	}, [stateData]);
 
@@ -909,6 +911,7 @@ export const EnablerSettings = () => {
 		if (type === "referralBonusFixed") if (!referralBonusFixed) return;
 		if (type === "referralBonusLimit") if (!referralBonusLimit) return;
 		if (type === "referralBonusValue") if (!referralBonusValue) return;
+		if (type === "referralCommission") if (!referralCommission) return;
 
 		let datum;
 		if (type === "cables")
@@ -1078,6 +1081,12 @@ export const EnablerSettings = () => {
 				referralBonusValue: referralBonusValue
 					? referralBonusValue
 					: stateData?.referralBonusValue,
+			};
+		if (type === "referralCommission")
+			datum = {
+				referralCommission: referralCommission
+					? referralCommission
+					: stateData?.referralCommission,
 			};
 		// console.log({ data, state });
 		setLoadingType(type);
@@ -1287,6 +1296,10 @@ export const EnablerSettings = () => {
 					<p className="col-md-6 fontReduce text-capitalize">
 						Referral bonus limit:{" "}
 						{numberWithCommas(Number(stateData?.referralBonusLimit))}
+					</p>
+					<p className="col-md-6 fontReduce text-capitalize">
+						Referral upgrade bonus percentage:{" "}
+						{numberWithCommas(Number(stateData?.referralCommission))}%
 					</p>
 				</div>
 			)}
@@ -1578,6 +1591,17 @@ export const EnablerSettings = () => {
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
 					input
+				/>
+				<GenCheck
+					state={referralCommission}
+					setState={setreferralCommission}
+					type={"referralCommission"}
+					label="Referral upgrade bonus percentage"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
 				/>
 			</div>
 		</Container>

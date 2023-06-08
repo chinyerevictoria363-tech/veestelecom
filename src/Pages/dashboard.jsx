@@ -76,6 +76,17 @@ const MainDashboard = () => {
 			link: "/transactions/pending",
 			icon: icon1,
 		},
+		{
+			name: "today's successful transaction count",
+			number: wallet?.wallet_details?.transactions?.dayCount
+				? numberWithCommas(
+						Number(wallet?.wallet_details?.transactions?.dayCount)
+				  )
+				: 0,
+			color: "linear-gradient(90.18deg, #6CB731 -52.19%, #0F5A16 81.92%)",
+			icon: icon2,
+			button: true,
+		},
 	];
 
 	return <Dashboard usersArr={usersArr} />;
