@@ -104,6 +104,12 @@ const ManageWallet = () => {
 				link: `debit`,
 				color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
 			},
+			{
+				name: "Wallet funding",
+				type: "link",
+				link: `/${params?.page}/wallet-funding`,
+				color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+			},
 		],
 		[isOpen, setIsOpen] = useState(false),
 		toggle = () => {

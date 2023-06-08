@@ -140,9 +140,11 @@ export const ActivityReducer = (state = initAct, action) => {
 				...state,
 				isFound: true,
 				searchLoading: false,
-				mainSearch: data,
-				search: action.search,
-				search_paginate: payload?.paginate,
+				mainSearch: action?.search === state?.search ? data : state?.mainSearch,
+				search_paginate:
+					action?.search === state?.search
+						? payload?.paginate
+						: state?.search_paginate,
 			};
 		case SEARCH_ACTIVITY_FAIL:
 			return {
@@ -154,6 +156,7 @@ export const ActivityReducer = (state = initAct, action) => {
 		case SEARCH_ACTIVITY_LOADING:
 			return {
 				...state,
+				search: action.search,
 				searchLoading: true,
 			};
 		case SEARCH_ACTIVITY_RELOAD:

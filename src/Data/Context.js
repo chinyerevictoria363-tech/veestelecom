@@ -101,6 +101,7 @@ import {
 	getProviderStat,
 	getHonourworld,
 	getHusmoBalance,
+	findProviderFunding,
 } from "./Actions/ProviderAction";
 
 export const GlobalState = createContext();
@@ -174,6 +175,7 @@ const DataProvider = ({
 	getReferrals,
 	manageManualBanks,
 	manageFaqs,
+	findProviderFunding,
 }) => {
 	const {
 		auth,
@@ -230,6 +232,7 @@ const DataProvider = ({
 		vtpass,
 		referral,
 		faqs,
+		funding,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -473,6 +476,8 @@ const DataProvider = ({
 		manageManualBanks,
 		manageFaqs,
 		faqs,
+		funding,
+		findProviderFunding,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -546,4 +551,5 @@ export default connect(null, {
 	getReferrals,
 	manageManualBanks,
 	manageFaqs,
+	findProviderFunding,
 })(DataProvider);

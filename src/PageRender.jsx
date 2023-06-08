@@ -49,6 +49,7 @@ const PageRender = () => {
 			"manage-transactions",
 			"find-transactions",
 			"manage-wallet",
+			"wallet-funding",
 			"manual",
 		],
 		escapeControl = [

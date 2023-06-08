@@ -8,8 +8,17 @@ import {
 	DELETE_MANUAL_BANKS,
 	FIND_TRANSACTIONS_STAT,
 	GET_FAQS,
+	GET_FLUTTERWAVE,
+	GET_MANUAL,
 	GET_MANUAL_BANKS,
+	GET_MONNIFY,
+	GET_PAYSTACK,
+	GET_PROVIDER_FAIL,
 	LOGOUT,
+	SEARCH_PROVIDER,
+	SEARCH_PROVIDER_FAIL,
+	SEARCH_PROVIDER_LOADING,
+	SEARCH_RELOAD,
 	TRANSACTIONS_STAT,
 	UPDATE_FAQS,
 	WALLET_PROVIDER_STAT,
@@ -103,6 +112,94 @@ export const FaqsReducer = (state = init, action) => {
 			return { ...state, isAdded: false, isDeleted: false };
 		case LOGOUT:
 			return init2;
+		default:
+			return state;
+	}
+};
+
+let initFund = {
+	monnify: [],
+	monnify_paginate: null,
+	paystack: [],
+	paystack_paginate: null,
+	flutterwave: [],
+	flutterwave_paginate: null,
+	manual: [],
+	manual_paginate: null,
+	isFound: null,
+	searchLoading: null,
+	mainSearch: [],
+	search: "",
+	search_paginate: null,
+};
+
+export const ProviderFundingReducer = (state = initFund, action) => {
+	let { type, payload } = action;
+	let data = payload?.data ? payload?.data : payload;
+
+	switch (type) {
+		case SEARCH_PROVIDER:
+			return {
+				...state,
+				isFound: true,
+				searchLoading: false,
+				mainSearch: action?.search === state?.search ? data : state?.mainSearch,
+				search_paginate:
+					action?.search === state?.search
+						? payload?.paginate
+						: state?.search_paginate,
+			};
+		case SEARCH_PROVIDER_FAIL:
+			return {
+				...state,
+				searchLoading: false,
+				mainSearch: state.mainSearch,
+				search_paginate: state.search_paginate,
+			};
+		case SEARCH_PROVIDER_LOADING:
+			return {
+				...state,
+				search: action.search,
+				searchLoading: true,
+			};
+		case SEARCH_RELOAD:
+			return {
+				...state,
+				isFound: false,
+				searchLoading: false,
+			};
+		case GET_MONNIFY:
+			return {
+				...state,
+				isLoading: false,
+				monnify: payload?.data,
+				monnify_paginate: payload?.paginate,
+			};
+		case GET_MANUAL:
+			return {
+				...state,
+				isLoading: false,
+				manual: payload?.data,
+				manual_paginate: payload?.paginate,
+			};
+		case GET_PAYSTACK:
+			return {
+				...state,
+				isLoading: false,
+				paystack: payload?.data,
+				paystack_paginate: payload?.paginate,
+			};
+		case GET_FLUTTERWAVE:
+			return {
+				...state,
+				isLoading: false,
+				flutterwave: payload?.data,
+				flutterwave_paginate: payload?.paginate,
+			};
+		case GET_PROVIDER_FAIL:
+			return { ...state };
+		case LOGOUT:
+			return initFund;
 		default:
 			return state;
 	}

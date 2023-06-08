@@ -30,6 +30,7 @@ import {
 	getElectricityToBuy,
 } from "./DataActions";
 import {
+	findProviderFunding,
 	getBiller,
 	getBillerData,
 	getBillerFunding,
@@ -89,10 +90,23 @@ export const loadUser = () => async dispatch => {
 				type: GET_USER,
 				payload: res.data,
 			});
+			dispatch(getNetwork());
 			dispatch(getDataTransactionStat());
+			dispatch(getServicesHistoryPending());
+			dispatch(getServicesHistory("all"));
+			dispatch(getServicesHistory("all", { streamline: "day" }));
+			dispatch(getServicesHistory("all", { streamline: "month" }));
+			dispatch(getWalletBalance());
+			dispatch(getDataHistory());
+			dispatch(getDataHistory(null, "all"));
+			dispatch(getDataHistory({ streamline: "day" }, "all"));
+			dispatch(getDataHistory({ streamline: "month" }, "all"));
+			dispatch(getServicesHistory("data"));
+			dispatch(getServicesHistory("airtime"));
+			dispatch(getServicesHistory("airtime_pin"));
+			dispatch(getServicesHistory("electricity"));
 			dispatch(getProviderStat({ route: "/manage-transactions" }));
 			dispatch(getProviderStat({ route: "/manage-wallet-provider" }));
-			dispatch(getWalletBalance());
 			// dispatch(getOgdams());
 			// dispatch(getChoosenServices());
 			dispatch(getHusmoBalance());
@@ -101,7 +115,6 @@ export const loadUser = () => async dispatch => {
 			// dispatch(getRingo());
 			// dispatch(getMcd());
 			dispatch(getSettings());
-			dispatch(getNetwork());
 			dispatch(getUseCase());
 			dispatch(getDataBundle());
 			dispatch(getElectricityBundle());
@@ -123,18 +136,6 @@ export const loadUser = () => async dispatch => {
 			// dispatch(getBillerData("smeplug"));
 			// dispatch(getBillerData("uzobest"));
 			dispatch(getBillerData("vtpass"));
-			dispatch(getServicesHistoryPending());
-			dispatch(getServicesHistory("all"));
-			dispatch(getServicesHistory("all", { streamline: "day" }));
-			dispatch(getServicesHistory("all", { streamline: "month" }));
-			dispatch(getDataHistory());
-			dispatch(getDataHistory(null, "all"));
-			dispatch(getDataHistory({ streamline: "day" }, "all"));
-			dispatch(getDataHistory({ streamline: "month" }, "all"));
-			dispatch(getServicesHistory("data"));
-			dispatch(getServicesHistory("airtime"));
-			dispatch(getServicesHistory("airtime_pin"));
-			dispatch(getServicesHistory("electricity"));
 			// dispatch(getServicesHistory("biz"));
 			dispatch(getUserPrivileges("user"));
 			dispatch(getUserPrivileges("reseller"));
@@ -161,6 +162,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(manageFaqs("get"));
 			dispatch(getManualBonusHistory("manage-bonus"));
 			dispatch(getManualBonusHistory("manual-funding"));
+			dispatch(findProviderFunding({ provider: "manual" }));
+			dispatch(findProviderFunding({ provider: "monnify" }));
+			dispatch(findProviderFunding({ provider: "paystack" }));
+			dispatch(findProviderFunding({ provider: "flutterwave" }));
 			dispatch(getBillerFunding());
 			if (process.env.REACT_APP_NAME !== "Honour World") {
 				dispatch(getHonourworld());

@@ -35,16 +35,21 @@ import {
 	GET_CHOSEN_SERVICES_FAIL,
 	GET_DATA_BUNDLE,
 	GET_DATA_BUNDLE_FAIL,
+	GET_FLUTTERWAVE,
 	GET_HONOURWORLD_DATA,
 	GET_HONOURWORLD_DATA_FAIL,
 	GET_HUSMO,
+	GET_MANUAL,
 	GET_MCD,
 	GET_MCD_FAIL,
+	GET_MONNIFY,
 	GET_NETWORK,
 	GET_OGDAMS,
 	GET_OGDAMS_FAIL,
+	GET_PAYSTACK,
 	GET_PRODUCTS,
 	GET_PRODUCTS_FAIL,
+	GET_PROVIDER_FAIL,
 	GET_RINGO_DATA,
 	GET_RINGO_DATA_FAIL,
 	GET_RPI_DATA,
@@ -58,6 +63,9 @@ import {
 	SEARCH_CATEGORY_FAIL,
 	SEARCH_PRODUCTS,
 	SEARCH_PRODUCTS_FAIL,
+	SEARCH_PROVIDER,
+	SEARCH_PROVIDER_FAIL,
+	SEARCH_PROVIDER_LOADING,
 	SET_SUCCESS,
 	TRANSACTIONS_STAT,
 	UPDATE_BILLER,
@@ -637,5 +645,45 @@ export const getBillerFunding = data => async dispatch => {
 		dispatch({
 			type: ADD_BILLER_FUNDING_FAIL,
 		});
+	}
+};
+
+export const findProviderFunding = data => async dispatch => {
+	if (data?.search)
+		dispatch({ type: SEARCH_PROVIDER_LOADING, payload: data?.search });
+	try {
+		let res = await axios.post(
+			`/api/v1/wallet/manage-wallet-provider
+			${data?.provider ? `?provider=${data?.provider}` : ""}
+			${data?.search ? `&search=${data?.search}` : ""}
+			${data?.limit ? `&limit=${data?.limit}` : ""}
+			`,
+			{ ...data }
+		);
+
+		dispatch({
+			type: data?.search
+				? SEARCH_PROVIDER
+				: data?.provider === "monnify"
+				? GET_MONNIFY
+				: data?.provider === "flutterwave"
+				? GET_FLUTTERWAVE
+				: data?.provider === "paystack"
+				? GET_PAYSTACK
+				: data?.provider === "manual"
+				? GET_MANUAL
+				: null,
+			payload: res.data,
+			data,
+		});
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		let error = err.response?.data?.error;
+		if (error && data?.search) {
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		}
+		dispatch({ type: data?.search ? SEARCH_PROVIDER_FAIL : GET_PROVIDER_FAIL });
 	}
 };
