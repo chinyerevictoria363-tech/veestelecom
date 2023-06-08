@@ -1326,6 +1326,7 @@ export const getWalletUser = async (req, res) => {
 							item?._id?.year == moment().format("YYYY")
 					)?.total,
 					total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
+					dayCount: dash2?.length,
 					agent: req?.user?.isAdmin
 						? {
 								day: dash4?.find(
@@ -1340,6 +1341,7 @@ export const getWalletUser = async (req, res) => {
 										item?._id?.year == moment().format("YYYY")
 								)?.total,
 								total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
+								dayCount: dash4?.length,
 						  }
 						: null,
 				},
