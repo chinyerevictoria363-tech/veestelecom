@@ -1247,7 +1247,7 @@ export const getWalletUser = async (req, res) => {
 			],
 			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
 			find2F = [mFind, ...nFind2];
-			
+
 		let dash1 = await TransactionModel.aggregate(find1);
 		let dash2 = await TransactionModel.aggregate(find2);
 		let dash3 = await TransactionModel.aggregate(find1F);
@@ -5212,6 +5212,109 @@ export const fundWalletMonnify = async (req, res) => {
 			}`,
 			data: null,
 			status: req?.body?.status,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletFundingHistory = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
+
+		let { provider, search } = req?.query;
+		let find = {
+			provider: provider?.toLowerCase(),
+		};
+
+		let findType = await PendingHistoryModel.findOne({
+			provider: provider?.toLowerCase(),
+		});
+
+		if (!findType)
+			return ErrorResponse(
+				res,
+				400,
+				`${provider}, Invalid provider type`,
+				"provider"
+			);
+
+		if (search) {
+			let searchUsers = await UserModel.find({
+					$or: [
+						{
+							firstName: { $regex: search, $options: "i" },
+						},
+						{
+							lastName: { $regex: search, $options: "i" },
+						},
+						{ email: { $regex: search, $options: "i" } },
+						{ telephone: { $regex: search, $options: "i" } },
+					],
+				}),
+				users = [];
+
+			for (let i = 0; i < searchUsers.length; i++) {
+				users?.push(searchUsers?.[i]?._id);
+			}
+
+			let find2 = [];
+			if (!isNaN(search)) {
+				find2 = [
+					...find2,
+					{
+						amount: search,
+					},
+				];
+			}
+			if (searchUsers?.length > 0) find2 = [...find2, { user: { $in: users } }];
+			find = {
+				...find,
+				$or: [...find2],
+			};
+		}
+
+		let features = new APIfeatures(
+			PendingHistoryModel.find(find),
+			req?.query,
+			"-createdAt"
+		)
+			.paginating()
+			.sorting();
+
+		let data = await features.query
+			.populate(
+				"user wallet",
+				"avatar lastName firstName email type balance amount prevBalance item_id"
+			)
+			.select("-data");
+
+		let totalData = await PendingHistoryModel.find(find);
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data?.length
+		);
+
+		res.json({
+			msg: `${provider} funding wallet successfully retrieved`,
+			data,
+			paginate,
+			search,
 		});
 	} catch (error) {
 		console.log(error.message);

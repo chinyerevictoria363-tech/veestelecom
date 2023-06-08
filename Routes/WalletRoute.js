@@ -15,6 +15,7 @@ import {
 	getManualApproval,
 	getWalletBalance,
 	getWalletBonusHistory,
+	getWalletFundingHistory,
 	getWalletHistory,
 	getWalletManualHistory,
 	getWalletProviderStat,
@@ -53,7 +54,14 @@ router
 
 router
 	.route("/manage-wallet-provider")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletProviderStat);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletProviderStat)
+	.post(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[query("provider", "Provider type required").notEmpty()],
+		getWalletFundingHistory
+	);
 
 router
 	.route("/manage-paystack")
