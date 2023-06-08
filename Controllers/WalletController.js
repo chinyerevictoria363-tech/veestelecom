@@ -1247,13 +1247,33 @@ export const getWalletUser = async (req, res) => {
 			],
 			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
 			find2F = [mFind, ...nFind2];
-
+			
 		let dash1 = await TransactionModel.aggregate(find1);
 		let dash2 = await TransactionModel.aggregate(find2);
 		let dash3 = await TransactionModel.aggregate(find1F);
 		let dash4 = await TransactionModel.aggregate(find2F),
 			general,
 			totalGeneral;
+		let today = moment();
+		let date = today.startOf("day").toISOString(),
+			todayCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: date,
+							},
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: date,
+							},
+					  }
+			);
 
 		if (req?.user?.isAdmin) {
 			let findAllWallet = await WalletModel.find();
@@ -1326,7 +1346,7 @@ export const getWalletUser = async (req, res) => {
 							item?._id?.year == moment().format("YYYY")
 					)?.total,
 					total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
-					dayCount: dash2?.length,
+					dayCount: todayCount?.length,
 					agent: req?.user?.isAdmin
 						? {
 								day: dash4?.find(
@@ -1341,7 +1361,6 @@ export const getWalletUser = async (req, res) => {
 										item?._id?.year == moment().format("YYYY")
 								)?.total,
 								total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
-								dayCount: dash4?.length,
 						  }
 						: null,
 				},
