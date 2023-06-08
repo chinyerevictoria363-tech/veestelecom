@@ -29,7 +29,7 @@ const MainFaqs = () => {
 									<details className="rounded p-3">
 										<summary>{item?.summary}</summary>
 										<div className="d-flex flex-column">
-											<p>{item?.details}</p>
+											<pre className="noScroll">{item?.details}</pre>
 											{auth?.user?.privilege === "agent" && (
 												<div className="d-flex align-items-center ms-auto"></div>
 											)}
