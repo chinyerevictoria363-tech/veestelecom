@@ -22,6 +22,10 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 1,
 		},
+		referralCommission: {
+			type: Number,
+			default: 10,
+		},
 		registration: {
 			type: String,
 			default: "enable",

@@ -75,6 +75,7 @@ router
 					referralBonusFixed,
 					referralBonusValue,
 					referralBonusLimit,
+					referralCommission,
 				} = req.body;
 
 				let usecase = await UseCaseModel.find();
@@ -89,61 +90,71 @@ router
 				}
 				let valueArr = ["disable", "enable"],
 					caseStudy = "";
-					if (referralBonus) {
-						caseStudy = "Referral bonus";
-						if (!valueArr?.includes(referralBonus))
-							return ErrorResponse(res, 400, null, null, [
-								{
-									msg: "Request type not valid",
-									param: "referralBonus",
-									suggestions: valueArr,
-								},
-							]);
-					}
-					if (referralBonusFixed) {
-						caseStudy = "Referral bonus";
-						let valueArr = ["fixed", "percentage"];
-						if (!valueArr?.includes(referralBonusFixed))
-							return ErrorResponse(res, 400, null, null, [
-								{
-									msg: "Request type not valid",
-									param: "referralBonusFixed",
-									suggestions: valueArr,
-								},
-							]);
-					}
-					if (referralBonusType) {
-						caseStudy = "Referral bonus type";
-						let valueArr = ["wallet", "transaction"];
-						if (!valueArr?.includes(referralBonusType))
-							return ErrorResponse(res, 400, null, null, [
-								{
-									msg: "Request type not valid",
-									param: "referralBonusType",
-									suggestions: valueArr,
-								},
-							]);
-					}
-					if (referralBonusValue) {
-						caseStudy = "Referral bonus value";
-						if (Number(referralBonusValue) < 0)
-							return ErrorResponse(
-								res,
-								400,
-								"Invalid amount, kindly double check",
-								"referralBonusValue"
-							);
-					}
-					if (referralBonusLimit) {
-						caseStudy = "Referral bonus limit";
-						if (Number(referralBonusLimit) < 0)
-							return ErrorResponse(
-								res,
-								400,
-								"Invalid amount, kindly double check",
-								"referralBonusLimit"
-							);
-					}
+				if (referralBonus) {
+					caseStudy = "Referral bonus";
+					if (!valueArr?.includes(referralBonus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "referralBonus",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (referralBonusFixed) {
+					caseStudy = "Referral bonus";
+					let valueArr = ["fixed", "percentage"];
+					if (!valueArr?.includes(referralBonusFixed))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "referralBonusFixed",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (referralBonusType) {
+					caseStudy = "Referral bonus type";
+					let valueArr = ["wallet", "transaction"];
+					if (!valueArr?.includes(referralBonusType))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "referralBonusType",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (referralBonusValue) {
+					caseStudy = "Referral bonus value";
+					if (Number(referralBonusValue) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"referralBonusValue"
+						);
+				}
+				if (referralBonusLimit) {
+					caseStudy = "Referral bonus limit";
+					if (Number(referralBonusLimit) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"referralBonusLimit"
+						);
+				}
+				if (referralCommission) {
+					caseStudy = "Referral upgrade percentage";
+					if (Number(referralCommission) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"referralCommission"
+						);
+				}
 				if (fundWalletMonnify) {
 					caseStudy = "Monnify visibility option";
 					if (!valueArr?.includes(fundWalletMonnify))
@@ -523,6 +534,9 @@ router
 						referralBonusType: referralBonusType
 							? referralBonusType
 							: newUseCase?.referralBonusType,
+						referralCommission: referralCommission
+							? referralCommission
+							: newUseCase?.referralCommission,
 					},
 					{ new: true }
 				);
