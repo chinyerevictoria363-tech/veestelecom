@@ -432,7 +432,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>date: </span>
 					<span className="fontInherit Lexend">
-						{moment(thisData?.createdAt).format("L HH:mm A")}
+						{moment(thisData?.createdAt).format("DD/MM/YYYY HH:mm A")}
 					</span>{" "}
 				</p>
 				{auth?.user?.isAdmin && (
@@ -925,7 +925,7 @@ export const TransactionsData = ({
 						<div
 							onClick={() => setThisData(it)}
 							className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 fontReduce">
-							{moment(it?.createdAt).format("L HH:mm")}
+							{moment(it?.createdAt).format("DD/MM/YYYY HH:mm")}
 						</div>
 						<div
 							onClick={() => setThisData(it)}

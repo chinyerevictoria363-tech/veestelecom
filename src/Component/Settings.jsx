@@ -277,6 +277,7 @@ const ProfileSetup = ({
 						)}
 				</div>
 			)}
+			<WalletPinBox />
 			<PasswordBox />
 			<BecomeAgent isOpen={isRequest} back={closeRequest} />
 		</>
@@ -433,7 +434,7 @@ export const BecomeAgent = ({ isOpen, back }) => {
 };
 
 const GeneralSettings = () => {
-	const { settings } = useContext(GlobalState);
+	const { settings, auth } = useContext(GlobalState);
 
 	let [stateData, setStateData] = useState(null),
 		[submit, setSubmit] = useState(false);
@@ -463,37 +464,88 @@ const GeneralSettings = () => {
 			</div>
 			<div className="row mx-0 g-3 g-md-4">
 				<p className="fontReduce col-md-6">
-					MTN commission: {stateData?.mtnCommission}%
+					MTN commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.mtnResellerCommission || stateData?.mtnCommission
+						: stateData?.mtnCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					GLO commission: {stateData?.gloCommission}%
+					GLO commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.gloResellerCommission || stateData?.gloCommission
+						: stateData?.gloCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					AIRTEL commission: {stateData?.airtelCommission}%
+					AIRTEL commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.airtelResellerCommission || stateData?.airtelCommission
+						: stateData?.airtelCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					9MOBILE commission: {stateData?.mobile9Commission}%
+					9MOBILE commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.mobile9ResellerCommission ||
+						  stateData?.mobile9Commission
+						: stateData?.mobile9Commission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					MTN Card commission: {stateData?.mtnCardCommission}%
+					MTN Card commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.mtnCardResellerCommission ||
+						  stateData?.mtnCardCommission
+						: stateData?.mtnCardCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					GLO Card commission: {stateData?.gloCardCommission}%
+					GLO Card commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.gloCardResellerCommission ||
+						  stateData?.gloCardCommission
+						: stateData?.gloCardCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					AIRTEL Card commission: {stateData?.airtelCardCommission}%
+					AIRTEL Card commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.airtelCardResellerCommission ||
+						  stateData?.airtelCardCommission
+						: stateData?.airtelCardCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					9MOBILE Card commission: {stateData?.mobile9CardCommission}%
+					9MOBILE Card commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.mobile9ResellerCommission ||
+						  stateData?.mobile9Commission
+						: stateData?.mobile9CardCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					Electricity commission: {stateData?.electricityCommission}%
+					Electricity commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.electricityResellerCommission ||
+						  stateData?.electricityCommission
+						: stateData?.electricityCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					Cables commission: {stateData?.cablesCommission}%
+					Cables commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.cablesResellerCommission || stateData?.cablesCommission
+						: stateData?.cablesCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
-					Education commission: {stateData?.educationCommission}%
+					Education commission:{" "}
+					{auth?.user?.privilege === "reseller"
+						? stateData?.educationResellerCommission ||
+						  stateData?.educationCommission
+						: stateData?.educationCommission}
+					%
 				</p>
 				<p className="fontReduce col-md-6">
 					Airtime to cash return: {stateData?.airtimeToCashCommission}%
@@ -645,10 +697,110 @@ export const PasswordBox = () => {
 				/>
 				<button
 					onClick={() => setState(init)}
+					type="button"
 					className={`btn btn-outline-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-primary1`}>
 					cancel
 				</button>
 			</div>
 		</div>
+	);
+};
+
+export const WalletPinBox = () => {
+	let { manageWalletPin, wallet } = useContext(GlobalState);
+	let init = {
+			pin: "",
+			oldPin: "",
+		},
+		[state, setState] = useState(init),
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setState({ ...state, [name]: value });
+			},
+		handleSubmit = async e => {
+			e.preventDefault();
+			if (wallet?.balance?.wallet_pin)
+				if (!state?.pin || !state?.oldPin) return;
+				else if (!state?.pin) return;
+			setLoading(true);
+			await manageWalletPin(
+				wallet?.balance?.wallet_pin ? "put" : "post",
+				state
+			);
+			setLoading(false);
+			setSubmit(true);
+		};
+
+	useEffect(() => {
+		if (submit && wallet?.isWalletPin) {
+			setState(init);
+			setSubmit(false);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, wallet?.isWalletPin]);
+
+	return (
+		<form
+			onSubmit={handleSubmit}
+			className="py-4 py-md-5 border-top border-bottom">
+			<h6 className="Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
+				manage transaction pin
+			</h6>
+			<small className="">
+				{wallet?.balance?.wallet_pin
+					? `Please enter your current pin to change your pin.`
+					: `Add transaction pin`}
+			</small>
+			<div className="row mx-0 g-5 col-md-8 mt-3">
+				{wallet?.balance?.wallet_pin && (
+					<div className="col-md-6">
+						<label className="dmMonoFont text-uppercase" htmlFor="password">
+							old pin <small className="text-muted">4 digits</small>
+						</label>
+						<input
+							type="number"
+							className="form-control py-3 dmMonoFont"
+							name="password"
+							placeholder="Old pin"
+							value={state?.oldPin}
+							onChange={textChange("oldPin")}
+							maxLength={4}
+						/>
+					</div>
+				)}
+				<div className="col-md-6">
+					<label className="dmMonoFont text-uppercase" htmlFor="password">
+						Pin<small className="text-muted">4 digits</small>
+					</label>
+					<input
+						type="number"
+						className="form-control py-3 dmMonoFont"
+						name="password"
+						placeholder="Pin"
+						value={state?.pin}
+						onChange={textChange("pin")}
+						maxLength={4}
+					/>
+				</div>
+			</div>
+			<div className="d-flex align-items-center my-3">
+				<Buttons
+					onClick={handleSubmit}
+					loading={loading}
+					css="btn-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-white"
+					title={"save"}
+					width="w-auto"
+				/>
+				<button
+					onClick={() => setState(init)}
+					type="button"
+					className={`btn btn-outline-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-primary1`}>
+					cancel
+				</button>
+			</div>
+		</form>
 	);
 };

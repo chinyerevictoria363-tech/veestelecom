@@ -24,6 +24,8 @@ const Airtime = () => {
 		nairaSign,
 		nairaSignNeutral,
 		settings,
+		wallet,
+		auth,
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime pin history");
@@ -36,14 +38,42 @@ const Airtime = () => {
 
 	const getCommission = (type, amount) => {
 		switch (type) {
-			case "MTN":
-				return (stateData?.mtnCardCommission / 100) * amount;
-			case "GLO":
-				return (stateData?.gloCardCommission / 100) * amount;
-			case "AIRTEL":
-				return (stateData?.airtelCardCommission / 100) * amount;
-			case "9MOBILE":
-				return (stateData?.mobile9CardCommission / 100) * amount;
+			case "MTN": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.mtnCardResellerCommission ||
+						  stateData?.mtnCardCommission
+						: stateData?.mtnCardCommission;
+
+				return (com / 100) * amount;
+			}
+			case "GLO": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.gloCardResellerCommission ||
+						  stateData?.gloCardCommission
+						: stateData?.gloCardCommission;
+
+				return (com / 100) * amount;
+			}
+			case "AIRTEL": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.airtelCardResellerCommission ||
+						  stateData?.airtelCardCommission
+						: stateData?.airtelCardCommission;
+
+				return (com / 100) * amount;
+			}
+			case "9MOBILE": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.mobile9CardResellerCommission ||
+						  stateData?.mobile9CardCommission
+						: stateData?.mobile9CardCommission;
+
+				return (com / 100) * amount;
+			}
 			default:
 				return null;
 		}
@@ -54,6 +84,7 @@ const Airtime = () => {
 			network: "",
 			name: "",
 			quantity: 1,
+			pin: "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -90,6 +121,11 @@ const Airtime = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [airtimes_pin?.isAdded, submit]);
 
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
+
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
@@ -107,7 +143,14 @@ const Airtime = () => {
 				isOpen={isOpen}
 				back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<>
 							<div className="w-100">
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
@@ -171,7 +214,15 @@ const Airtime = () => {
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									loading={loading}
 									width={"w-50 w50"}
-									onClick={handleSubmit}
+									onClick={
+										wallet?.balance?.wallet_pin
+											? () => {
+													setBuyActive(2);
+											  }
+											: () => {
+													handleSubmit();
+											  }
+									}
 									style={{ borderRadius: "30px" }}
 								/>
 							</div>

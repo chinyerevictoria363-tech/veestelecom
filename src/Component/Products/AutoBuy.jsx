@@ -1,7 +1,7 @@
 import React, { useEffect, useContext, useState } from "react";
 import { Container } from "reactstrap";
 import { GlobalState } from "../../Data/Context";
-import { Buttons } from "../../Utils";
+import { Buttons, OtpComponent } from "../../Utils";
 import { ModalComponents } from "../DefaultHeader";
 
 export var monthday = [
@@ -64,3 +64,43 @@ let AutoBuyModal = ({ isOpen, toggle }) => {
 };
 
 export default MainAutoBuy;
+
+export const TransactionPinBox = ({
+	state,
+	loading,
+	setState,
+	handleSubmit,
+}) => {
+	return (
+		<div className="d-flex flex-column w-100">
+			<small className="mb-4 d-block text-center">
+				Enter your transaction pin
+			</small>
+			<div className="d-flex justify-content-center my-5 mx-auto">
+				<OtpComponent
+					stateData={state?.pin}
+					textChange={data => {
+						setState({ ...state, pin: data });
+					}}
+					css="borderColor"
+					loading={loading}
+					numInputs={4}
+					isInputSecure={true}
+				/>
+			</div>
+			<div className="w-100">
+				<Buttons
+					title={"buy"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
+					loading={loading}
+					width={"w-50 w50"}
+					onClick={() => {
+						if (!state?.pin || state?.pin?.length !== 4) return;
+						handleSubmit();
+					}}
+					style={{ borderRadius: "30px" }}
+				/>
+			</div>
+		</div>
+	);
+};

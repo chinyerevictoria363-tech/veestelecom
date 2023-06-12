@@ -1468,7 +1468,7 @@ export const BonusCommission = ({ type, general }) => {
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L h:mm A")}
+								{moment(item?.createdAt).format("DD/MM/YYYY h:mm A")}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
 								{item?.description}
@@ -1678,100 +1678,97 @@ let CardList = ({ bg, details, selectBg }) => {
 export const WalletDetails = ({ thisData, setThisData }) => {
   let { numberWithCommas, auth, nairaSign } = useContext(GlobalState);
   return (
-    <>
-      <ModalComponents
-        isOpen={thisData ? true : false}
-        toggle={() => setThisData(false)}
-        title="Wallet details"
-      >
-        <div className="downH2 d-flex flex-column">
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>Id: </span>
-            <span className="fontInherit Lexend">{thisData?.item_id}</span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>type: </span>
-            <span
-              className={`fontInherit Lexend ${
-                thisData?.type === "credit"
-                  ? "text-success2 text-success-2 text-success"
-                  : "text-danger2"
-              }`}
-            >
-              {thisData?.type}
-            </span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>date: </span>
-            <span className="fontInherit Lexend">
-              {moment(thisData?.createdAt).format("L h:mm A")}
-            </span>{" "}
-          </p>
-          {auth?.user?.isAdmin && (
-            <p className="border-bottom d-flex justify-content-between">
-              <span className="text-capitalize">User: </span>
-              <span>
-                <span className="fontInherit Lexend d-block text-capitalize">
-                  {thisData?.user?.lastName} {thisData?.user?.firstName}
-                </span>{" "}
-                <span className="fontInherit Lexend d-block">
-                  {thisData?.user?.telephone}
-                </span>{" "}
-                <span className="fontInherit Lexend d-block">
-                  {thisData?.user?.email}
-                </span>{" "}
-              </span>
-            </p>
-          )}
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>Amount: </span>
-            <span className="fontInherit Lexend">
-              {nairaSign}{" "}
-              {thisData?.amount
-                ? numberWithCommas(Number(thisData?.amount).toFixed())
-                : 0}
-            </span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>{thisData?.status ? "Previous " : "Initial "} Balance: </span>
-            <span className="fontInherit Lexend">
-              {nairaSign}{" "}
-              {thisData?.prevBalance
-                ? numberWithCommas(Number(thisData?.prevBalance).toFixed())
-                : 0}
-            </span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>{thisData?.status ? "Current " : "Expected "}Balance: </span>
-            <span className="fontInherit Lexend">
-              {nairaSign}{" "}
-              {thisData?.balance
-                ? numberWithCommas(Number(thisData?.balance).toFixed())
-                : 0}
-            </span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>Description: </span>
-            <span className="fontInherit Lexend">
-              {thisData?.description}
-            </span>{" "}
-          </p>
-          <p className="text-capitalize border-bottom d-flex justify-content-between">
-            <span>Status: </span>
-            <span
-              className={`fontInherit Lexend ${
-                thisData?.status
-                  ? "text-success2 text-success-2 text-success"
-                  : "text-danger2"
-              }`}
-            >
-              {thisData?.statusText}
-            </span>{" "}
-          </p>
-        </div>
-      </ModalComponents>
-    </>
-  );
+		<>
+			<ModalComponents
+				isOpen={thisData ? true : false}
+				toggle={() => setThisData(false)}
+				title="Wallet details">
+				<div className="downH2 d-flex flex-column">
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>Id: </span>
+						<span className="fontInherit Lexend">{thisData?.item_id}</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>type: </span>
+						<span
+							className={`fontInherit Lexend ${
+								thisData?.type === "credit"
+									? "text-success2 text-success-2 text-success"
+									: "text-danger2"
+							}`}>
+							{thisData?.type}
+						</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>date: </span>
+						<span className="fontInherit Lexend">
+							{moment(thisData?.createdAt).format("DD/MM/YYYY h:mm A")}
+						</span>{" "}
+					</p>
+					{auth?.user?.isAdmin && (
+						<p className="border-bottom d-flex justify-content-between">
+							<span className="text-capitalize">User: </span>
+							<span>
+								<span className="fontInherit Lexend d-block text-capitalize">
+									{thisData?.user?.lastName} {thisData?.user?.firstName}
+								</span>{" "}
+								<span className="fontInherit Lexend d-block">
+									{thisData?.user?.telephone}
+								</span>{" "}
+								<span className="fontInherit Lexend d-block">
+									{thisData?.user?.email}
+								</span>{" "}
+							</span>
+						</p>
+					)}
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>Amount: </span>
+						<span className="fontInherit Lexend">
+							{nairaSign}{" "}
+							{thisData?.amount
+								? numberWithCommas(Number(thisData?.amount).toFixed())
+								: 0}
+						</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>{thisData?.status ? "Previous " : "Initial "} Balance: </span>
+						<span className="fontInherit Lexend">
+							{nairaSign}{" "}
+							{thisData?.prevBalance
+								? numberWithCommas(Number(thisData?.prevBalance).toFixed())
+								: 0}
+						</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>{thisData?.status ? "Current " : "Expected "}Balance: </span>
+						<span className="fontInherit Lexend">
+							{nairaSign}{" "}
+							{thisData?.balance
+								? numberWithCommas(Number(thisData?.balance).toFixed())
+								: 0}
+						</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>Description: </span>
+						<span className="fontInherit Lexend">
+							{thisData?.description}
+						</span>{" "}
+					</p>
+					<p className="text-capitalize border-bottom d-flex justify-content-between">
+						<span>Status: </span>
+						<span
+							className={`fontInherit Lexend ${
+								thisData?.status
+									? "text-success2 text-success-2 text-success"
+									: "text-danger2"
+							}`}>
+							{thisData?.statusText}
+						</span>{" "}
+					</p>
+				</div>
+			</ModalComponents>
+		</>
+	);
 };
 
 export const HistoryData = ({ state, search, setSearch, setThisData }) => {
@@ -1871,7 +1868,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 								: 0}
 						</div>
 						<div className="col my-auto fontReduce2">
-							{moment(it?.createdAt).format("L h:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY h:mm A")}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2">
 							<div className="d-flex">

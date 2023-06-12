@@ -5,6 +5,7 @@ import { ModalComponents } from "..";
 import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
+import { TransactionPinBox } from "./AutoBuy";
 
 const Airtime = () => {
 	let [isOpen, setIsOpen] = useState(false),
@@ -23,6 +24,8 @@ const Airtime = () => {
 		nairaSign,
 		nairaSignNeutral,
 		settings,
+		wallet,
+		auth,
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime history");
@@ -34,15 +37,41 @@ const Airtime = () => {
 	}, [settings?.settings]);
 
 	const getCommission = (type, amount) => {
+		let com;
 		switch (type) {
-			case "MTN":
-				return (stateData?.mtnCommission / 100) * amount;
-			case "GLO":
-				return (stateData?.gloCommission / 100) * amount;
-			case "AIRTEL":
-				return (stateData?.airtelCommission / 100) * amount;
-			case "9MOBILE":
-				return (stateData?.mobile9Commission / 100) * amount;
+			case "MTN": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.mtnResellerCommission || stateData?.mtnCommission
+						: stateData?.mtnCommission;
+
+				return (com / 100) * amount;
+			}
+			case "GLO": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.gloResellerCommission || stateData?.gloCommission
+						: stateData?.gloCommission;
+
+				return (com / 100) * amount;
+			}
+			case "AIRTEL": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.airtelResellerCommission || stateData?.airtelCommission
+						: stateData?.airtelCommission;
+
+				return (com / 100) * amount;
+			}
+			case "9MOBILE": {
+				com =
+					auth?.user?.privilege === "reseller"
+						? stateData?.mobile9ResellerCommission ||
+						  stateData?.mobile9Commission
+						: stateData?.mobile9Commission;
+
+				return (com / 100) * amount;
+			}
 			default:
 				return null;
 		}
@@ -52,6 +81,7 @@ const Airtime = () => {
 			phone: "",
 			amount: "",
 			network: "",
+			pin: "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -88,6 +118,11 @@ const Airtime = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [airtimes?.isAdded, submit]);
 
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
+
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
@@ -102,7 +137,14 @@ const Airtime = () => {
 			</Container>
 			<ModalComponents title="buy airtime" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<>
 							{console.log(state)}
 							<div className="w-100">
@@ -151,7 +193,15 @@ const Airtime = () => {
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									loading={loading}
 									width={"w-50 w50"}
-									onClick={handleSubmit}
+									onClick={
+										wallet?.balance?.wallet_pin
+											? () => {
+													setBuyActive(2);
+											  }
+											: () => {
+													handleSubmit();
+											  }
+									}
 									style={{ borderRadius: "30px" }}
 								/>
 							</div>

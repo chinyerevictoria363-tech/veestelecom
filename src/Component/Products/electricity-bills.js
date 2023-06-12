@@ -6,127 +6,152 @@ import { GlobalState } from "../../Data/Context";
 import { useValidation } from "../../Data/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
+import { TransactionPinBox } from "./AutoBuy";
 
 const ElectricityBill = () => {
-  let {
-    setStateName,
-    electricity,
-    buyServices,
-    returnErrors,
-    nairaSignNeutral,
-    usecase,
-    numberWithCommas,
-    nairaSign,
-    settings,
-  } = useContext(GlobalState);
-  let [isOpen, setIsOpen] = useState(false),
-    toggle = () => {
-      setIsOpen(!isOpen);
-      if (clickedData) setClickedData(null);
-    },
-    [active, setActive] = useState(0),
-    btnTab = ["bill history", "bill list"],
-    [buyActive, setBuyActive] = useState(0);
-  let [stateData, setStateData] = useState(null);
+	let {
+		setStateName,
+		electricity,
+		buyServices,
+		returnErrors,
+		nairaSignNeutral,
+		usecase,
+		numberWithCommas,
+		nairaSign,
+		settings,
+		wallet,
+		auth,
+	} = useContext(GlobalState);
+	let [isOpen, setIsOpen] = useState(false),
+		toggle = () => {
+			setIsOpen(!isOpen);
+			if (clickedData) setClickedData(null);
+		},
+		[active, setActive] = useState(0),
+		btnTab = ["bill history", "bill list"],
+		[buyActive, setBuyActive] = useState(0);
+	let [stateData, setStateData] = useState(null);
 
-  useEffect(() => {
-    setStateName("bills history");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+	useEffect(() => {
+		setStateName("bills history");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
-  useEffect(() => {
-    setStateData(settings?.settings);
-  }, [settings?.settings]);
+	useEffect(() => {
+		setStateData(settings?.settings);
+	}, [settings?.settings]);
 
-  console.log(stateData);
-  let init = {
-      type: "PREPAID",
-      disco: "",
-      meterNo: "",
-      phoneNumber: "",
-      amount: "",
-    },
-    [state, setState] = useState(init),
-    [newState, setNewState] = useState(null),
-    [loading, setLoading] = useState(null),
-    [thisData, setThisData] = useState(false),
-    [submit, setSubmit] = useState(null),
-    textChange =
-      (name) =>
-      ({ target: { value } }) => {
-        setState({ ...state, [name]: value });
-      },
-    { handleFetch, validateLoading } = useValidation(
-      "meterNo",
-      state,
-      setNewState
-    ),
-    [clickedData, setClickedData] = useState(null);
+	console.log(stateData);
+	let init = {
+			type: "PREPAID",
+			disco: "",
+			meterNo: "",
+			phoneNumber: "",
+			amount: "",
+			pin: "",
+		},
+		[state, setState] = useState(init),
+		[newState, setNewState] = useState(null),
+		[loading, setLoading] = useState(null),
+		[thisData, setThisData] = useState(false),
+		[submit, setSubmit] = useState(null),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setState({ ...state, [name]: value });
+			},
+		{ handleFetch, validateLoading } = useValidation(
+			"meterNo",
+			state,
+			setNewState
+		),
+		[clickedData, setClickedData] = useState(null);
 
-  useEffect(() => {
-    if (state?.meterNo?.length >= 10 && state?.type) handleFetch();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.meterNo, state?.type]);
+	useEffect(() => {
+		if (state?.meterNo?.length >= 10 && state?.type) handleFetch();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.meterNo, state?.type]);
 
-  useEffect(() => {
-    if (clickedData) {
-      setState({ ...state, disco: clickedData?.disco });
-      setIsOpen(true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clickedData]);
+	useEffect(() => {
+		if (clickedData) {
+			setState({ ...state, disco: clickedData?.disco });
+			setIsOpen(true);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [clickedData]);
 
-  useEffect(() => {
-    if (newState) {
-      // console.log({ newState });
-      setState({
-        ...state,
-        user: newState?.data?.content,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newState]);
+	useEffect(() => {
+		if (newState) {
+			// console.log({ newState });
+			setState({
+				...state,
+				user: newState?.data?.content,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [newState]);
 
-  useEffect(() => {
-    if (validateLoading) {
-      // console.log({ newState });
-      setState({
-        ...state,
-        user: null,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [validateLoading]);
+	useEffect(() => {
+		if (validateLoading) {
+			// console.log({ newState });
+			setState({
+				...state,
+				user: null,
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [validateLoading]);
 
-  let handleSubmit = async (e) => {
-    e?.preventDefault();
-    if (!state?.meterNo) return;
-    if (Number(state?.amount) <= 0)
-      return returnErrors({
-        error: [
-          {
-            msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
-            param: "amount",
-          },
-        ],
-      });
-    setLoading(true);
-    console.log({ electricity: state });
-    await buyServices("electricity", state);
-    setLoading(false);
-    setSubmit(true);
-  };
+	useEffect(() => {
+		if (state?.amount) {
+			let com = stateData?.electricityCommission;
+			if (auth?.user?.privilege === "reseller") {
+				com =
+					stateData?.electricityResellerCommission ||
+					stateData?.electricityCommission;
+			}
+			setState({
+				...state,
+				commission: Number((com / 100) * state?.amount),
+			});
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.amount]);
 
-  useEffect(() => {
-    if (submit && electricity?.isAdded) {
-      toggle();
-      setState(init);
-      setSubmit(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submit, electricity?.isAdded]);
+	let handleSubmit = async e => {
+		e?.preventDefault();
+		if (!state?.meterNo) return;
+		if (Number(state?.amount) <= 0)
+			return returnErrors({
+				error: [
+					{
+						msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+						param: "amount",
+					},
+				],
+			});
+		setLoading(true);
+		console.log({ electricity: state });
+		await buyServices("electricity", state);
+		setLoading(false);
+		setSubmit(true);
+	};
 
-  return (
+	useEffect(() => {
+		if (submit && electricity?.isAdded) {
+			toggle();
+			setState(init);
+			setSubmit(false);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, electricity?.isAdded]);
+
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
+
+	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
 				{usecase?.usecase?.electricity === "enable" && (
@@ -185,7 +210,14 @@ const ElectricityBill = () => {
 			</Container>
 			<ModalComponents title="pay bills" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<div className="w-100">
 							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
 								<span>Type: </span>
@@ -212,11 +244,7 @@ const ElectricityBill = () => {
 								<span>Commission: </span>
 								<span className="fontInherit Lexend">
 									{nairaSign}{" "}
-									{numberWithCommas(
-										Number(
-											(stateData?.electricityCommission / 100) * state?.amount
-										).toFixed(2)
-									)}
+									{numberWithCommas(Number(state?.commission).toFixed(2))}
 								</span>{" "}
 							</p>
 							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
@@ -246,10 +274,17 @@ const ElectricityBill = () => {
 								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 								loading={loading}
 								width={"w-50 w50"}
-								onClick={() => {
-									if (!state?.user) return;
-									handleSubmit();
-								}}
+								onClick={
+									wallet?.balance?.wallet_pin
+										? () => {
+												if (!state?.user) return;
+												setBuyActive(2);
+										  }
+										: () => {
+												if (!state?.user) return;
+												handleSubmit();
+										  }
+								}
 								style={{ borderRadius: "30px" }}
 							/>
 						</div>

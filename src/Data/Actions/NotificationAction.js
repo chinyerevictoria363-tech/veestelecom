@@ -15,8 +15,11 @@ import {
 	ADD_MANUAL_BANKS_FAIL,
 	GET_FAQS,
 	ADD_FAQS_FAIL,
+	MANAGE_WALLET_PIN,
+	TRANSFER_FUND_FAIL,
 } from "./ActionTypes";
 import { toast } from "react-toastify";
+import { getWalletBalance } from "./GeneralAction";
 
 export const readNotification = data => async dispatch => {
 	try {
@@ -126,5 +129,27 @@ export const manageFaqs = () => async dispatch => {
 			dispatch(returnErrors({ error, status: err?.response?.status }));
 		}
 		dispatch({ type: ADD_FAQS_FAIL });
+	}
+};
+
+export const manageWalletPin = (method, data) => async dispatch => {
+	try {
+		let res;
+		if (method === "post")
+			res = await axios.post(`/api/v1/wallet/manage-wallet-pin`, { ...data });
+		else res = await axios.put(`/api/v1/wallet/manage-wallet-pin`, { ...data });
+		dispatch({
+			type: MANAGE_WALLET_PIN,
+			payload: res.data,
+		});
+		dispatch(getWalletBalance());
+		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		let error = err.response?.data?.error;
+		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
+		dispatch({ type: TRANSFER_FUND_FAIL });
 	}
 };

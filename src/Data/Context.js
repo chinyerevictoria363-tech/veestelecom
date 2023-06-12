@@ -23,7 +23,11 @@ import { getReload } from "./Actions/UserActions";
 import { getUseCase } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
 
-import { getNotify, manageNotify } from "./Actions/NotificationAction";
+import {
+	getNotify,
+	manageNotify,
+	manageWalletPin,
+} from "./Actions/NotificationAction";
 import { manageUpgrade } from "./Reducer/UseCaseReducer";
 
 import {
@@ -74,6 +78,7 @@ const DataProvider = ({
 	manageFundWalletPaystack,
 	manageUpgrade,
 	getReferrals,
+	manageWalletPin,
 }) => {
 	const {
 		auth,
@@ -218,6 +223,7 @@ const DataProvider = ({
 		getReferrals,
 		stat,
 		faqs,
+		manageWalletPin,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -252,4 +258,5 @@ export default connect(null, {
 	manageFundWalletPaystack,
 	manageUpgrade,
 	getReferrals,
+	manageWalletPin,
 })(DataProvider);
