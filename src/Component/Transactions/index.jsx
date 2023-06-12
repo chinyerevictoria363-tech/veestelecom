@@ -432,7 +432,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 				<p className="text-capitalize border-bottom d-flex justify-content-between">
 					<span>date: </span>
 					<span className="fontInherit Lexend">
-						{moment(thisData?.createdAt).format("DD/MM/YYYY HH:mm A")}
+						{moment(thisData?.createdAt).format("L h:mm A")}
 					</span>{" "}
 				</p>
 				{auth?.user?.isAdmin && (
@@ -697,7 +697,7 @@ const PDFPinMode = ({ thisData, date }) => {
 										<p className="text-capitalize d-flex justify-content-between my-0">
 											<span>Date: </span>
 											<span className="fontInherit Lexend">
-												{moment(date).format("MMMM DD, YYYY. hh:mm A")}
+												{moment(date).format("MMMM DD, YYYY. h:mm A")}
 											</span>{" "}
 										</p>
 										<p className="text-center">{item?.fields?.load_code}</p>
@@ -925,7 +925,7 @@ export const TransactionsData = ({
 						<div
 							onClick={() => setThisData(it)}
 							className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 fontReduce">
-							{moment(it?.createdAt).format("DD/MM/YYYY HH:mm")}
+							{moment(it?.createdAt).format("L h:mm")}
 						</div>
 						<div
 							onClick={() => setThisData(it)}

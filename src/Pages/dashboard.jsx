@@ -104,12 +104,12 @@ const MainDashboard = () => {
               </p>
               <small className="d-block ms-auto Lexend mb-3">
                 {moment(item?.createdAt).diff(moment(), "years") < 0
-                  ? moment(item?.createdAt).format("L hh:mm A")
+                  ? moment(item?.createdAt).format("L h:mm A")
                   : moment(item?.createdAt).diff(moment(), "months") < 0
-                  ? moment(item?.createdAt).format("DD/MM hh:mm A")
+                  ? moment(item?.createdAt).format("DD/MM h:mm A")
                   : moment(item?.createdAt).diff(moment(), "days") < 0
-                  ? moment(item?.createdAt).format("DD/MM hh:mm A")
-                  : moment(item?.createdAt).format("hh:mm A")}
+                  ? moment(item?.createdAt).format("DD/MM h:mm A")
+                  : moment(item?.createdAt).format("h:mm A")}
               </small>
             </Fragment>
           ))}
