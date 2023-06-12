@@ -1221,6 +1221,10 @@ export const buyElectricity = async (req, res) => {
 
 		if (settings?.length > 0) {
 			commission = settings?.[0]?.electricityCommission;
+			if (req?.user?.privilege === "reseller")
+				commission =
+					settings?.[0]?.electricityResellerCommission ||
+					settings?.[0]?.electricityCommission;
 		}
 
 		var returnValue = (commission / 100) * Number(amount);

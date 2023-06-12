@@ -1515,13 +1515,29 @@ export const buyAirtime = async (req, res) => {
 
 		if (settings?.length > 0) {
 			if (network?.toLowerCase()?.includes("mtn"))
-				commission = settings?.[0]?.mtnCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.mtnResellerCommission ||
+						  settings?.[0]?.mtnCommission
+						: settings?.[0]?.mtnCommission;
 			if (network?.toLowerCase()?.includes("glo"))
-				commission = settings?.[0]?.gloCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.gloResellerCommission ||
+						  settings?.[0]?.gloCommission
+						: settings?.[0]?.gloCommission;
 			if (network?.toLowerCase()?.includes("airtel"))
-				commission = settings?.[0]?.airtelCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.airtelResellerCommission ||
+						  settings?.[0]?.airtelCommission
+						: settings?.[0]?.airtelCommission;
 			if (network?.toLowerCase()?.includes("9mobile"))
-				commission = settings?.[0]?.mobile9Commission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.mobile9ResellerCommission ||
+						  settings?.[0]?.mobile9Commission
+						: settings?.[0]?.mobile9Commission;
 		}
 
 		var returnValue = (Number(commission) / 100) * Number(factorPrice);
@@ -2211,13 +2227,29 @@ export const generateAirtimePin = async (req, res) => {
 
 		if (settings?.length > 0) {
 			if (network?.toLowerCase()?.includes("mtn"))
-				commission = settings?.[0]?.mtnCardCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.mtnCardResellerCommission ||
+						  settings?.[0]?.mtnCardCommission
+						: settings?.[0]?.mtnCardCommission;
 			if (network?.toLowerCase()?.includes("glo"))
-				commission = settings?.[0]?.gloCardCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.gloCardResellerCommission ||
+						  settings?.[0]?.gloCardCommission
+						: settings?.[0]?.gloCardCommission;
 			if (network?.toLowerCase()?.includes("airtel"))
-				commission = settings?.[0]?.airtelCardCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.airtelCardResellerCommission ||
+						  settings?.[0]?.airtelCardCommission
+						: settings?.[0]?.airtelCardCommission;
 			if (network?.toLowerCase()?.includes("9mobile"))
-				commission = settings?.[0]?.mobile9CardCommission;
+				commission =
+					req?.user?.privilege === "reseller"
+						? settings?.[0]?.mobile9CardResellerCommission ||
+						  settings?.[0]?.mobile9CardCommission
+						: settings?.[0]?.mobile9CardCommission;
 		}
 
 		var returnValue = (Number(commission) / 100) * Number(factorPrice);

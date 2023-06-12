@@ -5240,6 +5240,7 @@ export const getWalletFundingHistory = async (req, res) => {
 		};
 
 		let findType = await PendingHistoryModel.findOne({
+			wallet: { $exists: true },
 			provider: provider?.toLowerCase(),
 		});
 

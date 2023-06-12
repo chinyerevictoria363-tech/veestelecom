@@ -40,14 +40,25 @@ router
 				electricityCommission,
 				educationCommission,
 				cablesCommission,
+				electricityResellerCommission,
+				educationResellerCommission,
+				cablesResellerCommission,
 				mobile9Commission,
 				airtelCommission,
 				gloCommission,
 				mtnCommission,
+				mobile9ResellerCommission,
+				airtelResellerCommission,
+				gloResellerCommission,
+				mtnResellerCommission,
 				mobile9CardCommission,
 				airtelCardCommission,
 				gloCardCommission,
 				mtnCardCommission,
+				mobile9CardResellerCommission,
+				airtelCardResellerCommission,
+				gloCardResellerCommission,
+				mtnCardResellerCommission,
 				minimumDeposit,
 			} = req.body;
 
@@ -80,6 +91,15 @@ router
 					cablesCommission: cablesCommission
 						? cablesCommission
 						: newSet?.cablesCommission,
+					electricityResellerCommission: electricityResellerCommission
+						? electricityResellerCommission
+						: newSet?.electricityResellerCommission,
+					educationResellerCommission: educationResellerCommission
+						? educationResellerCommission
+						: newSet?.educationResellerCommission,
+					cablesResellerCommission: cablesResellerCommission
+						? cablesResellerCommission
+						: newSet?.cablesResellerCommission,
 					mobile9Commission: mobile9Commission
 						? mobile9Commission
 						: newSet?.mobile9Commission,
@@ -88,6 +108,18 @@ router
 						: newSet?.airtelCommission,
 					gloCommission: gloCommission ? gloCommission : newSet?.gloCommission,
 					mtnCommission: mtnCommission ? mtnCommission : newSet?.mtnCommission,
+					mobile9ResellerCommission: mobile9ResellerCommission
+						? mobile9ResellerCommission
+						: newSet?.mobile9ResellerCommission,
+					airtelResellerCommission: airtelResellerCommission
+						? airtelResellerCommission
+						: newSet?.airtelResellerCommission,
+					gloResellerCommission: gloResellerCommission
+						? gloResellerCommission
+						: newSet?.gloResellerCommission,
+					mtnResellerCommission: mtnResellerCommission
+						? mtnResellerCommission
+						: newSet?.mtnResellerCommission,
 					minimumDeposit: minimumDeposit
 						? minimumDeposit
 						: newSet?.minimumDeposit,
@@ -103,6 +135,18 @@ router
 					mtnCardCommission: mtnCardCommission
 						? mtnCardCommission
 						: newSet?.mtnCardCommission,
+					mobile9CardResellerCommission: mobile9CardResellerCommission
+						? mobile9CardResellerCommission
+						: newSet?.mobile9CardResellerCommission,
+					airtelCardResellerCommission: airtelCardResellerCommission
+						? airtelCardResellerCommission
+						: newSet?.airtelCardResellerCommission,
+					gloCardResellerCommission: gloCardResellerCommission
+						? gloCardResellerCommission
+						: newSet?.gloCardResellerCommission,
+					mtnCardResellerCommission: mtnCardResellerCommission
+						? mtnCardResellerCommission
+						: newSet?.mtnCardResellerCommission,
 				},
 				{ new: true }
 			);

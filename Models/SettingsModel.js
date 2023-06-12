@@ -22,6 +22,22 @@ const SettingsSchema = new mongoose.Schema(
 			type: Number,
 			default: 3.0,
 		},
+		mtnResellerCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		gloResellerCommission: {
+			type: Number,
+			default: 3.0,
+		},
+		airtelResellerCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		mobile9ResellerCommission: {
+			type: Number,
+			default: 3.0,
+		},
 		mtnCardCommission: {
 			type: Number,
 			default: 2.0,
@@ -38,6 +54,22 @@ const SettingsSchema = new mongoose.Schema(
 			type: Number,
 			default: 3.0,
 		},
+		mtnCardResellerCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		gloCardResellerCommission: {
+			type: Number,
+			default: 3.0,
+		},
+		airtelCardResellerCommission: {
+			type: Number,
+			default: 2.0,
+		},
+		mobile9CardResellerCommission: {
+			type: Number,
+			default: 3.0,
+		},
 		cablesCommission: {
 			type: Number,
 			default: 0.5,
@@ -47,6 +79,18 @@ const SettingsSchema = new mongoose.Schema(
 			default: 0.5,
 		},
 		educationCommission: {
+			type: Number,
+			default: 1,
+		},
+		cablesResellerCommission: {
+			type: Number,
+			default: 0.5,
+		},
+		electricityResellerCommission: {
+			type: Number,
+			default: 0.5,
+		},
+		educationResellerCommission: {
 			type: Number,
 			default: 1,
 		},

@@ -19,6 +19,8 @@ import WalletHistory from "../Models/WalletHistory.js";
 import SettingsModel from "../Models/SettingsModel.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
+import bcrypt from "bcryptjs";
+
 
 export const createEducationPlan = async (req, res) => {
 	try {
@@ -1230,6 +1232,10 @@ export const generateEducationPin = async (req, res) => {
 
 		if (settings?.length > 0) {
 			commission = settings?.[0]?.educationCommission;
+			if (req?.user?.privilege === "reseller")
+				commission =
+					settings?.[0]?.educationResellerCommission ||
+					settings?.[0]?.educationCommission;
 		}
 
 		var returnValue = (Number(commission) / 100) * Number(factorPrice);

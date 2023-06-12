@@ -2037,6 +2037,9 @@ export const buyCablesPlan = async (req, res) => {
 
 		if (settings?.length > 0) {
 			commission = settings?.[0]?.cablesCommission;
+			if (req?.user?.privilege === 'reseller')
+			commission = settings?.[0]?.cablesResellerCommission || settings?.[0]?.cablesCommission;
+
 		}
 
 		var returnValue = (commission / 100) * Number(factorPrice);
