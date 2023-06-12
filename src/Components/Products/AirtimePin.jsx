@@ -23,7 +23,7 @@ const Airtime = () => {
 		numberWithCommas,
 		nairaSign,
 		nairaSignNeutral,
-		settings,
+		settings,wallet
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime pin history");
@@ -54,6 +54,7 @@ const Airtime = () => {
 			network: "",
 			name: "",
 			quantity: 1,
+			pin:""
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -89,6 +90,11 @@ const Airtime = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [airtimes_pin?.isAdded, submit]);
+
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
 
 	return (
 		<div className="bg-white aboutScreen">
@@ -171,7 +177,15 @@ const Airtime = () => {
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									loading={loading}
 									width={"w-50 w50"}
-									onClick={handleSubmit}
+									onClick={
+										wallet?.balance?.wallet_pin
+											? () => {
+													setBuyActive(2);
+											  }
+											: () => {
+													handleSubmit();
+											  }
+									}
 									style={{ borderRadius: "30px" }}
 								/>
 							</div>

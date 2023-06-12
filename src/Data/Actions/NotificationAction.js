@@ -15,7 +15,9 @@ import {
 	GET_MANUAL_BANKS,
 	GET_SLIDER,
 	GET_SLIDER_FAIL,
+	MANAGE_WALLET_PIN,
 	SET_SUCCESS,
+	TRANSFER_FUND_FAIL,
 	UPDATE_FAQS,
 	UPDATE_SLIDER,
 } from "./ActionTypes";
@@ -34,6 +36,7 @@ import {
 	SEND_NOTIFICATION_FAIL,
 	UPDATE_NOTIFICATION,
 } from "./ActionTypes";
+import { getWalletBalance } from "./GeneralAction";
 
 export const getSlider = data => async dispatch => {
 	try {
@@ -201,7 +204,9 @@ export const manageManualBanks = (type, data) => async dispatch => {
 		if (type === "post") {
 			res = await axios.post(`/api/v1/user/manage-manual-bank`, { ...data });
 		} else if (type === "delete")
-			res = await axios.delete(`/api/v1/user/manage-manual-bank?id=${data?._id}`);
+			res = await axios.delete(
+				`/api/v1/user/manage-manual-bank?id=${data?._id}`
+			);
 		else {
 			res = await axios.get(`/api/v1/user/manage-manual-bank`);
 		}
@@ -262,5 +267,26 @@ export const manageFaqs = (type, data) => async dispatch => {
 			dispatch(returnErrors({ error, status: err?.response?.status }));
 		}
 		dispatch({ type: ADD_FAQS_FAIL });
+	}
+};
+export const manageWalletPin = (method, data) => async dispatch => {
+	try {
+		let res;
+		if (method === "post")
+			res = await axios.post(`/api/v1/wallet/manage-wallet-pin`, { ...data });
+		else res = await axios.put(`/api/v1/wallet/manage-wallet-pin`, { ...data });
+		dispatch({
+			type: MANAGE_WALLET_PIN,
+			payload: res.data,
+		});
+		dispatch(getWalletBalance());
+		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		let error = err.response?.data?.error;
+		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
+		dispatch({ type: TRANSFER_FUND_FAIL });
 	}
 };

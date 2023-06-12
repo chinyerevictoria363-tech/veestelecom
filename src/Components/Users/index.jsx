@@ -238,7 +238,7 @@ export const UserListOne = () => {
 								{item?.telephone}
 							</div>
 							<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L")}
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
 							<div className="col fontReduce2 textTrunc my-auto d-flex w-100">
 								<span className="fontInherit d-none d-md-flex me-md-1">
@@ -657,7 +657,7 @@ export const AdminDetails = ({ privilege }) => {
 									{item?.telephone}
 								</div>
 								<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
-									{moment(item?.createdAt).format("L")}
+									{moment(item?.createdAt).format("DD/MM/YYYY")}
 								</div>
 								<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
 									{item?.email}

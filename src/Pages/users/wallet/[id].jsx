@@ -119,7 +119,7 @@ let WalletDeals = ({ state, setThisData }) => {
 								: 0}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2 textTrunc">
-							{moment(it?.createdAt).format("L HH:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY HH:mm A")}
 						</div>
 					</div>
 				))

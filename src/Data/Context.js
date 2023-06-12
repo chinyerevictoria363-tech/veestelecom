@@ -54,6 +54,7 @@ import {
 	manageSlider,
 	manageManualBanks,
 	manageFaqs,
+	manageWalletPin,
 } from "./Actions/NotificationAction";
 
 import {
@@ -176,6 +177,7 @@ const DataProvider = ({
 	manageManualBanks,
 	manageFaqs,
 	findProviderFunding,
+	manageWalletPin,
 }) => {
 	const {
 		auth,
@@ -478,6 +480,7 @@ const DataProvider = ({
 		faqs,
 		funding,
 		findProviderFunding,
+		manageWalletPin,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -552,4 +555,5 @@ export default connect(null, {
 	manageManualBanks,
 	manageFaqs,
 	findProviderFunding,
+	manageWalletPin,
 })(DataProvider);

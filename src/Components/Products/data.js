@@ -6,6 +6,7 @@ import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
 import { DataNetworkList } from "./airtime";
+import { TransactionPinBox } from "./AutoBuy";
 
 const Data = () => {
 	// let dataSortTab = [
@@ -102,9 +103,10 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 		numberWithCommas,
 		returnErrors,
 		nairaSign,
+		wallet
 	} = useContext(GlobalState);
 	let [state, setState] = useState(null),
-		init = { network: "", planId: "", phone: "", amount: "", name: "" },
+		init = { network: "", planId: "", phone: "", amount: "", name: "", pin:"" },
 		[buy, setBuy] = useState(init),
 		[loading, setLoading] = useState(false),
 		[type, setType] = useState([]),
@@ -176,13 +178,25 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [buy?.name, buy?.planId, data?.dataToBuy]);
 	// console.log({ buy });
+
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
 	if (!state) return <></>;
 
 	return (
 		<>
 			<ModalComponents title="buy data" isOpen={isOpen} back={back}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<>
 							<div className="w-100">
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
@@ -234,7 +248,15 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 									title={"buy"}
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									width={"w-50 w50"}
-									onClick={handleSubmit}
+									onClick={
+										wallet?.balance?.wallet_pin
+											? () => {
+													setBuyActive(2);
+											  }
+											: () => {
+													handleSubmit();
+											  }
+									}
 									loading={loading}
 									style={{ borderRadius: "30px" }}
 								/>

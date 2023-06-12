@@ -24,6 +24,7 @@ import {
 	GIVE_BONUS,
 	GIVE_BONUS_FAIL,
 	LOGOUT,
+	MANAGE_WALLET_PIN,
 	MANUAL_DEBIT,
 	MANUAL_DEBIT_FAIL,
 	MOVE_BONUS,
@@ -65,6 +66,7 @@ let init = {
 	search: "",
 	search_paginate: null,
 	isManualDebit: false,
+	isWalletPin: false,
 };
 
 const WalletReducer = (state = init, action) => {
@@ -180,8 +182,10 @@ const WalletReducer = (state = init, action) => {
 					total: state?.paginate?.total + 1,
 				},
 			};
+		case MANAGE_WALLET_PIN:
+			return { ...state, isWalletPin: true };
 		case TRANSFER_FUND_FAIL:
-			return { ...state, isTransfer: false };
+			return { ...state, isTransfer: false, isWalletPin: false };
 		case GET_WALLET_BALANCE:
 			return { ...state, balance: data };
 		case GET_WALLET_DETAILS:

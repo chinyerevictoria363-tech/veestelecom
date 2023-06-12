@@ -155,7 +155,7 @@ const Notification = ({ state, paginate }) => {
 	
 	return (
 		<div className="py-5">
-			<MainRanger  setRange={setRange} range={range}/>
+			<MainRanger setRange={setRange} range={range} />
 			{/* <SearchComponent /> */}
 			<div className="list-group-item-secondary px-2 py-3 row mx-0">
 				<span className="text-uppercase col fontReduce d-none d-md-flex">
@@ -183,7 +183,7 @@ const Notification = ({ state, paginate }) => {
 							{item?.type}
 						</span>
 						<span className="px-1 py-3 col text-center fontReduce">
-							{moment(item?.createdAt).format("L")}
+							{moment(item?.createdAt).format("DD/MM/YYYY")}
 						</span>
 						<span className="px-1 py-3 col text-center fontReduce">
 							{item?.title}
@@ -199,8 +199,8 @@ const Notification = ({ state, paginate }) => {
 						</span>
 					</div>
 				))
-				)}
-				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			)}
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<BottomTab state={state} paginate={paginate} />
 			<MainNotify
 				isOpen={isOpen}
@@ -447,7 +447,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 	
 	return (
 		<div className="py-5">
-			<MainRanger  setRange={setRange} range={range}/>
+			<MainRanger setRange={setRange} range={range} />
 			<div className="list-group-item-secondary px-2 py-3 row mx-0">
 				<span className="text-uppercase col fontReduce d-none d-md-flex">
 					s/n
@@ -470,7 +470,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 							{i + 1}
 						</span>
 						<span className="px-1 py-3 col text-center fontReduce">
-							{moment(item?.createdAt).format("L")}
+							{moment(item?.createdAt).format("DD/MM/YYYY")}
 						</span>
 						<span className="px-1 py-3 col text-center text-capitalize fontReduce">
 							{item?.title}
@@ -553,7 +553,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 					<p className="d-grid listGrid">
 						<span>Date:</span>{" "}
 						<span className="">
-							{moment(state2?.createdAt).format("L hh:mm A")}
+							{moment(state2?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</span>
 					</p>
 				</div>

@@ -6,6 +6,7 @@ import { GlobalState } from "../../Data/Context";
 import { useValidation } from "../../Data/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
+import { TransactionPinBox } from "./AutoBuy";
 
 const ElectricityBill = () => {
   let {
@@ -17,7 +18,7 @@ const ElectricityBill = () => {
     usecase,
     numberWithCommas,
     nairaSign,
-    settings,
+    settings,wallet
   } = useContext(GlobalState);
   let [isOpen, setIsOpen] = useState(false),
     toggle = () => {
@@ -45,6 +46,7 @@ const ElectricityBill = () => {
       meterNo: "",
       phoneNumber: "",
       amount: "",
+			pin:""
     },
     [state, setState] = useState(init),
     [newState, setNewState] = useState(null),
@@ -126,6 +128,11 @@ const ElectricityBill = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submit, electricity?.isAdded]);
 
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
+
   return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
@@ -185,7 +192,14 @@ const ElectricityBill = () => {
 			</Container>
 			<ModalComponents title="pay bills" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<div className="w-100">
 							<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
 								<span>Type: </span>
@@ -246,10 +260,17 @@ const ElectricityBill = () => {
 								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 								loading={loading}
 								width={"w-50 w50"}
-								onClick={() => {
-									if (!state?.user) return;
-									handleSubmit();
-								}}
+								onClick={
+								wallet?.balance?.wallet_pin
+								? () => {
+												if (!state?.user) return;
+												setBuyActive(2);
+											}
+											: () => {
+												if (!state?.user) return;
+													handleSubmit();
+											  }
+							}
 								style={{ borderRadius: "30px" }}
 							/>
 						</div>

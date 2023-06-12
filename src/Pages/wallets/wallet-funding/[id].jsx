@@ -87,9 +87,7 @@ export const FundingPreview = ({ id }) => {
 					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
 						date
 					</div>
-					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
-						User
-					</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">User</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Amount</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">
 						Previous Balance

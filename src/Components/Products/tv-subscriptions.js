@@ -6,6 +6,7 @@ import { GlobalState } from "../../Data/Context";
 import { useValidation } from "../../Data/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
+import { TransactionPinBox } from "./AutoBuy";
 
 const TVSub = () => {
 	let {
@@ -16,6 +17,7 @@ const TVSub = () => {
 		usecase,
 		nairaSign,
 		settings,
+		wallet,
 	} = useContext(GlobalState);
 	let [stateData, setStateData] = useState(null);
 
@@ -39,6 +41,7 @@ const TVSub = () => {
 			amount: "",
 			user: "",
 			smartCardNo: "",
+			pin: "",
 		},
 		[state, setState] = useState(init),
 		[newState, setNewState] = useState(null),
@@ -152,6 +155,11 @@ const TVSub = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [submit, cables?.isAdded]);
+
+	useEffect(() => {
+		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state?.pin]);
 
 	return (
 		<div className="bg-white aboutScreen">
@@ -322,7 +330,14 @@ const TVSub = () => {
 			</Container>
 			<ModalComponents title="cable subscription" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<>
 							<div className="w-100">
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
@@ -418,10 +433,19 @@ const TVSub = () => {
 									title={"pay"}
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									width={"w-50 w50"}
-									onClick={() => {
-										if (state?.type !== "STARTIMES") if (!state?.user) return;
-										handleSubmit();
-									}}
+									onClick={
+										wallet?.balance?.wallet_pin
+											? () => {
+													if (state?.type !== "STARTIMES")
+														if (!state?.user) return;
+													setBuyActive(2);
+											  }
+											: () => {
+													if (state?.type !== "STARTIMES")
+														if (!state?.user) return;
+													handleSubmit();
+											  }
+									}
 									loading={loading}
 									style={{ borderRadius: "30px" }}
 								/>

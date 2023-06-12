@@ -1940,10 +1940,10 @@ export const BonusCommission = ({ type, general }) => {
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<div className="py-5">
-			<MainRanger  setRange={setRange} range={range}/>
+			<MainRanger setRange={setRange} range={range} />
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
 					date
@@ -1965,7 +1965,7 @@ export const BonusCommission = ({ type, general }) => {
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L h:mm A")}
+								{moment(item?.createdAt).format("DD/MM/YYYY h:mm A")}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
 								{item?.description}
@@ -2199,7 +2199,7 @@ export const WalletDetails = ({ thisData, setThisData }) => {
 					<p className="text-capitalize border-bottom d-flex justify-content-between">
 						<span>date: </span>
 						<span className="fontInherit Lexend">
-							{moment(thisData?.createdAt).format("L h:mm A")}
+							{moment(thisData?.createdAt).format("DD/MM/YYYY h:mm A")}
 						</span>{" "}
 					</p>
 					{auth?.user?.isAdmin && (
@@ -2277,7 +2277,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 	if (!state) return;
 
 	const currentItems = state.slice(itemOffset, endOffset);
-	console.log('curr', currentItems);
+	console.log("curr", currentItems);
 	const pageCount = Math.ceil(state.length / range);
 
 	const handlePageClick = event => {
@@ -2296,7 +2296,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 					value={search}
 					onChange={e => setSearch(e.target.value)}
 				/>
-		<MainRanger  setRange={setRange} range={range}/>
+				<MainRanger setRange={setRange} range={range} />
 			</div>
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
@@ -2365,7 +2365,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 								: 0}
 						</div>
 						<div className="col my-auto fontReduce2">
-							{moment(it?.createdAt).format("L h:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY h:mm A")}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2">
 							<div className="d-flex">
@@ -2374,7 +2374,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 										it?.type === "credit"
 											? "list-group-item-success"
 											: "list-group-item-danger"
-										}`}>
+									}`}>
 									<BiDotsHorizontalRounded size={24} />
 								</div>
 							</div>
@@ -2382,7 +2382,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }) => {
 					</div>
 				))
 			)}
-	<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };
@@ -2740,7 +2740,7 @@ export const PendingHistoryData = ({
 					value={search}
 					onChange={e => setSearch(e.target.value)}
 				/>
-		<MainRanger  setRange={setRange} range={range}/>
+				<MainRanger setRange={setRange} range={range} />
 			</div>
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex"></div>
@@ -2761,7 +2761,7 @@ export const PendingHistoryData = ({
 			) : (
 				currentItems?.map((it, i) => (
 					<div
-					onClick={() => setThisData(it)}
+						onClick={() => setThisData(it)}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor">
 						<div className="col d-none d-md-flex fontReduce2">
@@ -2815,7 +2815,7 @@ export const PendingHistoryData = ({
 								: 0}
 						</div>
 						<div className="col my-auto fontReduce2">
-							{moment(it?.createdAt).format("L HH:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY HH:mm A")}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2">
 							<div className="d-flex">
@@ -2832,7 +2832,7 @@ export const PendingHistoryData = ({
 					</div>
 				))
 			)}
-					<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };
@@ -2907,7 +2907,7 @@ export const PendingWalletDetails = ({ thisData, setThisData }) => {
 					<p className="text-capitalize border-bottom d-flex justify-content-between">
 						<span>date: </span>
 						<span className="fontInherit Lexend">
-							{moment(thisData?.createdAt).format("L h:mm A")}
+							{moment(thisData?.createdAt).format("DD/MM/YYYY h:mm A")}
 						</span>{" "}
 					</p>
 					{auth?.user?.isAdmin && (

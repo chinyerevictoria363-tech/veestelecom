@@ -563,7 +563,7 @@ const ConverterHistory = () => {
 					{" "}
 					conversion history
 				</h3>
-		<MainRanger  setRange={setRange} range={range}/>
+				<MainRanger setRange={setRange} range={range} />
 				<div className="bland row mx-0 p-3 text-capitalize">
 					<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
 						ID
@@ -592,7 +592,7 @@ const ConverterHistory = () => {
 								{item?.reference}
 							</div>
 							<div className="col d-none d-md-flex textTrunc my-auto fontReduce2">
-								{moment(item?.createdAt).format("L")}
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
 							{/* <div className="col textTrunc my-auto">{item?.telephone}</div> */}
 							<div className="col textTrunc my-auto fontReduce2">

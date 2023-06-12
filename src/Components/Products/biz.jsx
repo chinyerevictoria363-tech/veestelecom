@@ -195,7 +195,9 @@ export const BizFindPage = () => {
 											{item?.email}
 										</div>
 										<div className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4">
-											{moment(item?.registrationDate).format("L HH:mm A")}
+											{moment(item?.registrationDate).format(
+												"DD/MM/YYYY HH:mm A"
+											)}
 										</div>
 										<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4">
 											{item?.companyStatus}

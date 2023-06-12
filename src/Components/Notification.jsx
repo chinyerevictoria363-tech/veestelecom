@@ -113,7 +113,7 @@ const NotificationList = ({ state, active }) => {
 									</span>
 									<span className="Lexend d-flex justify-content-end">
 										{moment(item?.createdAt).diff(moment(), "years") < 0
-											? moment(item?.createdAt).format("L hh:mm A")
+											? moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")
 											: moment(item?.createdAt).diff(moment(), "months") < 0
 											? moment(item?.createdAt).format("DD/MM hh:mm A")
 											: moment(item?.createdAt).diff(moment(), "days") < 0

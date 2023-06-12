@@ -287,6 +287,7 @@ const ProfileSetup = ({
 						)}
 				</div>
 			)}
+			<WalletPinBox />
 			<PasswordBox />
 			<BecomeAgent isOpen={isRequest} back={closeRequest} />
 		</>
@@ -458,6 +459,21 @@ const GeneralSettings = () => {
 		[cablesCommission, setCablesCommission] = useState(""),
 		[educationCommission, setEducationCommission] = useState(""),
 		[electricityCommission, setElectricityCommission] = useState(""),
+		[mtnResellerCommission, setMTNResellerCommission] = useState(""),
+		[gloResellerCommission, setGLOResellerCommission] = useState(""),
+		[airtelResellerCommission, setAIRTELResellerCommission] = useState(""),
+		[mobile9ResellerCommission, set9MobileResellerCommission] = useState(""),
+		[mtnCardResellerCommission, setMTNCardResellerCommission] = useState(""),
+		[gloCardResellerCommission, setGLOCardResellerCommission] = useState(""),
+		[airtelCardResellerCommission, setAIRTELCardResellerCommission] =
+			useState(""),
+		[mobile9CardResellerCommission, set9MobileCardResellerCommission] =
+			useState(""),
+		[cablesResellerCommission, setCablesResellerCommission] = useState(""),
+		[educationResellerCommission, setEducationResellerCommission] =
+			useState(""),
+		[electricityResellerCommission, setElectricityResellerCommission] =
+			useState(""),
 		// [airtimeToCashCommission, setAirtimeToCashCommission] = useState(""),
 		[stateData, setStateData] = useState(null),
 		[loading, setLoading] = useState(false),
@@ -480,6 +496,21 @@ const GeneralSettings = () => {
 			setCablesCommission(stateData?.cablesCommission);
 			setEducationCommission(stateData?.educationCommission);
 			setElectricityCommission(stateData?.electricityCommission);
+			setMTNResellerCommission(stateData?.mtnResellerCommission);
+			setGLOResellerCommission(stateData?.gloResellerCommission);
+			setAIRTELResellerCommission(stateData?.airtelResellerCommission);
+			set9MobileResellerCommission(stateData?.mobile9ResellerCommission);
+			setMTNCardResellerCommission(stateData?.mtnCardResellerCommission);
+			setGLOCardResellerCommission(stateData?.gloCardResellerCommission);
+			setAIRTELCardResellerCommission(stateData?.airtelCardResellerCommission);
+			set9MobileCardResellerCommission(
+				stateData?.mobile9CardResellerCommission
+			);
+			setCablesResellerCommission(stateData?.cablesResellerCommission);
+			setEducationResellerCommission(stateData?.educationResellerCommission);
+			setElectricityResellerCommission(
+				stateData?.electricityResellerCommission
+			);
 			// setAirtimeToCashCommission(stateData?.airtimeToCashCommission);
 		}
 	}, [stateData]);
@@ -514,6 +545,28 @@ const GeneralSettings = () => {
 		// if (type === "airtimeToCashCommission")
 		// 	if (!airtimeToCashCommission) return;
 		if (type === "educationCommission") if (!educationCommission) return;
+		if (type === "mtnResellerCommission") if (!mtnResellerCommission) return;
+		if (type === "gloResellerCommission") if (!gloResellerCommission) return;
+		if (type === "airtelResellerCommission")
+			if (!airtelResellerCommission) return;
+		if (type === "mobile9ResellerCommission")
+			if (!mobile9ResellerCommission) return;
+		if (type === "mtnCardResellerCommission")
+			if (!mtnCardResellerCommission) return;
+		if (type === "gloCardResellerCommission")
+			if (!gloCardResellerCommission) return;
+		if (type === "airtelCardResellerCommission")
+			if (!airtelCardResellerCommission) return;
+		if (type === "mobile9CardResellerCommission")
+			if (!mobile9CardResellerCommission) return;
+		if (type === "cablesResellerCommission")
+			if (!cablesResellerCommission) return;
+		if (type === "electricityResellerCommission")
+			if (!electricityResellerCommission) return;
+		// if (type === "airtimeToCashCommission")
+		// 	if (!airtimeToCashCommission) return;
+		if (type === "educationResellerCommission")
+			if (!educationResellerCommission) return;
 
 		let data;
 		if (type === "mtnCommission")
@@ -578,6 +631,72 @@ const GeneralSettings = () => {
 					? electricityCommission
 					: stateData?.electricityCommission,
 			};
+		if (type === "mtnResellerCommission")
+			data = {
+				mtnResellerCommission: mtnResellerCommission
+					? mtnResellerCommission
+					: stateData?.mtnResellerCommission,
+			};
+		if (type === "gloResellerCommission")
+			data = {
+				gloResellerCommission: gloResellerCommission
+					? gloResellerCommission
+					: stateData?.gloResellerCommission,
+			};
+		if (type === "airtelResellerCommission")
+			data = {
+				airtelResellerCommission: airtelResellerCommission
+					? airtelResellerCommission
+					: stateData?.airtelResellerCommission,
+			};
+		if (type === "mobile9ResellerCommission")
+			data = {
+				mobile9ResellerCommission: mobile9ResellerCommission
+					? mobile9ResellerCommission
+					: stateData?.mobile9ResellerCommission,
+			};
+		if (type === "mtnCardResellerCommission")
+			data = {
+				mtnCardResellerCommission: mtnCardResellerCommission
+					? mtnCardResellerCommission
+					: stateData?.mtnCardResellerCommission,
+			};
+		if (type === "gloCardResellerCommission")
+			data = {
+				gloCardResellerCommission: gloCardResellerCommission
+					? gloCardResellerCommission
+					: stateData?.gloCardResellerCommission,
+			};
+		if (type === "airtelCardResellerCommission")
+			data = {
+				airtelCardResellerCommission: airtelCardResellerCommission
+					? airtelCardResellerCommission
+					: stateData?.airtelCardResellerCommission,
+			};
+		if (type === "mobile9CardResellerCommission")
+			data = {
+				mobile9CardResellerCommission: mobile9CardResellerCommission
+					? mobile9CardResellerCommission
+					: stateData?.mobile9CardResellerCommission,
+			};
+		if (type === "cablesResellerCommission")
+			data = {
+				cablesResellerCommission: cablesResellerCommission
+					? cablesResellerCommission
+					: stateData?.cablesResellerCommission,
+			};
+		if (type === "educationResellerCommission")
+			data = {
+				educationResellerCommission: educationResellerCommission
+					? educationResellerCommission
+					: stateData?.educationResellerCommission,
+			};
+		if (type === "electricityResellerCommission")
+			data = {
+				electricityResellerCommission: electricityResellerCommission
+					? electricityResellerCommission
+					: stateData?.electricityResellerCommission,
+			};
 		// if (type === "airtimeToCashCommission")
 		// 	data = {
 		// 		airtimeToCashCommission: airtimeToCashCommission
@@ -633,7 +752,41 @@ const GeneralSettings = () => {
 					Education commission: {stateData?.educationCommission}%
 				</p>
 				<p className="fontReduce col-md-6">
-					Airtime to cash return: {stateData?.airtimeToCashCommission}%
+					MTN Reseller commission: {stateData?.mtnResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					GLO Reseller commission: {stateData?.gloResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					AIRTEL Reseller commission: {stateData?.airtelResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					9MOBILE Reseller commission: {stateData?.mobile9ResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					MTN Reseller Card commission: {stateData?.mtnCardResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					GLO Reseller Card commission: {stateData?.gloCardResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					AIRTEL Reseller Card commission:{" "}
+					{stateData?.airtelCardResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					9MOBILE Reseller Card commission:{" "}
+					{stateData?.mobile9CardResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					Electricity Reseller commission:{" "}
+					{stateData?.electricityResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					Cables Reseller commission: {stateData?.cablesResellerCommission}%
+				</p>
+				<p className="fontReduce col-md-6">
+					Education Reseller commission:{" "}
+					{stateData?.educationResellerCommission}%
 				</p>
 			</div>
 			<div className="row mx-0 g-4 pt-5">
@@ -752,6 +905,127 @@ const GeneralSettings = () => {
 					setState={setEducationCommission}
 					type={"educationCommission"}
 					label="Education commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mtnResellerCommission}
+					setState={setMTNResellerCommission}
+					type={"mtnResellerCommission"}
+					label="MTN Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={gloResellerCommission}
+					setState={setGLOResellerCommission}
+					type={"gloResellerCommission"}
+					label="GLO Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={airtelResellerCommission}
+					setState={setAIRTELResellerCommission}
+					type={"airtelResellerCommission"}
+					label="AIRTEL Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mobile9ResellerCommission}
+					setState={set9MobileResellerCommission}
+					type={"mobile9ResellerCommission"}
+					label="9MOBILE Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mtnCardResellerCommission}
+					setState={setMTNCardResellerCommission}
+					type={"mtnCardResellerCommission"}
+					label="MTN Reseller Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={gloCardResellerCommission}
+					setState={setGLOCardResellerCommission}
+					type={"gloCardResellerCommission"}
+					label="GLO Reseller Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={airtelCardResellerCommission}
+					setState={setAIRTELCardResellerCommission}
+					type={"airtelCardResellerCommission"}
+					label="AIRTEL Reseller Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={mobile9CardResellerCommission}
+					setState={set9MobileCardResellerCommission}
+					type={"mobile9CardResellerCommission"}
+					label="9MOBILE Reseller Card commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={cablesResellerCommission}
+					setState={setCablesResellerCommission}
+					type={"cablesResellerCommission"}
+					label="CABLES Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={electricityResellerCommission}
+					setState={setElectricityResellerCommission}
+					type={"electricityResellerCommission"}
+					label="ELECTRICITY Reseller commission"
+					loading={loading}
+					loadingType={loadingType}
+					handleSubmit={handleSubmit}
+					input
+					percentage
+				/>
+				<GenCheck
+					state={educationResellerCommission}
+					setState={setEducationResellerCommission}
+					type={"educationResellerCommission"}
+					label="Education Reseller commission"
 					loading={loading}
 					loadingType={loadingType}
 					handleSubmit={handleSubmit}
@@ -1815,10 +2089,110 @@ export const PasswordBox = () => {
 				/>
 				<button
 					onClick={() => setState(init)}
+					type="button"
 					className={`btn btn-outline-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-primary1`}>
 					cancel
 				</button>
 			</div>
 		</div>
+	);
+};
+
+export const WalletPinBox = () => {
+	let { manageWalletPin, wallet } = useContext(GlobalState);
+	let init = {
+			pin: "",
+			oldPin: "",
+		},
+		[state, setState] = useState(init),
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setState({ ...state, [name]: value });
+			},
+		handleSubmit = async e => {
+			e.preventDefault();
+			if (wallet?.balance?.wallet_pin)
+				if (!state?.pin || !state?.oldPin) return;
+				else if (!state?.pin) return;
+			setLoading(true);
+			await manageWalletPin(
+				wallet?.balance?.wallet_pin ? "put" : "post",
+				state
+			);
+			setLoading(false);
+			setSubmit(true);
+		};
+
+	useEffect(() => {
+		if (submit && wallet?.isWalletPin) {
+			setState(init);
+			setSubmit(false);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, wallet?.isWalletPin]);
+
+	return (
+		<form
+			onSubmit={handleSubmit}
+			className="py-4 py-md-5 border-top border-bottom">
+			<h6 className="Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
+				manage transaction pin
+			</h6>
+			<small className="">
+				{wallet?.balance?.wallet_pin
+					? `Please enter your current pin to change your pin.`
+					: `Add transaction pin`}
+			</small>
+			<div className="row mx-0 g-5 col-md-8 mt-3">
+				{wallet?.balance?.wallet_pin && (
+					<div className="col-md-6">
+						<label className="dmMonoFont text-uppercase" htmlFor="password">
+							old pin <small className="text-muted">4 digits</small>
+						</label>
+						<input
+							type="number"
+							className="form-control py-3 dmMonoFont"
+							name="password"
+							placeholder="Old pin"
+							value={state?.oldPin}
+							onChange={textChange("oldPin")}
+							maxLength={4}
+						/>
+					</div>
+				)}
+				<div className="col-md-6">
+					<label className="dmMonoFont text-uppercase" htmlFor="password">
+						Pin<small className="text-muted">4 digits</small>
+					</label>
+					<input
+						type="number"
+						className="form-control py-3 dmMonoFont"
+						name="password"
+						placeholder="Pin"
+						value={state?.pin}
+						onChange={textChange("pin")}
+						maxLength={4}
+					/>
+				</div>
+			</div>
+			<div className="d-flex align-items-center my-3">
+				<Buttons
+					onClick={handleSubmit}
+					loading={loading}
+					css="btn-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-white"
+					title={"save"}
+					width="w-auto"
+				/>
+				<button
+					onClick={() => setState(init)}
+					type="button"
+					className={`btn btn-outline-primary1 text-capitalize px-md-4 px-3 fontReduce mx-md-3 mx-2 py-2 text-primary1`}>
+					cancel
+				</button>
+			</div>
+		</form>
 	);
 };

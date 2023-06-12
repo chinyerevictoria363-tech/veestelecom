@@ -129,7 +129,7 @@ const BroadcastHistory = ({ toggle }) => {
 						<div key={index} className="row mx-0 p-3">
 							<div className="col textTrunc my-auto">{item?.title}</div>
 							<div className="col textTrunc my-auto">
-								{moment(item?.createdAt).format("L")}
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
 							<div className="col d-none d-md-flex textTrunc my-auto">
 								{item?.description}
