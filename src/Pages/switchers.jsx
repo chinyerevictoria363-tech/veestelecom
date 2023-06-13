@@ -95,7 +95,7 @@ const BillersDetails = () => {
 	return (
 		<>
 			<div className="py-5">
-		<MainRanger  setRange={setRange} range={range}/>
+				<MainRanger setRange={setRange} range={range} />
 				<div className="bland row mx-0 p-3 text-capitalize">
 					<div className="col Lexend fw-bold">category name</div>
 					<div className="col Lexend fw-bold">category product</div>
@@ -107,10 +107,10 @@ const BillersDetails = () => {
 						<div key={index} className="row mx-0 p-3 border-bottom">
 							<div className="col my-auto">{item?.name}</div>
 							<div className="col my-auto text-uppercase">
-								{item?.biller?.name}
+								{item?.product?.name}
 							</div>
 							<div className="col my-auto text-uppercase">
-								{item?.product?.name}
+								{item?.biller?.name}
 							</div>
 							<div className="col my-auto">
 								<p
@@ -125,7 +125,7 @@ const BillersDetails = () => {
 						</div>
 					))}
 				</div>
-			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			</div>
 			<ModalComponents title="choose new biller" isOpen={isOpen} back={toggle}>
 				<div className="downH2 d-flex">
