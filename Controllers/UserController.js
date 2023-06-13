@@ -172,17 +172,8 @@ export const RegisterUser = async (req, res) => {
 						}
 					);
 				} catch (error) {
-					await WalletModel.findByIdAndDelete(newWallet?._id);
-					await UserModel.findByIdAndUpdate(newUser?._id, { new: true });
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
-					return ErrorResponse(
-						res,
-						400,
-						error?.response?.data?.error_description
-							? error?.response?.data?.error_description
-							: error?.message
-					);
 				}
 			}
 
@@ -209,17 +200,8 @@ export const RegisterUser = async (req, res) => {
 						}
 					);
 				} catch (error) {
-					await WalletModel.findByIdAndDelete(newWallet?._id);
-					await UserModel.findByIdAndUpdate(newUser?._id, { new: true });
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
-					return ErrorResponse(
-						res,
-						400,
-						error?.response?.data?.responseMessage
-							? error?.response?.data?.responseMessage
-							: error?.message
-					);
 				}
 			}
 
@@ -799,27 +781,8 @@ export const confirmEmail2 = async (req, res) => {
 						}
 					);
 				} catch (error) {
-					await WalletModel.findByIdAndDelete(newWallet?._id);
-					await UserModel.findByIdAndUpdate(
-						otpCheck?._id,
-						{
-							isEmailVerified: false,
-							token: otpCheck?.token,
-							status: false,
-							statusText: "pending",
-							password: otpCheck?.password,
-						},
-						{ new: true }
-					);
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
-					return ErrorResponse(
-						res,
-						400,
-						error?.response?.data?.error_description
-							? error?.response?.data?.error_description
-							: error?.message
-					);
 				}
 			}
 
@@ -846,27 +809,8 @@ export const confirmEmail2 = async (req, res) => {
 						}
 					);
 				} catch (error) {
-					await WalletModel.findByIdAndDelete(newWallet?._id);
-					await UserModel.findByIdAndUpdate(
-						otpCheck?._id,
-						{
-							isEmailVerified: false,
-							token: otpCheck?.token,
-							status: false,
-							statusText: "pending",
-							password: otpCheck?.password,
-						},
-						{ new: true }
-					);
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
-					return ErrorResponse(
-						res,
-						400,
-						error?.response?.data?.responseMessage
-							? error?.response?.data?.responseMessage
-							: error?.message
-					);
 				}
 			}
 
