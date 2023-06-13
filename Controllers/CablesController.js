@@ -1179,6 +1179,18 @@ export const buyCablesPlan = async (req, res) => {
 					};
 					console.log({ cables: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1221,18 +1233,6 @@ export const buyCablesPlan = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.error
 						? resErr?.error?.[0]
@@ -1309,6 +1309,21 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ cables: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.status !== "200") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -1349,21 +1364,7 @@ export const buyCablesPlan = async (req, res) => {
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
 						newTransactionFailed?.save();
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
 
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
 						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
 						let er = resBuy?.data?.message;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -1385,6 +1386,18 @@ export const buyCablesPlan = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1423,19 +1436,6 @@ export const buyCablesPlan = async (req, res) => {
 						code: resErr?.code ? resErr?.code : 300,
 					});
 					newTransactionFailed?.save();
-
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
@@ -1489,6 +1489,18 @@ export const buyCablesPlan = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1534,18 +1546,7 @@ export const buyCablesPlan = async (req, res) => {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 
@@ -1612,6 +1613,20 @@ export const buyCablesPlan = async (req, res) => {
 					};
 
 					if (resBuy?.data?.code?.toString() !== "200") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -1651,20 +1666,7 @@ export const buyCablesPlan = async (req, res) => {
 							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "cables");
 						let er = resBuy?.data?.message;
@@ -1687,6 +1689,17 @@ export const buyCablesPlan = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						transactionType: findPlanId?.categoryId,
@@ -1731,17 +1744,7 @@ export const buyCablesPlan = async (req, res) => {
 								: wallet?.available,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+
 					console.log({ errorAPI: resErr, message: error?.message }, "cables");
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1807,6 +1810,20 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ cables: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -1844,20 +1861,6 @@ export const buyCablesPlan = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
 						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
 						let er = dataRes?.msg;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -1879,6 +1882,17 @@ export const buyCablesPlan = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1916,17 +1930,6 @@ export const buyCablesPlan = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {

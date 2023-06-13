@@ -324,6 +324,17 @@ export const buyAirtime = async (req, res) => {
 						msg: resBuy?.data?.data?.msg,
 					};
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -366,17 +377,6 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -472,6 +472,22 @@ export const buyAirtime = async (req, res) => {
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
 							var newTransactionFailed = new TransactionModel({
 								item_id,
 								provider: nameType,
@@ -506,22 +522,7 @@ export const buyAirtime = async (req, res) => {
 									?.join("")}`,
 							});
 							newTransactionFailed?.save();
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
-							let update1 =
-								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
-							await WalletModel.findOneAndUpdate(
-								{ user: req?.user?._id },
-								update1
-							);
+							
 							console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 							let er = resBuy?.data?.api_response;
 							return ErrorResponse(res, 400, null, null, null, {
@@ -545,6 +546,17 @@ export const buyAirtime = async (req, res) => {
 					}
 					console.log({ airtime: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					if (["rpi", "husmo"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
@@ -553,10 +565,11 @@ export const buyAirtime = async (req, res) => {
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
 							message: Array.isArray(message)
-								? message?.[0] || message
-								: resErr?.api_response,
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || "failed",
 						};
 					}
+					console.log({ errorAPI: resErr }, "airtime", nameType);
 					var newTransactionFailed = new TransactionModel({
 						item_id,
 						provider: nameType,
@@ -613,18 +626,8 @@ export const buyAirtime = async (req, res) => {
 							?.join("")}`,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					console.log({ errorAPI: resErr }, "airtime", nameType);
+					
+					
 					let er = resErr?.error
 						? resErr?.error?.[0]
 						: error?.message
@@ -696,6 +699,20 @@ export const buyAirtime = async (req, res) => {
 					console.log({ airtime: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.status !== "200") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -735,20 +752,7 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+						
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.message;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -770,6 +774,17 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -807,17 +822,7 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -883,6 +888,20 @@ export const buyAirtime = async (req, res) => {
 					console.log({ airtime: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -918,20 +937,7 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+						
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = dataRes?.msg;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -953,6 +959,17 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -988,17 +1005,7 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1058,6 +1065,17 @@ export const buyAirtime = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1098,17 +1116,7 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
 
@@ -1173,6 +1181,17 @@ export const buyAirtime = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -1217,17 +1236,7 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1287,6 +1296,20 @@ export const buyAirtime = async (req, res) => {
 					};
 
 					if (resBuy?.data?.code?.toString() !== "200") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -1324,20 +1347,7 @@ export const buyAirtime = async (req, res) => {
 								?.join("")}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+						
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "airtime");
 						let er = resBuy?.data?.message;
@@ -1360,6 +1370,17 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						transactionType: findPlanId?.categoryId,
@@ -1397,17 +1418,7 @@ export const buyAirtime = async (req, res) => {
 								: wallet?.available,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr, message: error?.message }, "airtime");
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1971,6 +1982,21 @@ export const generateAirtimePin = async (req, res) => {
 					};
 
 					if (resBuy?.data?.Status?.toLowerCase() === "failed") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							provider: nameType,
@@ -2005,21 +2031,7 @@ export const generateAirtimePin = async (req, res) => {
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
 						});
 						newTransactionFailed?.save();
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+						
 						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
 						let er = resBuy?.data?.api_response;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -2043,6 +2055,17 @@ export const generateAirtimePin = async (req, res) => {
 
 					console.log({ airtime_pin: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					if (["husmo"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
@@ -2051,8 +2074,8 @@ export const generateAirtimePin = async (req, res) => {
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
 							message: Array.isArray(message)
-								? message?.[0] || message
-								: resErr?.api_response,
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || "failed",
 						};
 					}
 					var newTransactionFailed = new TransactionModel({
@@ -2112,17 +2135,7 @@ export const generateAirtimePin = async (req, res) => {
 						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					let er = resErr?.error
 						? Array?.isArray(resErr?.error?.[0])

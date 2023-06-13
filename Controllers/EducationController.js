@@ -664,6 +664,20 @@ export const generateEducationPin = async (req, res) => {
 
 					console.log({ education: resp?.data }, nameType);
 					if (resp?.data?.content?.error) {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						console.log({ errorAPI: resp?.data }, "education", nameType);
 						let er = resp?.data?.content?.error;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -683,6 +697,17 @@ export const generateEducationPin = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "education", nameType, {
 						main: resErr?.content?.errors,
@@ -749,6 +774,20 @@ export const generateEducationPin = async (req, res) => {
 					console.log({ education: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							transactionType: findPlanId?.categoryId,
@@ -785,20 +824,7 @@ export const generateEducationPin = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-						let update1 =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
-						await WalletModel.findOneAndUpdate(
-							{ user: req?.user?._id },
-							update1
-						);
+						
 						console.log({ errorAPI: resBuy?.data }, "education", nameType);
 						let er = dataRes?.msg;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -820,6 +846,17 @@ export const generateEducationPin = async (req, res) => {
 						});
 					}
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
 						item_id,
@@ -856,17 +893,7 @@ export const generateEducationPin = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					
 					console.log({ errorAPI: resErr }, "education", nameType, {
 						main: resErr?.content?.errors,
 					});
@@ -951,6 +978,22 @@ export const generateEducationPin = async (req, res) => {
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
 							var newTransactionFailed = new TransactionModel({
 								item_id,
 								provider: nameType,
@@ -987,22 +1030,7 @@ export const generateEducationPin = async (req, res) => {
 								code: dataRes?.code,
 							});
 							newTransactionFailed?.save();
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
-							let update1 =
-								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
-							await WalletModel.findOneAndUpdate(
-								{ user: req?.user?._id },
-								update1
-							);
+							
 							console.log({ errorAPI: resBuy?.data }, "education", nameType);
 							let er = resBuy?.data?.api_response;
 							return ErrorResponse(res, 400, null, null, null, {
@@ -1026,14 +1054,30 @@ export const generateEducationPin = async (req, res) => {
 					}
 					console.log({ education: resBuy?.data }, nameType);
 				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "education", nameType);
+
 					if (["rpi", "husmo"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
 						dataRes = {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
-							message: message?.[0] || message,
+							message: Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || "failed",
 						};
 					}
 					var newTransactionFailed = new TransactionModel({
@@ -1094,19 +1138,7 @@ export const generateEducationPin = async (req, res) => {
 						)} for numberOfPin: ${numberOfPin}`,
 					});
 					newTransactionFailed?.save();
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					console.log({ errorAPI: resErr }, "education", nameType);
+					
 					let er = resErr?.error
 						? resErr?.error?.[0]
 						: error?.message
