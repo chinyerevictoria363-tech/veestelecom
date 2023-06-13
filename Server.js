@@ -9,7 +9,7 @@ import hbs from "hbs";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
 
-// Import files
+// Import
 import connectDB from "./Middlewares/Db.js";
 import { apiLimiter, apiLimiterDouble } from "./Middlewares/RateLimiter.js";
 import UserRoute from "./Routes/UserRoute.js";
