@@ -181,6 +181,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("rpi")) {
 			nameType = "rpi";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("honourworld")) {
+			nameType = "honourworld";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
@@ -1374,7 +1377,7 @@ export const buyDataBundle = async (req, res) => {
 							?.join("")} | ${findPlanId?.validity} | ${findPlanId?.allowance}`,
 					});
 					newTransactionFailed?.save();
-					
+
 					let er = Array.isArray(resErr?.error)
 						? resErr?.error?.[0]
 						: resErr?.error
@@ -2337,8 +2340,7 @@ export const buyDataBundle = async (req, res) => {
 
 		await newHistory?.save();
 
-await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
-		
+		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
 
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(
@@ -2530,6 +2532,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("honourworld")) {
+			nameType = "honourworld";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("husmo")) {
+			nameType = "husmo";
 		}
 
 		if (!nameType)
