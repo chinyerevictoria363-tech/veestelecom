@@ -170,7 +170,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 
 		await newAgent?.save();
 
-		let findAllAgent = await UserModel.find({ privilege: "agent" }),
+		let findAllAgent = await UserModel.find({ isAdmin: true }),
 			allArr = [];
 
 		for (let a = 0; a < findAllAgent.length; a++) {

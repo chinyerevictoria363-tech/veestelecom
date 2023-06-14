@@ -50,11 +50,11 @@ export const getWalletHistory = async (req, res) => {
 			return ErrorResponse(res, 404, "Wallet type not found");
 
 		if (type && type === "all") {
-			if (req?.user?.privilege !== "agent") {
+			if (!req?.user?.isAdmin) {
 				find = { ...find, user: req?.user?._id };
 			}
 		} else if (type && type === "commission" && general) {
-			if (req?.user?.privilege === "agent") {
+			if (req?.user?.isAdmin) {
 				find = { ...find };
 			}
 		} else {
@@ -747,7 +747,7 @@ export const addWallet = async (req, res) => {
 					? findWallet?.test_available
 					: Number(findWallet?.available) + Number(amount),
 			type: "credit",
-			description: "Manual wallet funding by the agent",
+			description: "Manual wallet funding by the admin",
 			amount,
 			case: "manual",
 			domain: req?.userDomain,
@@ -2177,7 +2177,7 @@ export const WebhookLinkPaystack = async (req, res) => {
 				{ new: true }
 			);
 			if (eventSplit?.[1] === "failed") {
-				let findAgent = await UserModel?.findOne({ privilege: "agent" });
+				let findAgent = await UserModel?.findOne({ isAdmin: true });
 				let newNotification = new NotificationModel({
 					user: user?._id,
 					title: "Paystack",
@@ -4839,7 +4839,7 @@ export const debitWallet = async (req, res) => {
 			balance: Number(debitWallet) - Number(amount),
 			type: "credit",
 			deviceProperties: req?.deviceInfo,
-			description: "Manual wallet deduction by the agent",
+			description: "Manual wallet deduction by the admin",
 			amount,
 			case: "manual",
 			domain: req?.userDomain,

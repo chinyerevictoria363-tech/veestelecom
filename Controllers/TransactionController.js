@@ -508,7 +508,7 @@ export const addUserTransaction = async (req, res) => {
 				},
 				reference: reference ? reference : getUniquePasscode(10),
 				statusText: "success",
-				description: `${network} airtime purchase of NGN ${amount} for ${phone} agent input`,
+				description: `${network} airtime purchase of NGN ${amount} for ${phone} admin input`,
 				amount,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
@@ -546,7 +546,7 @@ export const addUserTransaction = async (req, res) => {
 						? wallet?.test_available
 						: Number(wallet?.available) - Number(amount),
 				usage: "airtime",
-				description: "airtime purchase agent input",
+				description: "airtime purchase admin input",
 				amount,
 				item_id: wallet_item_id,
 				domain: req?.userDomain,
@@ -644,7 +644,7 @@ export const addUserTransaction = async (req, res) => {
 				amount: factorPrice,
 				reference: reference ? reference : getUniquePasscode(10),
 				statusText: "success",
-				description: `${network} Data purchase of NGN ${factorPrice} for ${phone} | ${findThis?.validity} | ${findThis?.allowance} agent input`,
+				description: `${network} Data purchase of NGN ${factorPrice} for ${phone} | ${findThis?.validity} | ${findThis?.allowance} admin input`,
 				profit: Number(factorPrice) - Number(findThis?.price),
 				domain: req?.userDomain,
 				channel: req?.userAuth,
@@ -681,7 +681,7 @@ export const addUserTransaction = async (req, res) => {
 						? wallet?.test_available
 						: Number(wallet?.available) - Number(factorPrice),
 				amount: factorPrice,
-				description: `${network} ${findThis?.allowance} Data purchase agent input`,
+				description: `${network} ${findThis?.allowance} Data purchase admin input`,
 				item_id: wallet_item_id,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
@@ -781,7 +781,7 @@ export const addUserTransaction = async (req, res) => {
 						type?.toUpperCase() !== "STARTIMES" ? findThis?.price : amount
 					} ${
 						type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
-					} for ${smartCardNo} agent input`,
+					} for ${smartCardNo} admin input`,
 					channel: req?.userAuth,
 					domain: req?.userDomain,
 					prevBalance:
@@ -824,7 +824,7 @@ export const addUserTransaction = async (req, res) => {
 									type?.toUpperCase() !== "STARTIMES" ? findThis?.price : amount
 							  ),
 					usage: "cables",
-					description: `${packagename} agent input`,
+					description: `${packagename} admin input`,
 					amount:
 						type?.toUpperCase() !== "STARTIMES" ? findThis?.price : amount,
 					item_id: wallet_item_id,
@@ -924,7 +924,7 @@ export const addUserTransaction = async (req, res) => {
 				amount,
 				reference: reference ? reference : getUniquePasscode(10),
 				statusText: "success",
-				description: `${disco} ${type?.toLowerCase()} electricity purchase of NGN ${amount} for ${meterNo} agent input`,
+				description: `${disco} ${type?.toLowerCase()} electricity purchase of NGN ${amount} for ${meterNo} admin input`,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
 				prevBalance:
@@ -961,7 +961,7 @@ export const addUserTransaction = async (req, res) => {
 						? wallet?.test_available
 						: Number(wallet?.available) - Number(amount),
 				usage: "electricity",
-				description: `${disco} electricity purchase agent input`,
+				description: `${disco} electricity purchase admin input`,
 				amount,
 				item_id: wallet_item_id,
 				domain: req?.userDomain,
@@ -1090,7 +1090,7 @@ export const addUserTransaction = async (req, res) => {
 				amount: mainAmount,
 				reference: reference ? reference : getUniquePasscode(10),
 				statusText: "success",
-				description: `${findThisIn?.type} education purchase NGN ${amount} for ${numberOfPin} pin(s) agent input`,
+				description: `${findThisIn?.type} education purchase NGN ${amount} for ${numberOfPin} pin(s) admin input`,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
 				prevBalance:
@@ -1127,7 +1127,7 @@ export const addUserTransaction = async (req, res) => {
 						? wallet?.test_available
 						: Number(wallet?.available) - Number(mainAmount),
 				usage: "education",
-				description: "education purchase agent input",
+				description: "education purchase admin input",
 				amount: mainAmount,
 				item_id: wallet_item_id,
 				domain: req?.userDomain,

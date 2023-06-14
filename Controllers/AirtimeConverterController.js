@@ -164,7 +164,7 @@ export const getConverterHistory = async (req, res) => {
 			);
 		let { user } = req?.params;
 
-		let find = req?.user?.privilege === "agent" ? {} : { user: req?.user?._id };
+		let find = req?.user?.isAdmin && req?.userAuth === 'webadmin' ? {} : { user: req?.user?._id };
 
 		if (user) {
 			let checkId = isValidObjectId(user);
@@ -488,7 +488,7 @@ export const successUpdate = async (req, res) => {
 						? findWallet?.test_available
 						: Number(findWallet?.available) + Number(amount),
 				type: "credit",
-				description: "Airtime to cash wallet funding by the agent",
+				description: "Airtime to cash wallet funding by the admin",
 				amount,
 				case: "manual",
 				domain: req?.userDomain,
