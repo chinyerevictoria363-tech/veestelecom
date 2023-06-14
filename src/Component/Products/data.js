@@ -193,9 +193,9 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 	// console.log({ buy });
 
 	useEffect(() => {
-		if (state?.pin && state?.pin?.length === 4) handleSubmit();
+		if (buy?.pin && buy?.pin?.length === 4) handleSubmit();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [state?.pin]);
+	}, [buy?.pin]);
 	if (!state) return <></>;
 
 	return (
@@ -204,8 +204,8 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 				<div className="downH2 d-flex">
 					{buyActive === 2 ? (
 						<TransactionPinBox
-							state={state}
-							setState={setState}
+							state={buy}
+							setState={setBuy}
 							handleSubmit={handleSubmit}
 							loading={loading}
 						/>
