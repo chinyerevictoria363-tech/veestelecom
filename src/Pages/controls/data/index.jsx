@@ -107,12 +107,49 @@ const DataBundleDetails = ({ setData }) => {
 		[state, setState] = useState(null),
 		[load, setLoad] = useState({ isLoad: false, loadData: "" }),
 		[load2, setLoad2] = useState({ isLoad: false, loadData: "" }),
-		navigate = useNavigate();
+		navigate = useNavigate(),
+		init = { biller: "", category: "", network: "" },
+		[stateFilter, setStateFilter] = useState(init),
+		[isFilter, setIsFilter] = useState(false),
+		[isOpen, setIsOpen] = useState(false),
+		textChange =
+			name =>
+			({ target: { value } }) => {
+				setStateFilter({ ...stateFilter, [name]: value });
+			},
+		[loading, setLoading] = useState(false),
+		handleSubmit = async e => {
+			e?.preventDefault();
+			setIsFilter(false);
+			setLoading(true);
+			let returnData = dataBundle?.data;
+			if (stateFilter?.biller)
+				returnData = dataBundle?.data?.filter(
+					item => item?.biller?.billerId === stateFilter?.biller
+				);
+			if (stateFilter?.category)
+				returnData = dataBundle?.data?.filter(
+					item => item?.category?.categoryId === stateFilter?.category
+				);
+			if (stateFilter?.network)
+				returnData = dataBundle?.data?.filter(
+					item => item?.network === stateFilter?.network
+				);
+			setLoading(false);
+			setIsFilter(returnData);
+			setStateFilter(init);
+			setIsOpen(false);
+		};
 
 	useEffect(() => {
 		if (dataBundle?.isFound) setState(dataBundle?.mainSearch);
+		else if (isFilter) setState(isFilter);
 		else setState(dataBundle?.data);
-	}, [dataBundle?.mainSearch, dataBundle?.isFound, dataBundle?.data]);
+	}, [dataBundle?.mainSearch, dataBundle?.isFound, dataBundle?.data, isFilter]);
+
+	useEffect(() => {
+		setIsFilter(null);
+	}, []);
 
 	let [range, setRange] = useState(10);
 
@@ -127,11 +164,17 @@ const DataBundleDetails = ({ setData }) => {
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<>
 			<div className="py-5">
-		<MainRanger  setRange={setRange} range={range}/>
+				<Buttons
+					title={"filter"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
+					width={"w-25 w25 ms-auto"}
+					onClick={() => setIsOpen(true)}
+					style={{ borderRadius: "30px" }}
+				/>
 				<div className="bland row mx-0 py-3 px-0 text-capitalize Lexend fw-bold d-none d-md-flex">
 					<div className="col textTrunc Lexend">S/N</div>
 					<div className="col textTrunc Lexend">network</div>
@@ -146,14 +189,15 @@ const DataBundleDetails = ({ setData }) => {
 					<div className="col textTrunc Lexend">status</div>
 					<div className="col textTrunc Lexend">action </div>
 				</div>
+				<MainRanger setRange={setRange} range={range} />
 				<div className="bg-white d-block d-md-flex row mx-0">
 					{currentItems?.length === 0 ? (
 						<EmptyComponent subtitle={"DataBundle state empty"} />
 					) : (
 						currentItems?.map((item, index) => (
 							<div
-							key={index}
-							className="bg-white d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
+								key={index}
+								className="bg-white d-block d-md-flex row mx-0 py-3 px-0 border-bottom">
 								<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 									<span className="fontReduce d-md-none Lexend">S/N:</span>
 									{index + 1}
@@ -261,15 +305,15 @@ const DataBundleDetails = ({ setData }) => {
 													},
 													item?._id,
 													"edit"
-													);
-													setLoad({ isLoad: false, loadData: "" });
-												}}
-												className="btn btn-primary1 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
+												);
+												setLoad({ isLoad: false, loadData: "" });
+											}}
+											className="btn btn-primary1 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load?.isLoad && load?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
-												) : item?.enabler === "enable" ? (
-													<HiThumbDown />
-													) : (
+											) : item?.enabler === "enable" ? (
+												<HiThumbDown />
+											) : (
 												<HiThumbUp />
 											)}
 										</button>
@@ -284,7 +328,7 @@ const DataBundleDetails = ({ setData }) => {
 											className="btn btn-danger2 text-capitalize py-3 px-1 p-md-2 w-100 fontReduce2">
 											{load2?.isLoad && load2?.loadData === item?._id ? (
 												<ClipLoader color="white" size={16} />
-												) : (
+											) : (
 												<BiTrashAlt />
 											)}
 										</button>
@@ -294,8 +338,97 @@ const DataBundleDetails = ({ setData }) => {
 						))
 					)}
 				</div>
-			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			</div>
+			<FindDetails
+				isOpen={isOpen}
+				textChange={textChange}
+				handleFind={handleSubmit}
+				loading={loading}
+				state={stateFilter}
+				back={() => setIsOpen(false)}
+			/>
+		</>
+	);
+};
+
+export const FindDetails = ({
+	state,
+	textChange,
+	handleFind,
+	loading,
+	isOpen,
+	back,
+}) => {
+	let { network, category, biller } = useContext(GlobalState);
+	return (
+		<>
+			<ModalComponents isOpen={isOpen} toggle={back} title={`Filter selection`}>
+				<form onSubmit={handleFind}>
+					<div className="mb-4">
+						<label htmlFor="Provider">Biller</label>
+						<select
+							className="form-control py-3 py-md-4 text-capitalize form-select"
+							name="biller"
+							placeholder="Provider"
+							value={state?.biller}
+							onChange={textChange("biller")}
+							id="biller">
+							<option value="">select biller</option>
+							{biller?.data?.map((item, i) => (
+								<option value={item?.billerId} key={i}>
+									{item?.name}
+								</option>
+							))}
+						</select>
+					</div>
+					<div className="mb-4">
+						<label htmlFor="Network">Network</label>
+						<select
+							className="form-control py-3 py-md-4 text-capitalize form-select"
+							name="network"
+							placeholder="Network"
+							value={state?.network}
+							onChange={textChange("network")}
+							id="network">
+							<option value="">select network</option>
+							{network?.data?.map((item, i) => (
+								<option value={item?.name} key={i}>
+									{item?.name}
+								</option>
+							))}
+						</select>
+					</div>
+					<div className="mb-4">
+						<label htmlFor="Category">Category</label>
+						<select
+							className="form-control py-3 py-md-4 text-capitalize form-select"
+							name="category"
+							placeholder="Category"
+							value={state?.category}
+							onChange={textChange("category")}
+							id="category">
+							<option value="">select category</option>
+							{category?.data
+								?.filter(item => item?.product?.name === "data")
+								?.map((item, i) => (
+									<option value={item?.categoryId} key={i}>
+										{item?.name}
+									</option>
+								))}
+						</select>
+					</div>
+
+					<Buttons
+						title={"Filter"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						onClick={handleFind}
+						loading={loading}
+						style={{ borderRadius: "30px" }}
+					/>
+				</form>
+			</ModalComponents>
 		</>
 	);
 };

@@ -650,7 +650,7 @@ export const getBillerFunding = data => async dispatch => {
 
 export const findProviderFunding = data => async dispatch => {
 	if (data?.search)
-		dispatch({ type: SEARCH_PROVIDER_LOADING, payload: data?.search });
+		dispatch({ type: SEARCH_PROVIDER_LOADING, search: data?.search });
 	try {
 		let res = await axios.post(
 			`/api/v1/wallet/manage-wallet-provider
@@ -675,6 +675,11 @@ export const findProviderFunding = data => async dispatch => {
 				: null,
 			payload: res.data,
 			data,
+			search: data?.search
+				? res?.data?.search
+					? res?.data?.search
+					: data?.search
+				: "",
 		});
 	} catch (err) {
 		if (err) console.log(err.response?.data?.error, { err });
