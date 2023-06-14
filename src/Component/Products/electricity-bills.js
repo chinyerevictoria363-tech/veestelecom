@@ -314,7 +314,7 @@ const ElectricityBill = () => {
 									<option value="">Select bill platform</option>
 									{electricity?.electricityToBuy?.map((item, i) => (
 										<option value={item?.disco} key={i}>
-											{item?.disco}
+											{item?.fullname} ({item?.disco})
 										</option>
 									))}
 								</select>
