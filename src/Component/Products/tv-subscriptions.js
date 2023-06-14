@@ -18,6 +18,7 @@ const TVSub = () => {
 		nairaSign,
 		settings,
 		wallet,
+		auth,
 	} = useContext(GlobalState);
 	let [stateData, setStateData] = useState(null);
 

@@ -104,6 +104,7 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 		returnErrors,
 		nairaSign,
 		wallet,
+		auth,
 	} = useContext(GlobalState);
 	let [state, setState] = useState(null),
 		init = {

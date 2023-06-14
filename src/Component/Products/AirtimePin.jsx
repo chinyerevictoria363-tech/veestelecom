@@ -6,6 +6,7 @@ import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
 import { NetworkList } from "./airtime";
+import { TransactionPinBox } from "./AutoBuy";
 
 const Airtime = () => {
 	let [isOpen, setIsOpen] = useState(false),
@@ -37,6 +38,7 @@ const Airtime = () => {
 	}, [settings?.settings]);
 
 	const getCommission = (type, amount) => {
+		let com;
 		switch (type) {
 			case "MTN": {
 				com =
