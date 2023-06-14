@@ -261,16 +261,16 @@ const ElectricityBill = () => {
 								loading={loading}
 								width={"w-50 w50"}
 								onClick={
-								wallet?.balance?.wallet_pin
-								? () => {
+									wallet?.balance?.wallet_pin
+										? () => {
 												if (!state?.user) return;
 												setBuyActive(2);
-											}
-											: () => {
+										  }
+										: () => {
 												if (!state?.user) return;
-													handleSubmit();
-											  }
-							}
+												handleSubmit();
+										  }
+								}
 								style={{ borderRadius: "30px" }}
 							/>
 						</div>
@@ -300,7 +300,7 @@ const ElectricityBill = () => {
 									<option value="">Select bill platform</option>
 									{electricity?.electricityToBuy?.map((item, i) => (
 										<option value={item?.disco} key={i}>
-											{item?.disco}
+											{item?.fullname} ({item?.disco})
 										</option>
 									))}
 								</select>
