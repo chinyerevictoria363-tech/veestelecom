@@ -925,7 +925,7 @@ export const TransactionsData = ({
 						<div
 							onClick={() => setThisData(it)}
 							className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 fontReduce">
-							{moment(it?.createdAt).format("L h:mm")}
+							{moment(it?.createdAt).format("L h:mm A")}
 						</div>
 						<div
 							onClick={() => setThisData(it)}
