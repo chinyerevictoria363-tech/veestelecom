@@ -2044,13 +2044,8 @@ export const buyDataBundle = async (req, res) => {
 						`https://api.honourworld.com/api/v1/purchase/data`,
 						{
 							phone: phone?.split(" ")?.join(""),
-							network: checkWord2
-								? `${network}_${findThis?.allowance?.slice(
-										findThis?.allowance?.indexOf("[") + 1,
-										findThis?.allowance?.lastIndexOf("]")
-								  )}`
-								: network,
-							planId,
+							network: findPlanId?.providerNetworkId,
+							planId: Number(findPlanId?.providerPlanId),
 						},
 						{
 							headers: {
