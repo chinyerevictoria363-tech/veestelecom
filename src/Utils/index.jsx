@@ -150,6 +150,7 @@ export const OtpComponent = ({
 	separator,
 	css,
 	loading,
+	isInputSecure,
 }) => {
 	return (
 		<>
@@ -162,6 +163,7 @@ export const OtpComponent = ({
 				isDisabled={loading}
 				shouldAutoFocus={true}
 				isInputNumber={true}
+				isInputSecure={isInputSecure}
 			/>
 		</>
 	);

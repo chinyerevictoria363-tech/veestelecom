@@ -6,6 +6,7 @@ import { GlobalState } from "../../Data/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
 import { NetworkList } from "./airtime";
+import { TransactionPinBox } from "./AutoBuy";
 
 const Airtime = () => {
 	let [isOpen, setIsOpen] = useState(false),
@@ -23,7 +24,8 @@ const Airtime = () => {
 		numberWithCommas,
 		nairaSign,
 		nairaSignNeutral,
-		settings,wallet
+		settings,
+		wallet,
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("airtime pin history");
@@ -54,7 +56,7 @@ const Airtime = () => {
 			network: "",
 			name: "",
 			quantity: 1,
-			pin:""
+			pin: "",
 		},
 		[state, setState] = useState(init),
 		[loading, setLoading] = useState(false),
@@ -113,7 +115,14 @@ const Airtime = () => {
 				isOpen={isOpen}
 				back={toggle}>
 				<div className="downH2 d-flex">
-					{buyActive === 1 ? (
+					{buyActive === 2 ? (
+						<TransactionPinBox
+							state={state}
+							setState={setState}
+							handleSubmit={handleSubmit}
+							loading={loading}
+						/>
+					) : buyActive === 1 ? (
 						<>
 							<div className="w-100">
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">

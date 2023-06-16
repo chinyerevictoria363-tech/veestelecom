@@ -8,6 +8,7 @@ import { Navbar } from "reactstrap";
 import { BsChevronRight } from "react-icons/bs";
 import { FaCircle, FaBars } from "react-icons/fa";
 import { ModalComponents } from "./DefaultHeader";
+import { useIdleTimer } from "react-idle-timer";
 
 export let CapitalizeFirst = text => {
 	return text.replace(/\b\w/g, m => {
@@ -97,11 +98,18 @@ const Sidebar = () => {
 	);
 
 	let handleLogOut = async e => {
-		e.preventDefault();
+		e?.preventDefault();
+		console.log({ time: getLastActiveTime() });
 		await logoutUser();
 		setIsOpen(false);
 		navigate("/");
 	};
+
+	const { getLastActiveTime } = useIdleTimer({
+		timeout: 1000 * 60 * 10,
+		onIdle: handleLogOut,
+		debounce: 500,
+	});
 
 	useEffect(() => {
 		document.title = CapitalizeFirst(
