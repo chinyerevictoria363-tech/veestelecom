@@ -1056,7 +1056,7 @@ export const PrivilegeTopper = ({ privilege }) => {
 					: 0
 			}`,
 			color: "linear-gradient(96.86deg, #F4EA75 18.88%, #F7BA5E 125.77%)",
-			link: "/users/agents",
+			link: "/wallets/manage-wallet",
 		},
 	];
 	return (

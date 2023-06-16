@@ -4,13 +4,26 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Container } from "reactstrap";
 import { GlobalState } from "../../../Data/Context";
 import user from "../../../Assets/avatar3.png";
+import { Buttons } from "../../../Utils";
+import { ModalComponents } from "../../../Components";
 
 const UserProfile = () => {
-	const { allUsers, numberWithCommas, setStateName, nairaSign } =
-			useContext(GlobalState),
+	const {
+			allUsers,
+			numberWithCommas,
+			setStateName,
+			nairaSign,
+			manageUserActiveness,
+		} = useContext(GlobalState),
 		[state, setState] = useState(null),
+		[loading, setLoading] = useState(""),
+		[data, setData] = useState({
+			email: state?.email,
+			telephone: state?.telephone,
+		}),
 		params = useParams(),
-		[getSearch] = useSearchParams();
+		[getSearch] = useSearchParams(),
+		[isOpen, setIsOpen] = useState(false);
 
 	useEffect(() => {
 		setStateName(
@@ -26,8 +39,6 @@ const UserProfile = () => {
 	useEffect(() => {
 		allUsers?.data?.map(item => item?._id === params?.step && setState(item));
 	}, [allUsers?.data, params?.step]);
-
-	console.log({ allUsers });
 
 	if (!state) return;
 
@@ -95,6 +106,88 @@ const UserProfile = () => {
 							</div>
 						</div>
 					</div>
+					<div className="row g-3 py-4 mx-0 align-items-center">
+						<div className="col-6 col-lg-3 px-2">
+							<Buttons
+								loading={loading === "password"}
+								onClick={async e => {
+									e.preventDefault();
+									setLoading("password");
+									await manageUserActiveness(
+										state._id,
+										"password",
+										null,
+										null,
+										data
+									);
+									setLoading("");
+								}}
+								width="auto"
+								css="btn-primary1 text-capitalize py-3 px-md-5"
+								title={"reset password"}
+							/>
+						</div>
+						<div className="col-6 col-lg-3 px-2">
+							<Buttons
+								loading={loading === "wallet"}
+								onClick={async e => {
+									e.preventDefault();
+									setLoading("wallet");
+									await manageUserActiveness(
+										state._id,
+										"wallet",
+										null,
+										null,
+										data
+									);
+									setLoading("");
+								}}
+								width="auto"
+								css="btn-primary1 text-capitalize py-3 px-md-5"
+								title={"reset wallet pin"}
+							/>
+						</div>
+						<div className="col-6 col-lg-3 px-2">
+							<Buttons
+								loading={loading === "login"}
+								onClick={async e => {
+									e.preventDefault();
+									setLoading("login");
+									await manageUserActiveness(
+										state._id,
+										"login",
+										null,
+										null,
+										data
+									);
+									setLoading("");
+								}}
+								width="auto"
+								css="btn-primary1 text-capitalize py-3 px-md-5"
+								title={"reset login deactivation"}
+							/>
+						</div>
+						<div className="col-6 col-lg-3 px-2">
+							<Buttons
+								onClick={async e => setIsOpen(true)}
+								// onClick={async e => {
+								// 	e.preventDefault();
+								// 	setLoading("login");
+								// 	await manageUserActiveness(
+								// 		state._id,
+								// 		"login",
+								// 		null,
+								// 		null,
+								// 		data
+								// 	);
+								// 	setLoading("");
+								// }}
+								width="auto"
+								css="btn-primary1 text-capitalize py-3 px-md-5"
+								title={"Change Email/Telephone"}
+							/>
+						</div>
+					</div>
 					<div
 						className="rounded20 text-white p-4 my-3"
 						style={{
@@ -145,6 +238,49 @@ const UserProfile = () => {
 					</div>
 				</div>
 			</Container>{" "}
+			<ModalComponents
+				isOpen={isOpen}
+				toggle={() => {
+					setIsOpen(false);
+					setData({ email: state?.email, telephone: state?.telephone });
+				}}
+				title={"Change Email/Telephone"}>
+				<div className="mb-3">
+					<label htmlFor="email">Email</label>
+					<input
+						type="email"
+						required
+						name="email"
+						className="form-control py-3"
+						value={data.email}
+						onChange={e => setData({ ...data, email: e.target.value })}
+					/>
+				</div>
+				<div className="mb-3">
+					<label htmlFor="telephone">Phone number</label>
+					<input
+						type="tel"
+						required
+						name="telephone"
+						className="form-control py-3"
+						value={data.telephone}
+						onChange={e => setData({ ...data, telephone: e.target.value })}
+						maxLength={11}
+					/>
+				</div>
+				<Buttons
+					loading={loading === "details"}
+					onClick={async e => {
+						e.preventDefault();
+						setLoading("details");
+						await manageUserActiveness(state._id, "details", null, null, data);
+						setLoading("");
+					}}
+					width="auto"
+					css="btn-primary1 text-capitalize py-3 px-md-5 mx-auto"
+					title={"Change Email/Telephone"}
+				/>
+			</ModalComponents>
 		</div>
 	);
 };

@@ -321,7 +321,7 @@ export const getAllUserPrivileges = data => async dispatch => {
 };
 
 export const manageUserActiveness =
-	(id, action, change, get) => async dispatch => {
+	(id, action, change, get, data) => async dispatch => {
 		try {
 			if (get) {
 				if (action === "wallet")
@@ -332,6 +332,11 @@ export const manageUserActiveness =
 			let res;
 			if (get)
 				res = await axios.get(`/api/v1/user/manage-users/${id}?type=${action}`);
+			else if (data)
+				res = await axios.patch(
+					`/api/v1/user/manage-users/${id}?type=${action}`,
+					{ ...data }
+				);
 			else if (!change)
 				res = await axios.post(
 					`/api/v1/user/manage-users/${id}?type=${action}`
