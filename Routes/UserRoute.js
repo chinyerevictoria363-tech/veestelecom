@@ -13,6 +13,7 @@ import {
 	LoginUser,
 	RegisterAdmin,
 	RegisterUser,
+	resetActivities,
 	resetPasswordUser,
 	suspendRestoreUser,
 	switchUserAgentUser,
@@ -210,6 +211,18 @@ router
 			param("user", "Valid user id is required").isMongoId(),
 		],
 		switchUserAgentUser
+	)
+	.patch(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		UserAdminManagerAuth,
+		[
+			query("type", "Privilege type is required").notEmpty(),
+			param("user", "Valid user id is required").isMongoId(),
+		],
+		resetActivities
 	);
 
 export default router;

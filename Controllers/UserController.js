@@ -22,6 +22,7 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import JwtToken from "../Models/JwtToken.js";
 import ReferralModel from "../Models/ReferralModel.js";
 import ManualAccountModel from "../Models/ManualAccountModel.js";
+import ActivityModel from "../Models/ActivityModel.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -2102,6 +2103,163 @@ export const getBankManual = async (req, res) => {
 		let data = await ManualAccountModel?.find();
 
 		res.json({ msg: `Bank deleted successfully`, data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const resetActivities = async (req, res) => {
+	try {
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for api channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { type } = req?.query,
+			{ user } = req?.params,
+			{ telephone, email } = req?.body;
+		let typeArr = ["password", "wallet", "login", "details"];
+
+		if (!typeArr?.includes(type?.toLowerCase()))
+			return ErrorResponse(res, 400, null, null, [
+				{ msg: "Reset Activity not valid", param: "type", values: typeArr },
+			]);
+
+		let checkUser = isValidObjectId(user);
+		if (!checkUser) return ErrorResponse(res, 400, "User not found", "user");
+
+		let findUser = await UserModel.findById(user);
+		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
+
+		let message = type;
+
+		if (type?.toLowerCase() === "login") {
+			await LoginModel.deleteMany({ user });
+			message = "Login deactivation";
+		}
+
+		if (type?.toLowerCase() === "wallet") {
+			await WalletModel.findOneAndUpdate({ user }, { wallet_pin: "" });
+			message = "Wallet pin deactivation";
+		}
+
+		if (type?.toLowerCase() === "password") {
+			var getP = getUniquePasscode(),
+				password = `@Pass${getP}`;
+
+			// Create salt && hash
+			// Encrypt password
+			let salt = await bcrypt.genSalt(12);
+			// Save password
+			var savePassword = await bcrypt.hash(password, salt);
+			// Save data in database
+			console.log({ email: findUser?.email, password });
+
+			try {
+				let mailSend = await mailProcessUser({
+					...findUser?._doc,
+					password,
+					type: "login",
+					subject: "Your login details",
+				});
+
+				if (!mailSend && typeof mailSend !== "undefined")
+					return ErrorResponse(res, 400, "Technical issue with mailing system");
+			} catch (error) {
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message);
+			}
+			await UserModel.findOneAndUpdate({ user }, { password: savePassword });
+			message = `New Password sent to ${findUser?.email}, password`;
+		}
+
+		if (type?.toLowerCase() === "details") {
+			let msg1 = "",
+				msg2 = "";
+			if (telephone) {
+				let errArr = [];
+				const checkTelephone = await UserModel.findOne({ telephone });
+				if (
+					checkTelephone &&
+					checkTelephone?._id?.toString() !== user?.toString()
+				)
+					return ErrorResponse(res, 400, "Telephone number exist", "telephone");
+
+				if (telephone?.startsWith("234"))
+					errArr.push({
+						msg: "Telephone number should start with 0 digit",
+						param: "telephone",
+					});
+				if (telephone?.startsWith("+"))
+					errArr.push({
+						msg: "Telephone number should start with 0 digit",
+						param: "telephone",
+					});
+
+				if (telephone?.length !== 11)
+					errArr.push({
+						msg: "Telephone number should be 11 digit long",
+						param: "telephone",
+					});
+
+				if (telephone?.split("")[0]?.toString() !== "0")
+					errArr.push({
+						msg: "Telephone number should start with 0 digit",
+						param: "telephone",
+					});
+
+				if (errArr?.length > 0)
+					return ErrorResponse(res, 400, null, null, errArr);
+
+				await UserModel.findByIdAndUpdate(user, { telephone });
+				msg1 = "Telephone, ";
+			}
+			if (email) {
+				if (!validateEmail(email))
+					return ErrorResponse(res, 400, "Invalid email", "email");
+				const checkEmail = await UserModel.findOne({
+					email: email?.toLowerCase(),
+				});
+				if (checkEmail && checkEmail?._id?.toString() !== user?.toString())
+					return ErrorResponse(res, 400, "Email exist", "email");
+
+				await UserModel.findByIdAndUpdate(user, {
+					email: email?.toLowerCase(),
+				});
+
+				msg2 = "Email, ";
+			}
+
+			message = `${msg1} ${msg2} details`;
+		}
+
+		let data = await UserModel.findById(user)
+			.select("-password -token")
+			.populate("wallet");
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `reset ${message} for ${findUser?.lastName} ${findUser?.firstName}`,
+			domain: req?.userDomain,
+			reference: findUser?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: true,
+		});
+
+		await newActivity?.save();
+
+		res.json({ msg: `${message} reset completed successfully`, data });
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
