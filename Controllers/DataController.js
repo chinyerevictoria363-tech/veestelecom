@@ -2089,10 +2089,10 @@ export const buyDataBundle = async (req, res) => {
 							req?.userDomain === "test"
 								? {
 										test_available:
-											Number(wallet2?.test_available) + Number(amount),
+											Number(wallet2?.test_available) + Number(factorPrice),
 								  }
 								: {
-										available: Number(wallet2?.available) + Number(amount),
+										available: Number(wallet2?.available) + Number(factorPrice),
 								  };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -2173,10 +2173,10 @@ export const buyDataBundle = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -2210,7 +2210,7 @@ export const buyDataBundle = async (req, res) => {
 						} Data purchase of NGN ${factorPrice} for ${phone
 							?.split(" ")
 							?.join("")} | ${findPlanId?.validity} | ${findPlanId?.allowance}`,
-						amount,
+						amount: factorPrice,
 						domain: req?.userDomain,
 						channel: req?.userAuth,
 						prevBalance:

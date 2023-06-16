@@ -1618,10 +1618,10 @@ export const buyCablesPlan = async (req, res) => {
 							req?.userDomain === "test"
 								? {
 										test_available:
-											Number(wallet2?.test_available) + Number(amount),
+											Number(wallet2?.test_available) + Number(factorPrice),
 								  }
 								: {
-										available: Number(wallet2?.available) + Number(amount),
+										available: Number(wallet2?.available) + Number(factorPrice),
 								  };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -1694,10 +1694,10 @@ export const buyCablesPlan = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -1710,7 +1710,7 @@ export const buyCablesPlan = async (req, res) => {
 						type: "cables",
 						properties: {
 							network,
-							amount,
+							amount: factorPrice,
 							phone: phone?.split(" ")?.join(""),
 							resData: resErr,
 						},
