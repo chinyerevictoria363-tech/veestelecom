@@ -143,7 +143,7 @@ const NotificationList = ({ state, active }) => {
 };
 
 export const AddNotification = ({ isOpen, back, reply }) => {
-	let { manageNotify, notifications } = useContext(GlobalState);
+	let { sendNotification, notifications } = useContext(GlobalState);
 
 	let init = {
 			recipients: isOpen,
@@ -162,10 +162,11 @@ export const AddNotification = ({ isOpen, back, reply }) => {
 			e?.preventDefault();
 			setLoading(true);
 			if (!state?.message) return;
-			await manageNotify({
+			await sendNotification({
 				...state,
-				recipients: isOpen,
+				recipients: [isOpen],
 				relpy: reply ? reply : "",
+				type: "notification",
 			});
 			setLoading(false);
 			setSubmit(true);
@@ -181,7 +182,10 @@ export const AddNotification = ({ isOpen, back, reply }) => {
 
 	return (
 		<>
-			<ModalComponents isOpen={isOpen} back={back} title="Notification">
+			<ModalComponents
+				isOpen={isOpen ? true : false}
+				back={back}
+				title="Notification">
 				<div className="mb-3">
 					<label htmlFor="value">Message</label>
 					<textarea

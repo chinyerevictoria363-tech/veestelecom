@@ -751,7 +751,7 @@ export const AdminDetails = ({ privilege }) => {
 					</>
 				</>
 			</div>
-			<AddNotification isOpen={isUser ? true : false} back={toggleNotify} />
+			<AddNotification isOpen={isUser} back={toggleNotify} />
 			<MakeBonus
 				isOpen={isBonus ? true : false}
 				back={toggleBonus}
