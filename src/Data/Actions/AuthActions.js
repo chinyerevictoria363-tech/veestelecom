@@ -49,7 +49,7 @@ import {
 	// getRpiData,
 } from "./ProviderAction";
 import { getSettings } from "../Reducer/SettingsReducer";
-import { getUseCase } from "../Reducer/UseCaseReducer";
+import { getUseCase, manageUpgrade } from "../Reducer/UseCaseReducer";
 import {
 	converterServices,
 	getDataHistory,
@@ -114,6 +114,7 @@ export const loadUser = () => async dispatch => {
 			// dispatch(getRpiData());
 			// dispatch(getRingo());
 			// dispatch(getMcd());
+			dispatch(manageUpgrade());
 			dispatch(getSettings());
 			dispatch(getUseCase());
 			dispatch(getDataBundle());
