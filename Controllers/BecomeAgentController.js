@@ -475,10 +475,9 @@ export const getBecomeAnAgentTopUser = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let findData = await BecomeAgentModel.find().populate(
-			"user",
-			"email lastName firstName avatar privilege"
-		);
+		let findData = await BecomeAgentModel.find()
+			.populate("user", "email lastName firstName avatar privilege")
+			.sort("-createdAt");
 
 		res.json({
 			msg: "Data successfully retrieved",
