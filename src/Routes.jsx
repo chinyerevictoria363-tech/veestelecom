@@ -15,6 +15,8 @@ import gif from "./assets/59945-success-confetti.gif";
 import gif2 from "./assets/icons8-cancel.gif";
 import { FaWhatsapp } from "react-icons/fa";
 import { HiOutlineEnvelope } from "react-icons/hi2";
+import { BsInstagram, BsTwitter } from "react-icons/bs";
+import { FaFacebookF } from "react-icons/fa";
 
 const Routers = () => {
 	const { auth, success, restoreMsg, errors, clearErrors } =
@@ -90,6 +92,51 @@ const Routers = () => {
 							bottom: "2rem",
 							right: "2rem",
 						}}>
+						{process.env.REACT_APP_AGENT_TWITTER && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#3199b7",
+								}}
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={process.env.REACT_APP_AGENT_TWITTER}
+								target={"_blank"}
+								title="Contact admin through Twitter"
+								rel={"noreferrer"}>
+								<BsTwitter size={24} />
+							</a>
+						)}
+						{process.env.REACT_APP_AGENT_INSTAGRAM && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#ff476b",
+								}}
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={process.env.REACT_APP_AGENT_INSTAGRAM}
+								target={"_blank"}
+								title="Contact admin through Instagram"
+								rel={"noreferrer"}>
+								<BsInstagram size={24} />
+							</a>
+						)}
+						{process.env.REACT_APP_AGENT_FACEBOOK && (
+							<a
+								style={{
+									height: "3rem",
+									width: "3rem",
+									background: "#1a10c5",
+								}}
+								className="d-flex justify-content-center align-items-center bg-select-2 my-2  rounded-circle text-decoration-none text-capitalize text-white"
+								href={process.env.REACT_APP_AGENT_FACEBOOK}
+								target={"_blank"}
+								title="Contact admin through Facebook"
+								rel={"noreferrer"}>
+								<FaFacebookF size={24} />
+							</a>
+						)}
 						{process.env.REACT_APP_AGENT_WHATSAPP_GROUP && (
 							<a
 								style={{
