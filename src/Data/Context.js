@@ -103,6 +103,7 @@ import {
 	getHonourworld,
 	getHusmoBalance,
 	findProviderFunding,
+	getVtpassBalance,
 } from "./Actions/ProviderAction";
 
 export const GlobalState = createContext();
@@ -178,6 +179,7 @@ const DataProvider = ({
 	manageFaqs,
 	findProviderFunding,
 	manageWalletPin,
+	getVtpassBalance,
 }) => {
 	const {
 		auth,
@@ -481,6 +483,7 @@ const DataProvider = ({
 		funding,
 		findProviderFunding,
 		manageWalletPin,
+		getVtpassBalance,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -556,4 +559,5 @@ export default connect(null, {
 	manageFaqs,
 	findProviderFunding,
 	manageWalletPin,
+	getVtpassBalance,
 })(DataProvider);

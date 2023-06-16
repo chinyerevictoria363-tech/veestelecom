@@ -21,6 +21,7 @@ const Inventory = () => {
 		honourworld,
 		getHonourworld,
 		getHusmoBalance,
+		getVtpassBalance,
 	} = useContext(GlobalState);
 
 	useEffect(() => {
@@ -28,6 +29,7 @@ const Inventory = () => {
 		if (process.env.REACT_APP_NAME !== "Honour World") {
 			getHonourworld();
 			getHusmoBalance();
+			getVtpassBalance();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
