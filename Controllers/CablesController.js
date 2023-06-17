@@ -847,7 +847,7 @@ export const buyCablesPlan = async (req, res) => {
 				res,
 				400,
 				"Service is not available at the moment, kindly check back later",
-				"network"
+				"enabler"
 			);
 
 		let nameType = "",
@@ -1708,12 +1708,6 @@ export const buyCablesPlan = async (req, res) => {
 						user: req?.user?._id,
 						deviceProperties: req?.deviceInfo,
 						type: "cables",
-						properties: {
-							network,
-							amount: factorPrice,
-							phone: phone?.split(" ")?.join(""),
-							resData: resErr,
-						},
 						properties: {
 							type,
 							smartCardNo,

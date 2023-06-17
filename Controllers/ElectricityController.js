@@ -95,7 +95,7 @@ export const buyElectricity = async (req, res) => {
 				res,
 				400,
 				"Service is not available at the moment, kindly check back later",
-				"network"
+				"enabler"
 			);
 
 		if (Number(amount) <= 0)
