@@ -19,6 +19,7 @@ import SettingsModel from "../Models/SettingsModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import ReferralModel from "../Models/ReferralModel.js";
+import bcrypt from "bcryptjs";
 
 export const buyElectricity = async (req, res) => {
 	try {
