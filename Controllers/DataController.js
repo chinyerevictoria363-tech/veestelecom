@@ -20,15 +20,33 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
 import { client } from "../Server.js";
 
-export const getNormalDataBundles = async (req, res) => {
+export const getNormalDataPlans = async (req, res) => {
 	try {
 		let find = {};
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
-		let data = await DataBundleModel?.find(find)
-				.populate(
-					req?.user?.isAdmin ? `category biller` : `category`,
-					"name categoryId billerId"
-				)
+
+		try {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "honourworld", $options: "i" },
+			});
+			var res1 = await axios.get(
+				`https://api.honourworld.com/api/v1/get/data/plans`,
+				{
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+		}
+
+		let data = await DataPlanModel?.find(find)
+				.populate(`category biller`, "name categoryId billerId")
 				.populate(
 					req?.user?.isAdmin
 						? {
@@ -51,36 +69,51 @@ export const getNormalDataBundles = async (req, res) => {
 						: null
 				)
 				.sort("network biller -price"),
-			returnedData = [];
+			returnedData = [],
+			newData = [];
+		for (let i = 0; i < data?.length; i++) {
+			let datum = data?.[i];
 
-		for (let d = 0; d < data.length; d++) {
+			if (data?.[i]?.biller?.billerId?.includes("honourworld")) {
+				let findThis = res1?.data?.find(
+					item =>
+						item?.network === data?.[i]?.network &&
+						Number(item?.planId) === Number(data?.[i]?.providerPlanId)
+				);
+				if (findThis) {
+					datum = {
+						...findThis,
+						...data?.[i]?._doc,
+					};
+				} else datum = null;
+			}
+			newData?.push(datum);
+		}
+
+		newData = newData?.filter(i => i);
+
+		for (let d = 0; d < newData.length; d++) {
 			if (req?.userAuth === "api") {
 				let datum = {
-					planId: data?.[d]?.planId,
-					network: data?.[d]?.network,
-					price: data?.[d]?.resellerPrice
-						? data?.[d]?.resellerPrice
-						: data?.[d]?.price,
-					validity: data?.[d]?.validity,
+					planId: newData?.[d]?.planId,
+					network: newData?.[d]?.network,
+					price: newData?.[d]?.resellerPrice,
+					validity: newData?.[d]?.validity,
 					allowance: data?.[d]?.allowance,
-					name: data?.[d]?.category?.categoryId,
+					name: newData?.[d]?.category?.name,
 				};
 				returnedData?.push(datum);
 			} else {
-				returnedData?.push(data?.[d]);
+				returnedData?.push(newData?.[d]);
 			}
 		}
 
 		let { category, planId } = req?.query;
 		if (category)
-			returnedData = returnedData?.filter(item => {
-				let cat = item?.category?.categoryId
-					? item?.category?.categoryId
-					: item?.name;
-				return cat === category;
-			});
+			returnedData = returnedData?.filter(item => item?.category === category);
 		if (planId)
 			returnedData = returnedData?.find(item => item?.planId === planId);
+
 		let main = {
 			msg: "Data plan successfully retrieved",
 			data: returnedData,
