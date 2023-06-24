@@ -20,7 +20,7 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
 import { client } from "../Server.js";
 
-export const getNormalDataPlans = async (req, res) => {
+export const getNormalDataBundles = async (req, res) => {
 	try {
 		let find = {};
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
