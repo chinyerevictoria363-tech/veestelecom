@@ -19,6 +19,7 @@ import {
 	successUpdate,
 	updateNumber,
 } from "../Controllers/AirtimeConverterController.js";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -101,7 +102,7 @@ router
 
 router
 	.route("/banks")
-	.get(UserAuth, getListOfBanks)
+	.get(UserAuth, getCachedProduct, getListOfBanks)
 	.post(
 		UserAuth,
 		UserNonApiAuth,

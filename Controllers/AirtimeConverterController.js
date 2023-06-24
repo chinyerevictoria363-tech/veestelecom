@@ -14,6 +14,7 @@ import ConversionNumber from "../Models/ConversionNumber.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
+import { client } from "../Server.js";
 
 export const getBankAccountName = async (req, res) => {
 	try {
@@ -144,7 +145,15 @@ export const getListOfBanks = async (req, res) => {
 			);
 		}
 
-		res.json({ data: res1?.data?.data, msg: res1?.data?.message });
+		let main = { data: res1?.data?.data, msg: res1?.data?.message };
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 480
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
