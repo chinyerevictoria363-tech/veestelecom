@@ -27,6 +27,8 @@ import BonusModel from "../Models/BonusModel.js";
 import BillerModel from "../Models/BillerModel.js";
 import bcrypt from "bcryptjs";
 import { referralSystem } from "./ElectricityController.js";
+import { client } from "../Server.js";
+
 
 export const getWalletHistory = async (req, res) => {
 	try {

@@ -20,6 +20,8 @@ import SettingsModel from "../Models/SettingsModel.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
 import bcrypt from "bcryptjs";
+import { client } from "../Server.js";
+
 
 
 export const createEducationPlan = async (req, res) => {
