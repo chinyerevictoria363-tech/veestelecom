@@ -18,6 +18,7 @@ import moment from "moment";
 import bcrypt from "bcryptjs";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
+import { client } from "../Server.js";
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
@@ -80,7 +81,18 @@ export const getNormalDataBundles = async (req, res) => {
 			});
 		if (planId)
 			returnedData = returnedData?.find(item => item?.planId === planId);
-		res.json({ msg: "Data retrieved successfully", data: returnedData });
+		let main = {
+			msg: "Data plan successfully retrieved",
+			data: returnedData,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

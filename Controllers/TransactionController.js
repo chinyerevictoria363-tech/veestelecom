@@ -16,8 +16,24 @@ import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import axios from "axios";
 import moment from "moment";
-// import EducationPlanModel from "../Models/EducationPlanModel.js";
-// import EducationPinModel from "../Models/EducationPinModel.js";
+import { client } from "../Server.js";
+
+export const getCachedProduct = async (req, res, next) => {
+	try {
+		let findCheck = client.get(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`
+		);
+
+		if (findCheck) return res.json(findCheck);
+
+		next();
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			data: [{ msg: `Server: ${error.message}`, path: "server" }],
+		});
+	}
+};
 
 export const WebhookLink = async (req, res) => {
 	try {
@@ -196,11 +212,20 @@ export const getTransactions = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: `${type} transaction successfully retrieved`,
 			data,
 			paginate,
-		});
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -292,13 +317,22 @@ export const getDataTransactions = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: `${
 				type === "all" ? "" : "Data profit"
 			} transaction successfully retrieved`,
 			data,
 			paginate,
-		});
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -2145,15 +2179,22 @@ export const getTransactionsStat = async (req, res) => {
 			});
 		}
 
-		// console.log({ dash2, dash1 });
-		res.json({
+		let main = {
 			msg: "Transaction statistics successfully retrieved",
 			data: {
 				monthly,
 				weekly,
 				daily,
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -2285,15 +2326,22 @@ export const findTransactionsStat = async (req, res) => {
 			});
 		}
 
-		// console.log({ dash2, dash1 });
-		res.json({
+		let main = {
 			msg: "Transaction statistics successfully retrieved",
 			data: {
 				monthly,
 				weekly,
 				daily,
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -2425,15 +2473,22 @@ export const getDataTransactionsStat = async (req, res) => {
 			});
 		}
 
-		// console.log({ dash2, dash1 });
-		res.json({
+		let main = {
 			msg: "Data transaction statistics successfully retrieved",
 			data: {
 				monthly,
 				weekly,
 				daily,
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

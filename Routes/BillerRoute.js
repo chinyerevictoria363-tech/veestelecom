@@ -33,12 +33,13 @@ import {
 	UserAdminManagerAuth,
 } from "../Middlewares/Auth.js";
 import { check, param } from "express-validator";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive, UserNonApiAuth, getBiller)
+	.get(UserAuth, UserActive, UserNonApiAuth, getCachedProduct, getBiller)
 	.post(
 		UserAuth,
 		UserActive,
@@ -51,7 +52,8 @@ router
 
 router
 	.route("/ringo")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getRingoDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
+		getCachedProduct,getRingoDataPlans);
 
 router
 	.route("/ringo/balance")
@@ -59,7 +61,8 @@ router
 
 router
 	.route("/smeplug")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getSMEPlugPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
+		getCachedProduct,getSMEPlugPlans);
 
 // router
 // .route("/smeplug/balance")
@@ -67,7 +70,8 @@ router
 
 router
 	.route("/chosen")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getChosenPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
+		getCachedProduct,getChosenPlans);
 
 router
 	.route("/chosen/balance")
@@ -75,7 +79,8 @@ router
 
 router
 	.route("/husmo")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getHusmoPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
+		getCachedProduct,getHusmoPlans);
 
 router
 	.route("/husmo/balance")
@@ -83,7 +88,7 @@ router
 
 router
 	.route("/rpi")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getRPIPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getCachedProduct, getRPIPlans);
 
 router
 	.route("/rpi/balance")
@@ -91,7 +96,7 @@ router
 
 router
 	.route("/ogdams")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getOgdamsDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getCachedProduct, getOgdamsDataPlans);
 
 router
 	.route("/ogdams/balance")
@@ -99,7 +104,8 @@ router
 
 router
 	.route("/vtpass")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
+		 getCachedProduct, getVtpassDataPlans);
 
 router
 	.route("/vtpass/balance")
@@ -112,6 +118,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProduct,
 		getHonourworldDataPlans
 	);
 
@@ -131,7 +138,8 @@ router
 
 router
 	.route("/uzobest")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getUzoBestPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
+		getCachedProduct,getUzoBestPlans);
 
 router
 	.route("/manage-biller-funding")

@@ -19,6 +19,7 @@ import { getSerialNo } from "./DataController.js";
 import { dataValidationControl } from "./UserController.js";
 import bcrypt from "bcryptjs";
 import ReferralModel from "../Models/ReferralModel.js";
+import { client } from "../Server.js";
 
 export const validateCablesIUC = async (req, res) => {
 	try {
@@ -562,10 +563,18 @@ export const getCablesPlan = async (req, res) => {
 			if (type?.toLowerCase() === "startimes") typeRes = returnData?.startimes;
 		}
 
-		res.json({
+		let main = {
 			msg: "Cables retrieved successfully",
 			data: type ? typeRes : returnData,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -951,8 +960,23 @@ export const buyCablesPlan = async (req, res) => {
 					item => item?.package === packagename && item?.cable === productsCode
 			  );
 
-		if (!findThis)
-			return ErrorResponse(res, 400, "Cable Plan not found", "cables");
+		var findThis =
+			["ringo", "honourworld", "vtpass"]?.includes(nameType) &&
+			Array.isArray(data)
+				? data?.find(
+						item => item?.name === packagename && item?.code === productsCode
+				  )
+				: Array?.isArray(data)
+				? data?.find(
+						item =>
+							item?.package === packagename && item?.cable === productsCode
+				  )
+				: null;
+
+		// console.log({ findThis });
+		if (!Array.isArray(data) && type?.toUpperCase() !== "STARTIMES")
+			if (!findThis)
+				return ErrorResponse(res, 400, "Cable Plan not found", "cables");
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
 
@@ -994,7 +1018,7 @@ export const buyCablesPlan = async (req, res) => {
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet")
+				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -2034,9 +2058,10 @@ export const buyCablesPlan = async (req, res) => {
 
 		if (settings?.length > 0) {
 			commission = settings?.[0]?.cablesCommission;
-			if (req?.user?.privilege === 'reseller')
-			commission = settings?.[0]?.cablesResellerCommission || settings?.[0]?.cablesCommission;
-
+			if (req?.user?.privilege === "reseller")
+				commission =
+					settings?.[0]?.cablesResellerCommission ||
+					settings?.[0]?.cablesCommission;
 		}
 
 		var returnValue = (commission / 100) * Number(factorPrice);

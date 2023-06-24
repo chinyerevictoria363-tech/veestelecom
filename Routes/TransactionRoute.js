@@ -7,6 +7,7 @@ import {
 	failedMultipleTransaction,
 	failTransaction,
 	findTransactionsStat,
+	getCachedProduct,
 	getDataTransactions,
 	getDataTransactionsStat,
 	getTransactions,
@@ -28,6 +29,7 @@ router
 	.get(
 		UserAuth,
 		[query("type", "Transaction type is required").notEmpty()],
+		getCachedProduct,
 		getTransactions
 	)
 	.put(
@@ -82,19 +84,22 @@ router
 
 router
 	.route("/data")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getDataTransactions)
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
+		getCachedProduct, getDataTransactions)
 	.patch(
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProduct,
 		getDataTransactionsStat
 	);
 
 router
 	.route("/manage-transactions")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getTransactionsStat)
-	.post(UserAuth, UserNonApiAuth, UserAdminAuth, findTransactionsStat);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth,
+		getCachedProduct, getTransactionsStat)
+	.post(UserAuth, UserNonApiAuth, UserAdminAuth, getCachedProduct, findTransactionsStat);
 
 router
 	.route("/:id")

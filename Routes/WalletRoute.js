@@ -40,6 +40,7 @@ import {
 	UserAuth,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -49,17 +50,25 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		[query("type", "Wallet type is required").notEmpty()],
+		getCachedProduct,
 		getWalletHistory
 	);
 
 router
 	.route("/manage-wallet-provider")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletProviderStat)
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProduct,
+		getWalletProviderStat
+	)
 	.post(
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
 		[query("provider", "Provider type required").notEmpty()],
+		getCachedProduct,
 		getWalletFundingHistory
 	);
 
@@ -111,7 +120,13 @@ router
 
 router
 	.route("/manual-funding")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getWalletManualHistory);
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProduct,
+		getWalletManualHistory
+	);
 
 router
 	.route("/manage-pending-history")
@@ -120,6 +135,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		[query("type", "Pending history type is required").notEmpty()],
+		getCachedProduct,
 		getManualApproval
 	);
 
@@ -144,7 +160,7 @@ router
 		giveBonus
 	)
 	.put(UserAuth, UserActive, UserNonApiAuth, moveBonus)
-	.get(UserAuth, UserAdminAuth, getWalletBonusHistory);
+	.get(UserAuth, UserAdminAuth, getCachedProduct, getWalletBonusHistory);
 
 router
 	.route("/manage-commission")
@@ -179,7 +195,7 @@ router
 
 router
 	.route("/manage-wallet")
-	.get(UserAuth, getWalletUser)
+	.get(UserAuth, getCachedProduct, getWalletUser)
 	.put(
 		UserAuth,
 		UserActive,

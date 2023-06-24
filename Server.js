@@ -8,6 +8,7 @@ import path from "path";
 import hbs from "hbs";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
+import NodeCache from "node-cache";
 
 // Import
 import connectDB from "./Middlewares/Db.js";
@@ -38,6 +39,7 @@ import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
 
 const app = express();
+export let client = new NodeCache();
 
 // Neccesaries Middlewares
 app.use(express.json());

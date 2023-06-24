@@ -10,6 +10,7 @@ import BillerFundingModel from "../Models/BillerFundingModel.js";
 import BillerModel from "../Models/BillerModel.js";
 import DataPlanModel from "../Models/DataBundleModel.js";
 import moment from "moment";
+import { client } from "../Server.js";
 
 export const getRingoDataPlans = async (req, res) => {
 	try {
@@ -60,11 +61,19 @@ export const getRingoDataPlans = async (req, res) => {
 			}
 		}
 
-		res.json({
+		let main = {
 			msg: "Ringo data retrieved successfully",
 			length: returnedData?.length,
 			data: returnedData,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -145,11 +154,19 @@ export const getOgdamsDataPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
+		let main = {
 			msg: "Ogdams data retrieved successfully",
 			length: returnedData?.length,
 			data: returnedData,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -233,11 +250,19 @@ export const getSMEPlugPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
+		let main = {
 			msg: "SME-PLUG data retrieved successfully",
 			length: returnedData?.length,
 			data: returnedData,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -282,12 +307,20 @@ export const getUzoBestPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
+		let main = {
 			msg: "Uzobest data retrieved successfully",
 			length: returnedData?.length,
 			data: returnedData,
 			main: data,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -394,10 +427,18 @@ export const getVtpassDataPlans = async (req, res) => {
 			}
 		}
 
-		res.json({
+		let main = {
 			msg: "Vtpass data retrieved successfully",
 			data: { data: returnedData, cables: returnedCables },
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -635,7 +676,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 			// console.log({ i: resPackage?.data?.[i] }, i);
 		}
 
-		res.json({
+		let main = {
 			msg: "Honourworld data retrieved successfully",
 			data: {
 				cables: {
@@ -653,7 +694,15 @@ export const getHonourworldDataPlans = async (req, res) => {
 					}),
 				],
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -832,10 +881,18 @@ export const getChosenPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
+		let main = {
 			msg: "Choosen data retrieved successfully",
 			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1014,10 +1071,18 @@ export const getRPIPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
+		let main = {
 			msg: "RPi data retrieved successfully",
 			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1792,15 +1857,23 @@ export const getHusmoPlans = async (req, res) => {
 			});
 		}
 
-		res.json({
-			msg: "RPi data retrieved successfully",
+		let main = {
+			msg: "Husmo data retrieved successfully",
 			data: {
 				data: returnedData,
 				exam: returnedExam,
 				cables: returnedCables,
 				recharge: returnedRecharge,
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

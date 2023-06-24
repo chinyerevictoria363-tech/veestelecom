@@ -23,6 +23,7 @@ import JwtToken from "../Models/JwtToken.js";
 import ReferralModel from "../Models/ReferralModel.js";
 import ManualAccountModel from "../Models/ManualAccountModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
+import { client } from "../Server.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -1388,7 +1389,7 @@ export const getUsers = async (req, res) => {
 			data.length
 		);
 
-		res.json({
+		let main = {
 			data,
 			paginate,
 			wallet,
@@ -1397,7 +1398,15 @@ export const getUsers = async (req, res) => {
 			bonus,
 			commission,
 			referral,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
@@ -1462,10 +1471,18 @@ export const getUsersWalletPurchase = async (req, res) => {
 				.populate("user", "avatar lastName firstName email telephone")
 				.sort("-createdAt");
 
-		res.json({
+		let main = {
 			msg: `${findThisIn?.lastName} ${type} history retrieved successfully`,
 			data: type === "wallet" ? walletHistory : purchaseHistory,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
@@ -1967,10 +1984,19 @@ export const getAllUsers = async (req, res) => {
 			.populate("wallet")
 			.sort("-createdAt");
 
-		res.json({
+		let main = {
 			result: totalData?.length,
 			data: totalData,
-		});
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
@@ -2179,7 +2205,7 @@ export const resetActivities = async (req, res) => {
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message);
 			}
-			await UserModel.findOneAndUpdate({ user }, { password: savePassword });
+			await UserModel.findByIdAndUpdate(user, { password: savePassword });
 			message = `New Password sent to ${findUser?.email}, password`;
 		}
 

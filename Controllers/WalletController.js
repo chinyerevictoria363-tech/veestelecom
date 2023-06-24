@@ -135,11 +135,20 @@ export const getWalletHistory = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: `${type} wallet successfully retrieved`,
 			data,
 			paginate,
-		});
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -248,11 +257,20 @@ export const getManualApproval = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: `${type} wallet funding successfully retrieved`,
 			data,
 			paginate,
-		});
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1318,7 +1336,7 @@ export const getWalletUser = async (req, res) => {
 			totalGeneral = { purchase, commissionTotal, walletTotal };
 		}
 		// console.log({ dash2, dash1 });
-		res.json({
+		let main = {
 			msg: "Wallet details successfully retrieved",
 			data: {
 				...wallet?._doc,
@@ -1367,7 +1385,14 @@ export const getWalletUser = async (req, res) => {
 				general,
 				totalGeneral,
 			},
-		});
+		};
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 10
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1763,11 +1788,19 @@ export const getWalletManualHistory = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: "Wallet successfully retrieved",
 			data,
 			paginate,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1801,11 +1834,19 @@ export const getWalletBonusHistory = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
-			msg: "Wallet successfully retrieved",
+		let main = {
+			msg: "Bonus successfully retrieved",
 			data,
 			paginate,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -4554,14 +4595,22 @@ export const getWalletProviderStat = async (req, res) => {
 		}
 
 		// console.log({ dash2, dash1 });
-		res.json({
+		let main = {
 			msg: "Wallet statistics successfully retrieved",
 			data: {
 				monthly,
 				weekly,
 				daily,
 			},
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -5311,12 +5360,20 @@ export const getWalletFundingHistory = async (req, res) => {
 			data?.length
 		);
 
-		res.json({
+		let main = {
 			msg: `${provider} funding wallet successfully retrieved`,
 			data,
 			paginate,
 			search,
-		});
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

@@ -12,12 +12,13 @@ import {
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import ContentModel from "../Models/ContentModel.js";
 import NetworkModel from "../Models/NetworkModel.js";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, async (req, res) => {
+	.get(UserAuth, getCachedProduct, async (req, res) => {
 		try {
 			let networks = await NetworkModel.find();
 
