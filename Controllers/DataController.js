@@ -45,7 +45,7 @@ export const getNormalDataBundles = async (req, res) => {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
 		}
 
-		let data = await DataPlanModel?.find(find)
+		let data = await DataBundleModel?.find(find)
 				.populate(`category biller`, "name categoryId billerId")
 				.populate(
 					req?.user?.isAdmin
