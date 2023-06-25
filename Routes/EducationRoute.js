@@ -15,13 +15,12 @@ import {
 	updateEducationPlan,
 	validateEducationID,
 } from "../Controllers/EducationController.js";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, getCachedProduct, getEducationPlans)
+	.get(UserAuth,  getEducationPlans)
 	.post(
 		UserAuth,
 		UserActive,
@@ -42,7 +41,7 @@ router
 router
 	.route("/direct-education")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
-		getCachedProduct, getEducationPlans);
+		 getEducationPlans);
 
 router.post(
 	"/buy",

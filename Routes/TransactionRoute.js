@@ -7,7 +7,6 @@ import {
 	failedMultipleTransaction,
 	failTransaction,
 	findTransactionsStat,
-	getCachedProduct,
 	getDataTransactions,
 	getDataTransactionsStat,
 	getTransactions,
@@ -95,8 +94,8 @@ router
 router
 	.route("/manage-transactions")
 	.get(UserAuth, UserNonApiAuth, UserAdminAuth,
-		getCachedProduct, getTransactionsStat)
-	.post(UserAuth, UserNonApiAuth, UserAdminAuth, getCachedProduct, findTransactionsStat);
+		 getTransactionsStat)
+	.post(UserAuth, UserNonApiAuth, UserAdminAuth,  findTransactionsStat);
 
 router
 	.route("/:id")

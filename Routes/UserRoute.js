@@ -31,7 +31,6 @@ import {
 	UserLoginTimer,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 const router = express.Router();
 
@@ -188,7 +187,7 @@ router
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
 		],
-		getCachedProduct,
+		
 		getUsersWalletPurchase
 	)
 	.post(

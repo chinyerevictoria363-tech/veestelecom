@@ -16,13 +16,12 @@ import {
 	getCablesType,
 	validateCablesIUC,
 } from "../Controllers/CablesController.js";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, getCachedProduct, getCablesPlan)
+	.get(UserAuth,  getCablesPlan)
 	.post(
 		UserAuth,
 		UserActive,

@@ -16,12 +16,11 @@ import {
 	toggleAllDiscoPlan,
 	validateELectricityMeterNo,
 } from "../Controllers/ElectricityController.js";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 router
 	.route("/")
-	.get(UserAuth, getCachedProduct, getELectricityDisco)
+	.get(UserAuth,  getELectricityDisco)
 	.post(
 		UserAuth,
 		UserActive,
@@ -79,7 +78,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		getCachedProduct,
+		
 		getELectricityDisco
 	);
 

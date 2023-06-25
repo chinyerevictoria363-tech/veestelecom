@@ -17,13 +17,12 @@ import {
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { check, param, query } from "express-validator";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive, getCachedProduct, getNormalDataBundles)
+	.get(UserAuth, UserActive,  getNormalDataBundles)
 	.post(
 		UserAuth,
 		UserActive,
