@@ -50,7 +50,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		[query("type", "Wallet type is required").notEmpty()],
-		getCachedProduct,
+		
 		getWalletHistory
 	);
 
@@ -195,7 +195,7 @@ router
 
 router
 	.route("/manage-wallet")
-	.get(UserAuth, getCachedProduct, getWalletUser)
+	.get(UserAuth, getWalletUser)
 	.put(
 		UserAuth,
 		UserActive,

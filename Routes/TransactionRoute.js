@@ -29,7 +29,6 @@ router
 	.get(
 		UserAuth,
 		[query("type", "Transaction type is required").notEmpty()],
-		getCachedProduct,
 		getTransactions
 	)
 	.put(
@@ -84,14 +83,12 @@ router
 
 router
 	.route("/data")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
-		getCachedProduct, getDataTransactions)
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getDataTransactions)
 	.patch(
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		getCachedProduct,
 		getDataTransactionsStat
 	);
 

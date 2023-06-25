@@ -155,7 +155,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		[query("type", "User privilege case required").notEmpty()],
-		getCachedProduct,
+
 		getUsers
 	)
 	.post(
@@ -176,8 +176,7 @@ router
 
 router
 	.route("/manage-users/all-users")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth,
-		getCachedProduct, getAllUsers);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getAllUsers);
 
 router
 	.route("/manage-users/:user")
