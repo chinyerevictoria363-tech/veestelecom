@@ -48,16 +48,14 @@ router
 		toggleAllDataPlan
 	);
 
-router
-	.route("/direct-bundles")
-	.get(
-		UserAuth,
-		UserActive,
-		UserNonApiAuth,
-		UserAdminAuth,
-		getCachedProduct,
-		getNormalDataBundles
-	);
+router.route("/direct-bundles").get(
+	UserAuth,
+	UserActive,
+	UserNonApiAuth,
+	UserAdminAuth,
+
+	getNormalDataBundles
+);
 
 router
 	.route("/buy")
