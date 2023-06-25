@@ -100,7 +100,7 @@ export const getNormalDataBundles = async (req, res) => {
 					price: newData?.[d]?.resellerPrice,
 					validity: newData?.[d]?.validity,
 					allowance: data?.[d]?.allowance,
-					name: newData?.[d]?.category?.name,
+					name: newData?.[d]?.category?.categoryId,
 				};
 				returnedData?.push(datum);
 			} else {
