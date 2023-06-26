@@ -1997,6 +1997,7 @@ export const generateAirtimePin = async (req, res) => {
 							{ user: req?.user?._id },
 							update1
 						);
+						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							provider: nameType,
@@ -2032,7 +2033,6 @@ export const generateAirtimePin = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 						
-						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
 						let er = resBuy?.data?.api_response;
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
@@ -2067,6 +2067,7 @@ export const generateAirtimePin = async (req, res) => {
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					if (["husmo"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
 						dataRes = {
@@ -2136,7 +2137,6 @@ export const generateAirtimePin = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 					
-					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					let er = resErr?.error
 						? Array?.isArray(resErr?.error?.[0])
 							? resErr?.error?.[0]
