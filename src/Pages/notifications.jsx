@@ -205,7 +205,7 @@ const Notification = ({ state, paginate }) => {
 						<span className="px-1 py-3 col text-center fontReduce">
 							{item?.title}
 						</span>
-						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce">
+						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce d-flex align-items-center">
 							<span
 								onClick={() => {
 									setIsOpen(true);
@@ -544,7 +544,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 									: `${item?.user?.firstName} ${item?.user?.lastName}`
 							}`}
 						</span>
-						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce">
+						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce d-flex align-items-center">
 							<span
 								onClick={() => {
 									setIsOpen(true);

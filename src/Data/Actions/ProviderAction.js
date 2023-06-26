@@ -387,11 +387,12 @@ export const getBillerData = data => async dispatch => {
 	} catch (err) {
 		if (err) console.log({ err });
 		let error = err.response?.data?.error;
-		if (data?.search) {
-			if (error) {
-				dispatch(returnErrors({ error, status: err?.response?.status }));
-			}
-		}
+		console.log({ error });
+		// if (data?.search) {
+		// 	if (error) {
+		// 		dispatch(returnErrors({ error, status: err?.response?.status }));
+		// 	}
+		// }
 		dispatch({
 			type: GET_BILLER_RINGO_FAIL,
 		});
