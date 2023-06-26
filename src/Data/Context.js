@@ -42,7 +42,7 @@ import {
 	getUserPrivileges,
 } from "./Actions/UserActions";
 
-import { getUseCase } from "./Reducer/UseCaseReducer";
+import { getUseCase, manageUpgrade } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
 
 import {
@@ -55,6 +55,7 @@ import {
 	manageManualBanks,
 	manageFaqs,
 	manageWalletPin,
+	manageNotify,
 } from "./Actions/NotificationAction";
 
 import {
@@ -180,6 +181,8 @@ const DataProvider = ({
 	findProviderFunding,
 	manageWalletPin,
 	getVtpassBalance,
+	manageUpgrade,
+	manageNotify,
 }) => {
 	const {
 		auth,
@@ -484,6 +487,8 @@ const DataProvider = ({
 		findProviderFunding,
 		manageWalletPin,
 		getVtpassBalance,
+		manageUpgrade,
+		manageNotify,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -560,4 +565,6 @@ export default connect(null, {
 	findProviderFunding,
 	manageWalletPin,
 	getVtpassBalance,
+	manageUpgrade,
+	manageNotify,
 })(DataProvider);

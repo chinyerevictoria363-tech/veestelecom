@@ -10,6 +10,7 @@ import {
 	ADD_SLIDER_FAIL,
 	DELETE_FAQS,
 	DELETE_MANUAL_BANKS,
+	DELETE_NOTIFICATONS,
 	DELETE_SLIDER,
 	GET_FAQS,
 	GET_MANUAL_BANKS,
@@ -159,6 +160,40 @@ export const getNotificationsUser = data => async dispatch => {
 		if (err) console.log({ err });
 		if (err) console.log(err?.response ? err?.response?.data : err?.message);
 		dispatch({ type: GET_USER_NOTIFICATION_FAIL });
+	}
+};
+
+export const manageNotify = (data, id, prior) => async dispatch => {
+	try {
+		let res;
+		if (!id) res = await axios.post(`/api/v1/notification`, { ...data });
+		else if (prior === "delete")
+			res = await axios.delete(`/api/v1/notification/${id}`);
+		else if (prior) res = await axios.put(`/api/v1/notification/${id}`);
+		else res = await axios.post(`/api/v1/notification/${id}`);
+		dispatch({
+			type: id
+				? prior === "delete"
+					? DELETE_NOTIFICATONS
+					: UPDATE_NOTIFICATION
+				: SEND_NOTIFICATION,
+			payload: prior === "delete" ? data : res.data,
+		});
+		if (!id || prior === "delete")
+			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		let error = err.response?.data?.error;
+		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
+		// error.forEach(error =>
+		// 	error?.param
+		// 		? error?.param !== "suggestion" &&
+		// 		  toast.error(error.msg, { autoClose: false })
+		// 		: toast.error(error.msg, { autoClose: false })
+		// );
+		dispatch({ type: SEND_NOTIFICATION_FAIL });
 	}
 };
 

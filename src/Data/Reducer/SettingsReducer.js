@@ -1,6 +1,7 @@
 import {
 	ADD_SLIDER,
 	ADD_SLIDER_FAIL,
+	DELETE_NOTIFICATONS,
 	DELETE_SLIDER,
 	GET_NOTIFICATION_FROM,
 	GET_NOTIFICATION_FROM_FAIL,
@@ -80,6 +81,7 @@ let initialState2 = {
 	notify_paginate: null,
 	paginate_user: null,
 	user_notification: [],
+	isDeleted: false,
 };
 
 export const NotificationReducer = (
@@ -111,6 +113,14 @@ export const NotificationReducer = (
 			};
 		case UPDATE_NOTIFICATION:
 			return { ...state, notify: EditData(state.notify, payload) };
+		case DELETE_NOTIFICATONS:
+			return {
+				...state,
+				notify: DeleteData(state.notify, payload),
+				notifications: DeleteData(state.notifications, payload),
+				user_notification: DeleteData(state.user_notification, payload),
+				isDeleted: true,
+			};
 		case GET_NOTIFICATION_FROM_FAIL:
 		case GET_NOTIFICATION_TO_FAIL:
 		case SEND_NOTIFICATION_FAIL:

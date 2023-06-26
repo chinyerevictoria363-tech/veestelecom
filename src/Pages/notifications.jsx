@@ -2,7 +2,7 @@ import React, { useState, useContext, useEffect } from "react";
 import { Container } from "reactstrap";
 import { GlobalState } from "../Data/Context";
 import moment from "moment";
-import { BiMessageSquareDots } from "react-icons/bi";
+import { BiMessageSquareDots, BiTrashAlt } from "react-icons/bi";
 import { BsBellFill, BsEye, BsLaptopFill } from "react-icons/bs";
 import { HiMail } from "react-icons/hi";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -124,6 +124,7 @@ const MainNotification = () => {
 export default MainNotification;
 
 const Notification = ({ state, paginate }) => {
+	const { manageNotify, notifications } = useContext(GlobalState);
 	let [state2, setState2] = useState(null),
 		[isOpen, setIsOpen] = useState(false),
 		toggle = () => {
@@ -137,9 +138,25 @@ const Notification = ({ state, paginate }) => {
 			name =>
 			({ target: { value } }) => {
 				setStateData({ ...stateData, [name]: value });
-			};
+			},
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		[isDelete, setDelete] = useState(null),
+		handleDelete = async () => {
+			setLoading(true);
+			await manageNotify(isDelete, isDelete?._id, "delete");
+			setLoading(false);
+			setSubmit(true);
+		};
 
-			let [range, setRange] = useState(10);
+	useEffect(() => {
+		if (submit && notifications?.isDeleted) {
+			setDelete(false);
+			setSubmit(false);
+		}
+	}, [submit, notifications?.isDeleted]);
+
+	let [range, setRange] = useState(10);
 
 	const [itemOffset, setItemOffset] = useState(0);
 	const endOffset = itemOffset + range;
@@ -152,7 +169,7 @@ const Notification = ({ state, paginate }) => {
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<div className="py-5">
 			<MainRanger setRange={setRange} range={range} />
@@ -183,19 +200,26 @@ const Notification = ({ state, paginate }) => {
 							{item?.type}
 						</span>
 						<span className="px-1 py-3 col text-center fontReduce">
-							{moment(item?.createdAt).format("DD/MM/YYYY")}
+							{moment(item?.createdAt).format("L")}
 						</span>
 						<span className="px-1 py-3 col text-center fontReduce">
 							{item?.title}
 						</span>
-						<span
-							onClick={() => {
-								setIsOpen(true);
-								setState2(item);
-							}}
-							className="px-1 py-3 col text-md-right text-center myCursor fontReduce">
-							<BsEye className="me-2" />{" "}
-							<span className="d-none d-md-flex">View</span>
+						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce">
+							<span
+								onClick={() => {
+									setIsOpen(true);
+									setState2(item);
+								}}>
+								<BsEye className="me-2" />{" "}
+							</span>
+							<BiTrashAlt
+								size={20}
+								onClick={() => {
+									setDelete(item);
+								}}
+								className="text-danger text-danger2 text-capitalize"
+							/>
 						</span>
 					</div>
 				))
@@ -210,6 +234,27 @@ const Notification = ({ state, paginate }) => {
 				textChange={textChange}
 				readOnly
 			/>
+			<ModalComponents
+				isOpen={isDelete ? true : false}
+				back={() => {
+					setDelete(false);
+				}}
+				success="text-danger text-danger2"
+				title={`Delete Notification`}>
+				<div className="downH2 d-flex flex-column">
+					<div className="mb-3 text-center">
+						Do you want to delete this notification?
+					</div>
+					<Buttons
+						title={"delete"}
+						css="btn-danger2 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={handleDelete}
+					/>
+				</div>
+			</ModalComponents>
 		</div>
 	);
 };
@@ -408,12 +453,29 @@ export const DefaultNotification = () => {
 };
 
 export const NotificationTwo = ({ state, paginate }) => {
-	const { auth, readNotification } = useContext(GlobalState);
+	const { auth, readNotification, manageNotify, notifications } =
+		useContext(GlobalState);
 	let [state2, setState2] = useState(null),
 		[isOpen, setIsOpen] = useState(false),
 		toggle = () => {
 			setIsOpen(!isOpen);
+		},
+		[loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		[isDelete, setDelete] = useState(null),
+		handleDelete = async () => {
+			setLoading(true);
+			await manageNotify(isDelete, isDelete?._id, "delete");
+			setLoading(false);
+			setSubmit(true);
 		};
+
+	useEffect(() => {
+		if (submit && notifications?.isDeleted) {
+			setDelete(false);
+			setSubmit(false);
+		}
+	}, [submit, notifications?.isDeleted]);
 
 	useEffect(() => {
 		if (isOpen && state2) {
@@ -444,7 +506,7 @@ export const NotificationTwo = ({ state, paginate }) => {
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<div className="py-5">
 			<MainRanger setRange={setRange} range={range} />
@@ -482,14 +544,21 @@ export const NotificationTwo = ({ state, paginate }) => {
 									: `${item?.user?.firstName} ${item?.user?.lastName}`
 							}`}
 						</span>
-						<span
-							onClick={() => {
-								setIsOpen(true);
-								setState2(item);
-							}}
-							className="px-1 py-3 col text-md-right myCursor fontReduce text-center">
-							<BsEye className="me-2" />{" "}
-							<span className="d-none d-md-flex">View</span>
+						<span className="px-1 py-3 col text-md-right text-center myCursor fontReduce">
+							<span
+								onClick={() => {
+									setIsOpen(true);
+									setState2(item);
+								}}>
+								<BsEye className="me-2" />{" "}
+							</span>
+							<BiTrashAlt
+								size={20}
+								onClick={() => {
+									setDelete(item);
+								}}
+								className="text-danger text-danger2 text-capitalize"
+							/>
 						</span>
 					</div>
 				))
@@ -556,6 +625,27 @@ export const NotificationTwo = ({ state, paginate }) => {
 							{moment(state2?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</span>
 					</p>
+				</div>
+			</ModalComponents>
+			<ModalComponents
+				isOpen={isDelete ? true : false}
+				back={() => {
+					setDelete(false);
+				}}
+				success="text-danger text-danger2"
+				title={`Delete Notification`}>
+				<div className="downH2 d-flex flex-column">
+					<div className="mb-3 text-center">
+						Do you want to delete this notification?
+					</div>
+					<Buttons
+						title={"delete"}
+						css="btn-danger2 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={handleDelete}
+					/>
 				</div>
 			</ModalComponents>
 		</div>
