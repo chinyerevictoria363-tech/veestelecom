@@ -482,23 +482,33 @@ let [range, setRange] = useState(10);
 							<span className="fontInherit Lexend">{isView?.item_id}</span>{" "}
 						</p>
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
-							<span>Bank name: </span>
+							<span>Credit Mode: </span>
 							<span className="fontInherit Lexend">
-								{isView?.bank_name}
+								{isView?.credit_mode}
 							</span>{" "}
 						</p>
-						<p className="text-capitalize border-bottom d-flex justify-content-between">
-							<span>Account name: </span>
-							<span className="fontInherit Lexend">
-								{isView?.account_name}
-							</span>{" "}
-						</p>
-						<p className="text-capitalize border-bottom d-flex justify-content-between">
-							<span>Account number: </span>
-							<span className="fontInherit Lexend">
-								{isView?.account_number}
-							</span>{" "}
-						</p>
+						{isView?.credit_mode !== "wallet" && (
+							<>
+								<p className="text-capitalize border-bottom d-flex justify-content-between">
+									<span>Bank name: </span>
+									<span className="fontInherit Lexend">
+										{isView?.bank_name}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between">
+									<span>Account name: </span>
+									<span className="fontInherit Lexend">
+										{isView?.account_name}
+									</span>{" "}
+								</p>
+								<p className="text-capitalize border-bottom d-flex justify-content-between">
+									<span>Account number: </span>
+									<span className="fontInherit Lexend">
+										{isView?.account_number}
+									</span>{" "}
+								</p>
+							</>
+						)}
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
 							<span>Reference: </span>
 							<span className="fontInherit Lexend">
