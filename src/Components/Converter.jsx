@@ -728,7 +728,7 @@ const ConverterHistory = () => {
 								{isView?.credit_mode}
 							</span>{" "}
 						</p>
-						{isView?.credit_mode === "wallet" && (
+						{isView?.credit_mode !== "wallet" && (
 							<>
 								<p className="text-capitalize border-bottom d-flex justify-content-between">
 									<span>Bank name: </span>
