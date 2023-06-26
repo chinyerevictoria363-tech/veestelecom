@@ -181,16 +181,16 @@ const MakeTransfer = ({ isOpen, back, datum }) => {
 			if (auth?.user?.privilege === "superadmin")
 				price = item?.topuserPrice || item?.price;
 			if (auth?.user?.privilege === "topuser")
-				price = item?.topuser_price ? item?.topuserPrice : item?.price;
+				price = item?.topuserPrice || item?.price;
 			if (auth?.user?.privilege === "reseller")
-				price = item?.reseller_price ? item?.resellerPrice : item?.price;
+				price = item?.resellerPrice || item?.price;
 			setBuy({
 				...buy,
 				amount: price,
 			});
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [buy?.name, buy?.planId, data?.dataToBuy]);
+	}, [buy?.name, buy?.planId, data?.dataToBuy, auth?.user]);
 	// console.log({ buy });
 
 	useEffect(() => {
