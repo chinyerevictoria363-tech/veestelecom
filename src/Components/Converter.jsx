@@ -617,7 +617,7 @@ const ConverterHistory = () => {
 									className="btn  btn-primary1 text-capitalize p-1 p-md-2 w-100 fontReduce2">
 									<BiDotsHorizontalRounded />
 								</button>
-								{auth?.user?.privilege === "agent" && (
+								{auth?.user?.isAdmin && (
 									<>
 										<button
 											onClick={() => setIsUpdate(item)}
