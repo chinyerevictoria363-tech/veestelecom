@@ -566,14 +566,14 @@ export const deleteNotifications = async (req, res) => {
 
 		if (!findThisIn)
 			return ErrorResponse(res, 404, "Notification not found", "id");
-
-		if (findThisIn?.user?.toString() !== req?.user?._id?.toString())
-			return ErrorResponse(
-				res,
-				400,
-				"User not unauthorised to delete this notification",
-				"id"
-			);
+if (!req?.user?.isAdmin)
+	if (findThisIn?.user?.toString() !== req?.user?._id?.toString())
+		return ErrorResponse(
+			res,
+			400,
+			"User not unauthorised to delete this notification",
+			"id"
+		);
 
 		await NotificationModel.findByIdAndDelete(findThisIn?._id, { new: true });
 
