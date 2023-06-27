@@ -170,9 +170,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, dstv: data };
 				} catch (error) {
 					console.log(error.message);
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
@@ -192,9 +189,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -215,9 +209,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
@@ -237,9 +228,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -263,9 +251,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 		}
@@ -307,9 +292,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, gotv: data };
 				} catch (error) {
 					console.log(error.message);
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -331,9 +313,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -354,9 +333,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
@@ -376,9 +352,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
@@ -401,9 +374,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 		}
@@ -445,9 +415,6 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, startimes: data };
 				} catch (error) {
 					console.log(error.message);
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -472,9 +439,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -498,9 +462,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 
@@ -524,9 +485,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
@@ -549,9 +507,6 @@ export const getCablesPlan = async (req, res) => {
 					};
 				} catch (error) {
 					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
 				}
 			}
 		}
@@ -1013,12 +968,12 @@ export const buyCablesPlan = async (req, res) => {
 		}
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -1050,7 +1005,9 @@ export const buyCablesPlan = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -1089,7 +1046,7 @@ export const buyCablesPlan = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -1134,7 +1091,7 @@ export const buyCablesPlan = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
 		}
@@ -1749,7 +1706,7 @@ export const buyCablesPlan = async (req, res) => {
 						description: `${type} ${
 							packagename ? packagename : ""
 						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
-						amount,
+						amount: factorPrice,
 						domain: req?.userDomain,
 						channel: req?.userAuth,
 						prevBalance:
@@ -2022,7 +1979,7 @@ export const buyCablesPlan = async (req, res) => {
 			domain: req?.userDomain,
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
-			code: resBuy?.data?.code ? resBuy?.data?.code : 200,
+			code: 200,
 			transactionType: findPlanId?.categoryId,
 		});
 		newTransaction?.save();
@@ -2181,7 +2138,7 @@ export const buyCablesPlan = async (req, res) => {
 			data:
 				req?.userAuth === "api"
 					? {
-							code: resBuy?.data?.code ? resBuy?.data?.code : 200,
+							code: dataRes?.code ? dataRes?.code : 200,
 							reference: item_id,
 							description: newTransaction?.description,
 							message: newTransaction?.statusText,
