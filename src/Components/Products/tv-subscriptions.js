@@ -139,6 +139,7 @@ const TVSub = () => {
 			...send,
 			packagename: find?.name,
 			type: state?.type?.toUpperCase(),
+			amount: state?.amount || find?.price,
 		};
 		console.log({ send, state });
 		setLoading(true);
