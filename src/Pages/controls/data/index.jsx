@@ -977,7 +977,9 @@ export const BillerSelectPlan = ({
 							key={i}>
 							<p className="d-flex justify-content-between">
 								<span className="text-capitalize">Plan: </span>
-								<span className="Lexend fw-bold">{item?.plan}</span>
+								<span className="Lexend fw-bold">
+									{item?.plan || item?.size}
+								</span>
 							</p>
 							<p className="d-flex justify-content-between">
 								<span className="text-capitalize">Network: </span>
@@ -985,18 +987,24 @@ export const BillerSelectPlan = ({
 							</p>
 							<p className="d-flex justify-content-between">
 								<span className="text-capitalize">Type: </span>
-								<span className="Lexend fw-bold">{item?.plan_type}</span>
+								<span className="Lexend fw-bold">
+									{item?.plan_type || item?.type}
+								</span>
 							</p>
 							<p className="d-flex justify-content-between">
 								<span className="text-capitalize">Price: </span>
 								<span className="Lexend fw-bold">
 									{nairaSign}{" "}
-									{item?.plan_amount ? numberWithCommas(item?.plan_amount) : 0}
+									{item?.plan_amount || item?.price
+										? numberWithCommas(item?.plan_amount || item?.price)
+										: 0}
 								</span>
 							</p>
 							<p className="d-flex justify-content-between">
 								<span className="text-capitalize">Validity: </span>
-								<span className="Lexend fw-bold">{item?.month_validate}</span>
+								<span className="Lexend fw-bold">
+									{item?.month_validate || item?.validity}
+								</span>
 							</p>
 						</div>
 					))}
