@@ -288,12 +288,17 @@ export const buyAirtime = async (req, res) => {
 
 		if (req?.userDomain === "live") {
 			let newType = "vtu";
-			if (type && ["vtu", "share&sell"]?.includes(type?.toLowerCase()))
+			if (
+				type &&
+				["vtu", "share&sell", "awuf4u"]?.includes(type?.toLowerCase())
+			)
 				newType = type;
 			if (nameType === "ogdams") {
 				try {
 					let product_id = 1;
 
+					newType = type === "share&sell" ? "sns" : type;
+					newType = type === "awuf4u" ? "awuf4u" : type;
 					if (network === networkArr[1]) product_id = 2;
 					if (network === networkArr[2]) product_id = 3;
 					if (network === networkArr[3]) product_id = 4;
@@ -405,7 +410,8 @@ export const buyAirtime = async (req, res) => {
 			if (["chosen", "rpi", "husmo"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
-
+					newType = type === "share&sell" ? "Share and Sell" : type;
+					newType = type === "awuf4u" ? "awuf4U" : type;
 					if (network === networkArr[1]) product_id = 4;
 					if (network === networkArr[2]) product_id = 2;
 					if (network === networkArr[3]) product_id = 3;
@@ -420,7 +426,7 @@ export const buyAirtime = async (req, res) => {
 							network: product_id,
 							Ported_number: true,
 							amount,
-							airtime_type: newType?.toUpperCase(),
+							airtime_type: newType,
 						},
 						{
 							headers: {
@@ -1139,6 +1145,8 @@ export const buyAirtime = async (req, res) => {
 
 			if (nameType === "uzobest") {
 				try {
+					newType = type === "share&sell" ? "Share and Sell" : type;
+					newType = type === "awuf4u" ? "awuf4U" : type;
 					resBuy = await axios.post(
 						`https://uzobestgsm.ng/api/v1/purchase_airtime`,
 						{
@@ -1153,7 +1161,7 @@ export const buyAirtime = async (req, res) => {
 									: 1,
 							customer_reference: item_id,
 							amount,
-							airtime_type: newType?.toUpperCase(),
+							airtime_type: newType,
 							ported: true,
 						},
 						{
