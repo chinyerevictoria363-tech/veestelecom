@@ -107,7 +107,7 @@ let [range, setRange] = useState(10);
 								/>
 							</div>
 							<div className="col my-auto">
-								{moment(item?.createdAt).format("MMM DD, YYYY HH:mm:ss")}
+								{moment(item?.createdAt).format("MMM DD, YYYY hh:mm:ss A")}
 							</div>
 							<div className="col textTrunc textTrunc4 my-auto">
 								{item?.description}

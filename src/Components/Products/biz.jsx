@@ -196,7 +196,7 @@ export const BizFindPage = () => {
 										</div>
 										<div className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4">
 											{moment(item?.registrationDate).format(
-												"DD/MM/YYYY HH:mm A"
+												"DD/MM/YYYY hh:mm A"
 											)}
 										</div>
 										<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4">
