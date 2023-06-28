@@ -23,6 +23,8 @@ import { getReload } from "./Actions/UserActions";
 import { getUseCase } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
 
+import { manageDocumentation } from "./Reducer/SocketReducer";
+
 import {
 	getNotify,
 	manageNotify,
@@ -45,6 +47,7 @@ import {
 } from "./Actions/GeneralAction";
 
 import { getCategory, getBiller, getProducts } from "./Actions/ProviderAction";
+import { BsCodeSlash } from "react-icons/bs";
 
 export const GlobalState = createContext();
 
@@ -79,6 +82,7 @@ const DataProvider = ({
 	manageUpgrade,
 	getReferrals,
 	manageWalletPin,
+	manageDocumentation,
 }) => {
 	const {
 		auth,
@@ -107,6 +111,7 @@ const DataProvider = ({
 		referral,
 		stat,
 		faqs,
+		documentation,
 	} = useSelector(state => state);
 
 	let [stateName, setStateName] = useState("");
@@ -159,6 +164,11 @@ const DataProvider = ({
 			name: "Activity",
 			url: "/activities",
 			icon: <TbActivity className="icon" size={24} />,
+		},
+		{
+			name: "Api Documentation",
+			url: "/documentation",
+			icon: <BsCodeSlash className="icon" size={24} />,
 		},
 	];
 
@@ -224,6 +234,8 @@ const DataProvider = ({
 		stat,
 		faqs,
 		manageWalletPin,
+		documentation,
+		manageDocumentation,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -259,4 +271,5 @@ export default connect(null, {
 	manageUpgrade,
 	getReferrals,
 	manageWalletPin,
+	manageDocumentation,
 })(DataProvider);

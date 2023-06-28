@@ -4,10 +4,17 @@ import {
 	ADD_CABLE,
 	ADD_DATA,
 	ADD_ELECTRICITY,
+	GENERATE_DOC,
+	GENERATE_DOC_FAIL,
+	GET_DOC,
 	LOGOUT,
+	SET_SUCCESS,
 	SOCKET,
 	SOCKET_ONLINE,
 } from "../Actions/ActionTypes";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { returnErrors } from "./ErrorReducer";
 
 const initialState = {
 	socket: null,
@@ -56,4 +63,50 @@ export const socketTransaction = socket => async dispatch => {
 				: null,
 		payload: socket,
 	});
+};
+
+const initialDoc = {
+	doc: null,
+	isGen: false,
+};
+
+export const docReducer = (state = initialDoc, { type, payload }) => {
+	let data = payload?.data || payload;
+	switch (type) {
+		case GET_DOC:
+			return {
+				...state,
+				doc: data,
+			};
+		case GENERATE_DOC:
+			return { ...state, doc: data, isGen: true };
+		case GENERATE_DOC_FAIL:
+			return { ...state, isGen: false };
+		case LOGOUT:
+			return initialDoc;
+		default:
+			return state;
+	}
+};
+
+export const manageDocumentation = data => async dispatch => {
+	try {
+		let res;
+		if (data === "post") res = await axios.post(`/api/v1/keys`, { ...data });
+		else res = await axios.get(`/api/v1/keys`, { ...data });
+		dispatch({
+			type: data === "post" ? GENERATE_DOC : GET_DOC,
+			payload: res.data,
+		});
+		if (data === "post")
+			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+	} catch (err) {
+		if (err) console.log(err.response?.data?.error, { err });
+		if (err?.response?.status === 429 || err?.response?.status === 405)
+			toast.error(err?.response?.data ? err?.response?.data : err?.message);
+		let error = err.response?.data?.error;
+		if (error && data === "post")
+			dispatch(returnErrors({ error, status: err?.response?.status }));
+		dispatch({ type: GENERATE_DOC_FAIL });
+	}
 };

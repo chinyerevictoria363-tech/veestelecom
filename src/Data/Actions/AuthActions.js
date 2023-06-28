@@ -38,6 +38,7 @@ import {
 } from "./GeneralAction";
 import { getNotify, manageFaqs, manageManualBanks } from "./NotificationAction";
 import { getActivity } from "../Reducer/BizReducer";
+import { manageDocumentation } from "../Reducer/SocketReducer";
 
 // LOGOUT
 export const logoutUser = () => async dispatch => {
@@ -89,6 +90,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getReferrals());
 			dispatch(getNotify("incoming"));
 			dispatch(getNotify("outgoing"));
+			dispatch(manageDocumentation());
 		} else {
 			dispatch({ type: GET_USER_FAIL });
 		}

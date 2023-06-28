@@ -28,6 +28,7 @@ import BizReducer, { ActivityReducer } from "./BizReducer";
 import CableReducer from "./CableReducer";
 import EducationReducer from "./EducationReducer";
 import { FaqsReducer, ProviderStateReducer } from "./StatReducer";
+import { docReducer } from "./SocketReducer";
 
 export default combineReducers({
 	auth: AuthReducer,
@@ -57,4 +58,5 @@ export default combineReducers({
 	referral: ReferralReducer,
 	stat: ProviderStateReducer,
 	faqs: FaqsReducer,
+	documentation: docReducer,
 });
