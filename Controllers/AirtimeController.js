@@ -32,7 +32,7 @@ export const buyAirtime = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { phone, network, amount, pin } = req?.body;
+		var { phone, network, amount, pin, type } = req?.body;
 
 		let networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -287,6 +287,9 @@ export const buyAirtime = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
+			let newType = "vtu";
+			if (type && ["vtu", "share&sell"]?.includes(type?.toLowerCase()))
+				newType = type;
 			if (nameType === "ogdams") {
 				try {
 					let product_id = 1;
@@ -300,7 +303,7 @@ export const buyAirtime = async (req, res) => {
 							phoneNumber: phone?.split(" ")?.join(""),
 							networkId: product_id,
 							amount,
-							type: "vtu",
+							type: newType,
 						},
 						{
 							headers: {
@@ -417,7 +420,7 @@ export const buyAirtime = async (req, res) => {
 							network: product_id,
 							Ported_number: true,
 							amount,
-							airtime_type: "VTU",
+							airtime_type: newType?.toUpperCase(),
 						},
 						{
 							headers: {
@@ -522,7 +525,7 @@ export const buyAirtime = async (req, res) => {
 									?.join("")}`,
 							});
 							newTransactionFailed?.save();
-							
+
 							console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 							let er = resBuy?.data?.api_response;
 							return ErrorResponse(res, 400, null, null, null, {
@@ -626,8 +629,7 @@ export const buyAirtime = async (req, res) => {
 							?.join("")}`,
 					});
 					newTransactionFailed?.save();
-					
-					
+
 					let er = resErr?.error
 						? resErr?.error?.[0]
 						: error?.message
@@ -752,7 +754,6 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.message;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -822,7 +823,6 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -937,7 +937,6 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = dataRes?.msg;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -1005,7 +1004,6 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1116,7 +1114,6 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
 
@@ -1156,7 +1153,7 @@ export const buyAirtime = async (req, res) => {
 									: 1,
 							customer_reference: item_id,
 							amount,
-							airtime_type: "VTU",
+							airtime_type: newType?.toUpperCase(),
 							ported: true,
 						},
 						{
@@ -1236,7 +1233,6 @@ export const buyAirtime = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1347,7 +1343,7 @@ export const buyAirtime = async (req, res) => {
 								?.join("")}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
-						
+
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "airtime");
 						let er = resBuy?.data?.message;
@@ -1418,7 +1414,7 @@ export const buyAirtime = async (req, res) => {
 								: wallet?.available,
 					});
 					newTransactionFailed?.save();
-					
+
 					console.log({ errorAPI: resErr, message: error?.message }, "airtime");
 					let er = resErr?.message ? resErr?.message : error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1477,6 +1473,7 @@ export const buyAirtime = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
+				type,
 			},
 			amount: factorPrice,
 			actualAmount,
