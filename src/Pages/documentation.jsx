@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../Data/Context";
 import { Container } from "reactstrap";
 import { Buttons } from "../Utils";
-import { ProductList } from "../Components/Dashboard";
+import { ProductList } from "../Component/Dashboard";
 
 const Documentation = () => {
 	let { setStateName, documentation, manageDocumentation } =
