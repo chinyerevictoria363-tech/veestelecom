@@ -66,6 +66,7 @@ import {
 	GET_WALLET_BALANCE_FAIL,
 	GET_WALLET_DETAILS,
 	GET_WALLET_FAIL,
+	GET_WALLET_STAT,
 	GIVE_BONUS,
 	GIVE_BONUS_FAIL,
 	MOVE_BONUS,
@@ -352,6 +353,13 @@ export const getWalletBalance = () => async dispatch => {
 		dispatch({
 			type: GET_WALLET_BALANCE,
 			payload: res?.data,
+		});
+
+		let res3 = await axios.get(`/api/v1/wallet/manage-wallet-stat`);
+
+		dispatch({
+			type: GET_WALLET_STAT,
+			payload: res3?.data,
 		});
 		let res2 = await axios.get(`/api/v1/wallet/manage-wallet`);
 

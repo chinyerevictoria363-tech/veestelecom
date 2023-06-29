@@ -387,6 +387,11 @@ const EducationHistory = () => {
     [search, setSearch] = useState(""),
     [thisData, setThisData] = useState(null);
 
+		useEffect(() => {
+			getServicesHistory("education");
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, []);
+
   useEffect(() => {
     if (search) {
       document.getElementById("Search").addEventListener("search", () => {

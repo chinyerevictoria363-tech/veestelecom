@@ -11,6 +11,7 @@ const Documentation = () => {
 
 	useEffect(() => {
 		setStateName("API Documentation");
+		manageDocumentation()
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

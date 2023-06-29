@@ -40,6 +40,11 @@ const MainBizHistory = () => {
 	let [data, setData] = useState(null),
 		[thisData, setThisData] = useState(null);
 
+		useEffect(() => {
+			getServicesHistory("biz");
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, []);
+
 	useEffect(() => {
 		setData(biz?.biz);
 	}, [biz?.biz]);

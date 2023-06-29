@@ -1376,59 +1376,71 @@ const MakeTransfer = ({ isOpen, back }) => {
 };
 
 export const BonusCommission = ({ type, general }) => {
-  const {
-    bonus,
-    commission,
-    numberWithCommas,
-    getWalletHistory,
-    nairaSign,
-    referral,
-  } = useContext(GlobalState);
+	const {
+		bonus,
+		commission,
+		numberWithCommas,
+		getWalletHistory,
+		nairaSign,
+		referral,
+	} = useContext(GlobalState);
 
-  let [state, setState] = useState(null);
+	let [state, setState] = useState(null);
 
-  let [loading, setLoading] = useState(false);
-  let handleLoadMore = async () => {
-    setLoading(true);
+	useEffect(() => {
+		getWalletHistory(
+			type === "bonus"
+				? "bonus"
+				: type === "referral"
+				? "referral"
+				: "commission",
+			general ? { general: "general" } : null
+		);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [general, type]);
 
-    await getWalletHistory(
-      type === "bonus"
-        ? "bonus"
-        : type === "referral"
-        ? "referral"
-        : "commission",
-      general
-        ? {
-            limit: Number(
-              type === "bonus"
-                ? bonus?.paginate?.nextPage * bonus?.paginate?.limit
-                : commission?.paginate?.nextPage * commission?.paginate?.limit
-            ),
-            general: "general",
-          }
-        : {
-            limit: Number(
-              type === "bonus"
-                ? bonus?.paginate?.nextPage * bonus?.paginate?.limit
-                : type === "referral"
-                ? referral?.paginate?.nextPage * referral?.paginate?.limit
-                : commission?.paginate?.nextPage * commission?.paginate?.limit
-            ),
-          }
-    );
-    setLoading(false);
-  };
+	let [loading, setLoading] = useState(false);
+	let handleLoadMore = async () => {
+		setLoading(true);
 
-  useEffect(() => {
-    if (type === "bonus") {
-      setState(bonus?.bonus);
-    } else if (type === "referral") {
-      setState(referral?.referral);
-    } else {
-      if (general) setState(commission?.general_commission);
-      else setState(commission?.commission);
-    }
-  }, [type, bonus, commission, general, referral]);
+		await getWalletHistory(
+			type === "bonus"
+				? "bonus"
+				: type === "referral"
+				? "referral"
+				: "commission",
+			general
+				? {
+						limit: Number(
+							type === "bonus"
+								? bonus?.paginate?.nextPage * bonus?.paginate?.limit
+								: commission?.paginate?.nextPage * commission?.paginate?.limit
+						),
+						general: "general",
+				  }
+				: {
+						limit: Number(
+							type === "bonus"
+								? bonus?.paginate?.nextPage * bonus?.paginate?.limit
+								: type === "referral"
+								? referral?.paginate?.nextPage * referral?.paginate?.limit
+								: commission?.paginate?.nextPage * commission?.paginate?.limit
+						),
+				  }
+		);
+		setLoading(false);
+	};
+
+	useEffect(() => {
+		if (type === "bonus") {
+			setState(bonus?.bonus);
+		} else if (type === "referral") {
+			setState(referral?.referral);
+		} else {
+			if (general) setState(commission?.general_commission);
+			else setState(commission?.commission);
+		}
+	}, [type, bonus, commission, general, referral]);
 
 	let [range, setRange] = useState(10);
 
@@ -1526,76 +1538,81 @@ export const BonusCommission = ({ type, general }) => {
 };
 
 const TransferList = ({ setThisData }) => {
-  const { wallet, getWalletHistory, getReload } = useContext(GlobalState);
-  let [loading, setLoading] = useState(false),
-    [search, setSearch] = useState(""),
-    [state, setState] = useState(null);
+	const { wallet, getWalletHistory, getReload } = useContext(GlobalState);
+	let [loading, setLoading] = useState(false),
+		[search, setSearch] = useState(""),
+		[state, setState] = useState(null);
 
-  useEffect(() => {
-    if (search) {
-      document.getElementById("Search").addEventListener("search", () => {
-        getReload();
-      });
-      let handleSubmit = async () => {
-        if (!search) return;
+	useEffect(() => {
+		getWalletHistory("wallet");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
-        await getWalletHistory("wallet", {
-          search,
-        });
-      };
-      handleSubmit();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search]);
+	useEffect(() => {
+		if (search) {
+			document.getElementById("Search").addEventListener("search", () => {
+				getReload();
+			});
+			let handleSubmit = async () => {
+				if (!search) return;
 
-  useEffect(() => {
-    if (wallet.isFound) {
-      setState(wallet.mainSearch);
-    } else setState(wallet.wallet);
-  }, [wallet.wallet, wallet.isFound, wallet.mainSearch]);
+				await getWalletHistory("wallet", {
+					search,
+				});
+			};
+			handleSubmit();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [search]);
 
-  useEffect(() => {
-    getReload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+	useEffect(() => {
+		if (wallet.isFound) {
+			setState(wallet.mainSearch);
+		} else setState(wallet.wallet);
+	}, [wallet.wallet, wallet.isFound, wallet.mainSearch]);
 
-  let handleLoadMore = async () => {
-    setLoading(true);
+	useEffect(() => {
+		getReload();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
-    if (search) {
-      await getWalletHistory("wallet", {
-        limit: Number(wallet?.paginate?.nextPage * wallet?.paginate?.limit),
-        search,
-      });
-    } else {
-      await getWalletHistory("wallet", {
-        limit: Number(wallet?.paginate?.nextPage * wallet?.paginate?.limit),
-      });
-    }
-    setLoading(false);
-  };
+	let handleLoadMore = async () => {
+		setLoading(true);
 
-  if (!state) return <></>;
+		if (search) {
+			await getWalletHistory("wallet", {
+				limit: Number(wallet?.paginate?.nextPage * wallet?.paginate?.limit),
+				search,
+			});
+		} else {
+			await getWalletHistory("wallet", {
+				limit: Number(wallet?.paginate?.nextPage * wallet?.paginate?.limit),
+			});
+		}
+		setLoading(false);
+	};
 
-  return (
-    <>
-      <HistoryData
-        search={search}
-        setSearch={setSearch}
-        setThisData={setThisData}
-        state={state}
-      />
-      <BottomTab
-        state={state}
-        paginate={search ? wallet?.search_paginate : wallet?.paginate}
-      />
-      <LoadMore
-        next={search ? wallet?.search_paginate?.next : wallet?.paginate?.next}
-        handleLoadMore={handleLoadMore}
-        loading={loading}
-      />
-    </>
-  );
+	if (!state) return <></>;
+
+	return (
+		<>
+			<HistoryData
+				search={search}
+				setSearch={setSearch}
+				setThisData={setThisData}
+				state={state}
+			/>
+			<BottomTab
+				state={state}
+				paginate={search ? wallet?.search_paginate : wallet?.paginate}
+			/>
+			<LoadMore
+				next={search ? wallet?.search_paginate?.next : wallet?.paginate?.next}
+				handleLoadMore={handleLoadMore}
+				loading={loading}
+			/>
+		</>
+	);
 };
 
 let CardList = ({ bg, details, selectBg }) => {

@@ -33,6 +33,11 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 		[thisData, setThisData] = useState(null);
 
 	useEffect(() => {
+		getServicesHistory("all", { streamline });
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [streamline]);
+
+	useEffect(() => {
 		if (search) {
 			document.getElementById("Search").addEventListener("search", () => {
 				getReload();
@@ -59,19 +64,19 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 			setState(transactions.mainSearch);
 		} else
 			setState(
-				subActive === 2
+				subActive === 1
 					? transactions?.month_transactions
-					: subActive === 1
+					: subActive === 0
 					? transactions?.day_transactions
 					: transactions.transactions
 			);
-		if (subActive === 2) {
+		if (subActive === 1) {
 			setStreamline("month");
 		}
-		if (subActive === 1) {
+		if (subActive === 0) {
 			setStreamline("day");
 		}
-		if (subActive === 0) {
+		if (subActive === 2) {
 			setStreamline("");
 		}
 	}, [
@@ -102,12 +107,12 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 			} else {
 				await getServicesHistory("all", {
 					limit:
-						subActive === 2
+						subActive === 1
 							? Number(
 									transactions?.month_paginate?.nextPage *
 										transactions?.month_paginate?.limit
 							  )
-							: subActive === 1
+							: subActive === 0
 							? Number(
 									transactions?.day_paginate?.nextPage *
 										transactions?.day_paginate?.limit
@@ -171,7 +176,7 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 					style={{ borderRadius: "30px" }}
 				/>
 			)}
-			{page !== "dashboard" && subActive === 0 && (
+			{page !== "dashboard" && (
 				<>
 					<div className="w-50 w50">
 						<input
@@ -193,9 +198,9 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 				type={"all"}
 				criteria={{
 					limit:
-						subActive === 2
+						subActive === 1
 							? transactions?.month_paginate?.limit
-							: subActive === 1
+							: subActive === 0
 							? transactions?.day_paginate?.limit
 							: transactions?.paginate?.limit,
 					search: search ? search : "",
@@ -211,9 +216,9 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 							paginate={
 								search
 									? transactions?.search_paginate
-									: subActive === 2
-									? transactions?.month_paginate
 									: subActive === 1
+									? transactions?.month_paginate
+									: subActive === 0
 									? transactions?.day_paginate
 									: transactions?.paginate
 							}
@@ -222,9 +227,9 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 							next={
 								search
 									? transactions?.search_paginate?.next
-									: subActive === 2
-									? transactions?.month_paginate?.next
 									: subActive === 1
+									? transactions?.month_paginate?.next
+									: subActive === 0
 									? transactions?.day_paginate?.next
 									: transactions?.paginate?.next
 							}
@@ -238,9 +243,9 @@ export const SubTransactionsFolder = ({ subActive = 0 }) => {
 				type={"all"}
 				criteria={{
 					limit:
-						subActive === 2
+						subActive === 1
 							? transactions?.month_paginate?.limit
-							: subActive === 1
+							: subActive === 0
 							? transactions?.day_paginate?.limit
 							: transactions?.paginate?.limit,
 					search: search ? search : "",
@@ -978,16 +983,6 @@ export const TopFolder = ({ setSubActive }) => {
 	}, []);
 	let usersArr = [
 		{
-			icon: icon1,
-			name: "Total Transactions",
-			number: `${nairaSignNeutral}${
-				wallet?.wallet_details?.transactions?.total
-					? numberWithCommas(wallet?.wallet_details?.transactions?.total)
-					: 0
-			}`,
-			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
-		},
-		{
 			icon: icon2,
 			name: "Today's transactions",
 			number: `${nairaSignNeutral}${
@@ -1008,6 +1003,16 @@ export const TopFolder = ({ setSubActive }) => {
 			}`,
 			color:
 				"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+		},
+		{
+			icon: icon1,
+			name: "Total Transactions",
+			number: `${nairaSignNeutral}${
+				wallet?.wallet_details?.transactions?.total
+					? numberWithCommas(wallet?.wallet_details?.transactions?.total)
+					: 0
+			}`,
+			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
 		},
 	];
 

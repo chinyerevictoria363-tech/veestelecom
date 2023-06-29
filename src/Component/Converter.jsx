@@ -380,6 +380,13 @@ const ConverterHistory = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [submit, converter?.isAddedNumber]);
+	
+	useEffect(() => {
+		converterServices("get", "converter");
+		converterServices("get", "banks");
+		converterServices("get", "converter-number");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 let [range, setRange] = useState(10);
 

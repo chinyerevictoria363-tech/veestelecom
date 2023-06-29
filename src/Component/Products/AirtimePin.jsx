@@ -334,6 +334,11 @@ const AirtimePinHistory = () => {
 	let [data, setData] = useState(null),
 		[thisData, setThisData] = useState(null);
 
+		useEffect(() => {
+			getServicesHistory("airtime_pin");
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, []);
+
 	useEffect(() => {
 		setData(airtimes_pin?.airtime);
 	}, [airtimes_pin?.airtime]);

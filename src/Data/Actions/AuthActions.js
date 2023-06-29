@@ -29,16 +29,8 @@ import {
 import { getBiller, getCategory, getNetwork } from "./ProviderAction";
 import { getSettings } from "../Reducer/SettingsReducer";
 import { getUseCase } from "../Reducer/UseCaseReducer";
-import {
-	converterServices,
-	getServicesHistory,
-	getWalletHistory,
-	getWalletBalance,
-	getReferrals,
-} from "./GeneralAction";
-import { getNotify, manageFaqs, manageManualBanks } from "./NotificationAction";
-import { getActivity } from "../Reducer/BizReducer";
-import { manageDocumentation } from "../Reducer/SocketReducer";
+import { getWalletBalance } from "./GeneralAction";
+import { manageManualBanks } from "./NotificationAction";
 
 // LOGOUT
 export const logoutUser = () => async dispatch => {
@@ -71,26 +63,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getCablesPackages());
 			dispatch(getCablesTypes());
 			dispatch(getBiller());
-			dispatch(getServicesHistory("all"));
-			dispatch(getServicesHistory("data"));
-			dispatch(getServicesHistory("airtime"));
-			dispatch(getServicesHistory("airtime_pin"));
-			dispatch(getServicesHistory("electricity"));
-			dispatch(getServicesHistory("education"));
-			dispatch(getWalletHistory("wallet"));
-			dispatch(getWalletHistory("bonus"));
-			dispatch(getWalletHistory("commission"));
-			dispatch(getWalletHistory("referral"));
-			dispatch(converterServices("get", "converter"));
-			dispatch(converterServices("get", "banks"));
-			dispatch(converterServices("get", "converter-number"));
 			dispatch(manageManualBanks("get"));
-			dispatch(manageFaqs("get"));
-			dispatch(getActivity());
-			dispatch(getReferrals());
-			dispatch(getNotify("incoming"));
-			dispatch(getNotify("outgoing"));
-			dispatch(manageDocumentation());
 		} else {
 			dispatch({ type: GET_USER_FAIL });
 		}

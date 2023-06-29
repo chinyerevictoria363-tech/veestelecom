@@ -590,6 +590,11 @@ const TVSubHistory = ({ setThisData, thisData }) => {
 	}, [search]);
 
 	useEffect(() => {
+		getServicesHistory("cables");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
 		if (cables.isFound) {
 			setState(cables.mainSearch);
 		} else setState(cables.cable);

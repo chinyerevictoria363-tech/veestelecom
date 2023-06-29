@@ -4,7 +4,7 @@ import { Container } from "reactstrap";
 import { EmptyComponent } from "../Utils";
 
 const MainFaqs = () => {
-	let { setStateName, auth, faqs } = useContext(GlobalState),
+	let { setStateName, auth, faqs, manageFaqs } = useContext(GlobalState),
 		[state, setState] = useState(null);
 
 	useEffect(() => {
@@ -13,6 +13,7 @@ const MainFaqs = () => {
 
 	useEffect(() => {
 		setStateName("FAQs");
+		manageFaqs("get")
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

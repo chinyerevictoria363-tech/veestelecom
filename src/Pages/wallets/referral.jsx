@@ -108,6 +108,11 @@ const ReferedUser = () => {
   useEffect(() => {
     setState(referral?.general_referral);
   }, [referral]);
+ 
+  useEffect(() => {
+		getReferrals();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
   let [range, setRange] = useState(10);
 

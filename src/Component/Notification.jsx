@@ -14,6 +14,8 @@ const Notification = () => {
 
 	useEffect(() => {
 		setStateName("Notifications");
+		getNotify("incoming");
+		getNotify("outgoing");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

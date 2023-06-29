@@ -81,7 +81,7 @@ export let productArr = [
 ];
 
 const Products = () => {
-	let { setStateName, auth } = useContext(GlobalState);
+	let { setStateName, auth, getServicesHistory } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("all products");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -92,6 +92,16 @@ const Products = () => {
 	useEffect(() => {
 		setState(productArr);
 	}, [auth?.user]);
+
+	useEffect(()=> {
+		getServicesHistory("all");
+		getServicesHistory("data");
+		getServicesHistory("airtime");
+		getServicesHistory("airtime_pin");
+		getServicesHistory("electricity");
+		getServicesHistory("education");
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	},[])
 
 	let params = useParams();
 
