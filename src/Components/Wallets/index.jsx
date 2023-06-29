@@ -2815,7 +2815,7 @@ export const PendingHistoryData = ({
 								: 0}
 						</div>
 						<div className="col my-auto fontReduce2">
-							{moment(it?.createdAt).format("DD/MM/YYYY HH:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2">
 							<div className="d-flex">

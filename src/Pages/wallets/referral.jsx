@@ -100,7 +100,7 @@ const ReferedUser = () => {
 								{index + 1}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
-								{moment(item?.createdAt).format("DD/MM/YYYY HH:mm A")}
+								{moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
 								{item?.user?.firstName} {item?.user?.lastName}
