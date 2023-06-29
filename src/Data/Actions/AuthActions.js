@@ -91,12 +91,12 @@ export const loadUser = () => async dispatch => {
 				payload: res.data,
 			});
 			dispatch(getNetwork());
+			dispatch(getWalletBalance());
 			dispatch(getDataTransactionStat());
 			dispatch(getServicesHistoryPending());
 			dispatch(getServicesHistory("all"));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
 			dispatch(getServicesHistory("all", { streamline: "month" }));
-			dispatch(getWalletBalance());
 			dispatch(getDataHistory());
 			dispatch(getDataHistory(null, "all"));
 			dispatch(getDataHistory({ streamline: "day" }, "all"));
