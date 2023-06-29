@@ -1408,6 +1408,127 @@ export const getWalletUser = async (req, res) => {
 	}
 };
 
+export const getWalletStat = async (req, res) => {
+	try {
+		let nFind = [
+				{
+					$group: {
+						_id: {
+							month: { $month: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			mFind = {
+				$match: {
+					user: mongoose.Types.ObjectId(req?.user._id),
+					domain: req?.userDomain,
+					status: true,
+				},
+			},
+			lFind = {
+				$match: {
+					domain: req?.userDomain,
+					status: true,
+				},
+			},
+			find1 = req?.user?.isAdmin ? [lFind, ...nFind] : [mFind, ...nFind],
+			find1F = [mFind, ...nFind];
+
+		let nFind2 = [
+				{
+					$group: {
+						_id: {
+							day: { $dayOfYear: "$createdAt" },
+							month: { $month: "$createdAt" },
+							year: { $year: "$createdAt" },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
+			find2F = [mFind, ...nFind2];
+
+		let dash1 = await TransactionModel.aggregate(find1);
+		let dash2 = await TransactionModel.aggregate(find2);
+		let dash3 = await TransactionModel.aggregate(find1F);
+		let dash4 = await TransactionModel.aggregate(find2F);
+		let today = moment();
+		let date = today.startOf("day").toISOString(),
+			todayCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: date,
+							},
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: date,
+							},
+					  }
+			);
+
+		// console.log({ dash2, dash1 });
+		let main = {
+			msg: "Wallet details successfully retrieved",
+			data: {
+				day: dash2?.find(
+					item =>
+						item?._id?.day == moment().dayOfYear() &&
+						item?._id?.month == moment().format("M") &&
+						item?._id?.year == moment().format("YYYY")
+				)?.total,
+				month: dash1?.find(
+					item =>
+						item?._id?.month == moment().format("M") &&
+						item?._id?.year == moment().format("YYYY")
+				)?.total,
+				total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
+				dayCount: todayCount?.length,
+				agent: req?.user?.isAdmin
+					? {
+							day: dash4?.find(
+								item =>
+									item?._id?.day == moment().dayOfYear() &&
+									item?._id?.month == moment().format("M") &&
+									item?._id?.year == moment().format("YYYY")
+							)?.total,
+							month: dash3?.find(
+								item =>
+									item?._id?.month == moment().format("M") &&
+									item?._id?.year == moment().format("YYYY")
+							)?.total,
+							total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
+					  }
+					: null,
+			},
+		};
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 10
+		);
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
 // export const fundWalletMonnify = async (req, res) => {
 // 	try {
 // 		let errors = validationResult(req);

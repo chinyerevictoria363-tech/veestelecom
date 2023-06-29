@@ -19,6 +19,7 @@ import {
 	getWalletHistory,
 	getWalletManualHistory,
 	getWalletProviderStat,
+	getWalletStat,
 	getWalletUser,
 	giveBonus,
 	initiateBudpayFunding,
@@ -160,6 +161,8 @@ router
 	.put(UserAuth, UserActive, UserNonApiAuth, moveCommission);
 
 router.route("/manage-wallet-balance").get(UserAuth, getWalletBalance);
+
+router.route("/manage-wallet-stat").get(UserAuth, getWalletStat);
 
 router
 	.route("/manage-wallet-debit-user")
