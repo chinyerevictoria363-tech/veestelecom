@@ -374,6 +374,11 @@ const ElectricityBillHistory = ({ setThisData, thisData }) => {
   let [loading, setLoading] = useState(false),
     [search, setSearch] = useState("");
 
+		useEffect(() => {
+			getServicesHistory("electricity");
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, []);
+
   useEffect(() => {
     if (search) {
       document.getElementById("Search").addEventListener("search", () => {

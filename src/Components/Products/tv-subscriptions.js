@@ -583,6 +583,11 @@ const TVSubHistory = ({ setThisData, thisData }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
+	useEffect(() => {
+		getServicesHistory("cables");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let handleLoadMore = async () => {
 		setLoading(true);
 

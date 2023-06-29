@@ -308,6 +308,11 @@ const AirtimePinHistory = () => {
 		setData(airtimes_pin?.airtime);
 	}, [airtimes_pin?.airtime]);
 
+	useEffect(() => {
+		getServicesHistory("airtime_pin");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);

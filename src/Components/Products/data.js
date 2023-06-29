@@ -404,6 +404,11 @@ const TransferHistory = () => {
 		setState(data?.data);
 	}, [data?.data]);
 
+	useEffect(() => {
+		getServicesHistory("data");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);

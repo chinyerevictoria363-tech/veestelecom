@@ -4,7 +4,7 @@ import { Container } from "reactstrap";
 import { GlobalState } from "../../Data/Context";
 
 const Controls = () => {
-	let { setStateName } = useContext(GlobalState);
+	let { setStateName, getBillerData } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Controls");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,6 +67,12 @@ const Controls = () => {
 					"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
 			},
 		];
+
+	useEffect(() => {
+		getBillerData("husmo");
+		getBillerData("vtpass");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	return (
 		<div className="bg-white aboutScreen">

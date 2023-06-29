@@ -30,45 +30,29 @@ import {
 	getElectricityToBuy,
 } from "./DataActions";
 import {
-	findProviderFunding,
 	getBiller,
 	getBillerData,
 	getBillerFunding,
 	getCategory,
 	// getChoosenServices,
-	getDataTransactionStat,
 	getHonourworld,
 	getHusmoBalance,
 	// getMcd,
 	getNetwork,
 	// getOgdams,
 	getProducts,
-	getProviderStat,
 	getVtpassBalance,
 	// getRingo,
 	// getRpiData,
 } from "./ProviderAction";
 import { getSettings } from "../Reducer/SettingsReducer";
-import { getUseCase, manageUpgrade } from "../Reducer/UseCaseReducer";
+import { getUseCase } from "../Reducer/UseCaseReducer";
 import {
-	converterServices,
-	getDataHistory,
-	getManualBonusHistory,
-	getServicesHistory,
-	getWalletHistory,
 	getWalletBalance,
-	getServicesHistoryPending,
-	getReferrals,
+	// getServicesHistoryPending,
 } from "./GeneralAction";
-import {
-	getNotificationsFrom,
-	getNotificationsTo,
-	getSlider,
-	manageFaqs,
-	manageManualBanks,
-} from "./NotificationAction";
+import { manageManualBanks } from "./NotificationAction";
 import { getAllUserPrivileges, getUserPrivileges } from "./UserActions";
-import { getActivity } from "../Reducer/BizReducer";
 
 // LOGOUT
 export const logoutUser = () => async dispatch => {
@@ -92,29 +76,9 @@ export const loadUser = () => async dispatch => {
 			});
 			dispatch(getNetwork());
 			dispatch(getWalletBalance());
-			dispatch(getDataTransactionStat());
-			dispatch(getServicesHistoryPending());
-			dispatch(getServicesHistory("all"));
-			dispatch(getServicesHistory("all", { streamline: "day" }));
-			dispatch(getServicesHistory("all", { streamline: "month" }));
-			dispatch(getDataHistory());
-			dispatch(getDataHistory(null, "all"));
-			dispatch(getDataHistory({ streamline: "day" }, "all"));
-			dispatch(getDataHistory({ streamline: "month" }, "all"));
-			dispatch(getServicesHistory("data"));
-			dispatch(getServicesHistory("airtime"));
-			dispatch(getServicesHistory("airtime_pin"));
-			dispatch(getServicesHistory("electricity"));
-			dispatch(getProviderStat({ route: "/manage-transactions" }));
-			dispatch(getProviderStat({ route: "/manage-wallet-provider" }));
-			// dispatch(getOgdams());
-			// dispatch(getChoosenServices());
+			// dispatch(getServicesHistoryPending());
 			dispatch(getHusmoBalance());
 			dispatch(getVtpassBalance());
-			// dispatch(getRpiData());
-			// dispatch(getRingo());
-			// dispatch(getMcd());
-			dispatch(manageUpgrade());
 			dispatch(getSettings());
 			dispatch(getUseCase());
 			dispatch(getDataBundle());
@@ -128,45 +92,12 @@ export const loadUser = () => async dispatch => {
 			dispatch(getCablesPackages());
 			dispatch(getCablesTypes());
 			dispatch(getBiller());
-			dispatch(getSlider());
-			// dispatch(getBillerData("ringo"));
-			// dispatch(getBillerData("rpi"));
-			// dispatch(getBillerData("chosen"));
-			dispatch(getBillerData("husmo"));
-			// dispatch(getBillerData("ogdams"));
-			// dispatch(getBillerData("smeplug"));
-			// dispatch(getBillerData("uzobest"));
-			dispatch(getBillerData("vtpass"));
-			// dispatch(getServicesHistory("biz"));
 			dispatch(getUserPrivileges("user"));
 			dispatch(getUserPrivileges("reseller"));
 			dispatch(getUserPrivileges("topuser"));
-			// dispatch(getUserPrivileges("developer"));
-			// dispatch(getUserPrivileges("marketer"));
-			// dispatch(getUserPrivileges("accountant"));
-			// dispatch(getUserPrivileges("manager"));
 			dispatch(getUserPrivileges("superadmin"));
 			dispatch(getAllUserPrivileges());
-			dispatch(getWalletHistory("wallet"));
-			dispatch(getWalletHistory("bonus"));
-			dispatch(getWalletHistory("commission"));
-			dispatch(getWalletHistory("referral"));
-			dispatch(getWalletHistory("commission", { general: "general" }));
-			dispatch(converterServices("get", "converter"));
-			dispatch(converterServices("get", "banks"));
-			dispatch(converterServices("get", "converter-number"));
-			dispatch(getActivity());
-			dispatch(getReferrals());
-			dispatch(getNotificationsFrom());
-			dispatch(getNotificationsTo());
 			dispatch(manageManualBanks("get"));
-			dispatch(manageFaqs("get"));
-			dispatch(getManualBonusHistory("manage-bonus"));
-			dispatch(getManualBonusHistory("manual-funding"));
-			dispatch(findProviderFunding({ provider: "manual" }));
-			dispatch(findProviderFunding({ provider: "monnify" }));
-			dispatch(findProviderFunding({ provider: "paystack" }));
-			dispatch(findProviderFunding({ provider: "flutterwave" }));
 			dispatch(getBillerFunding());
 			if (process.env.REACT_APP_NAME !== "Honour World") {
 				dispatch(getHonourworld());

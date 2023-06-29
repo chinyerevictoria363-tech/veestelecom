@@ -44,6 +44,7 @@ import {
 
 import { getUseCase, manageUpgrade } from "./Reducer/UseCaseReducer";
 import { getSettings } from "./Reducer/SettingsReducer";
+import { getActivity } from "./Reducer/BizReducer";
 
 import {
 	getNotificationsTo,
@@ -56,6 +57,7 @@ import {
 	manageFaqs,
 	manageWalletPin,
 	manageNotify,
+	getSlider,
 } from "./Actions/NotificationAction";
 
 import {
@@ -183,6 +185,8 @@ const DataProvider = ({
 	getVtpassBalance,
 	manageUpgrade,
 	manageNotify,
+	getActivity,
+	getSlider,
 }) => {
 	const {
 		auth,
@@ -489,6 +493,8 @@ const DataProvider = ({
 		getVtpassBalance,
 		manageUpgrade,
 		manageNotify,
+		getActivity,
+		getSlider,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -567,4 +573,6 @@ export default connect(null, {
 	getVtpassBalance,
 	manageUpgrade,
 	manageNotify,
+	getActivity,
+	getSlider,
 })(DataProvider);

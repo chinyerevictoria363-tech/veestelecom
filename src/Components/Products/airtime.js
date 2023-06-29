@@ -262,6 +262,11 @@ const AirtimeHistory = () => {
 		setData(airtimes?.airtime);
 	}, [airtimes?.airtime]);
 
+	useEffect(() => {
+		getServicesHistory("airtime");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);

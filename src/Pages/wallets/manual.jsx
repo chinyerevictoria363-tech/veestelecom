@@ -12,8 +12,9 @@ const Bonus = () => {
 			setIsWallet(!isWallet);
 		};
 
-	let { setStateName } = useContext(GlobalState);
+	let { setStateName, getManualBonusHistory } = useContext(GlobalState);
 	useEffect(() => {
+		getManualBonusHistory("manual-funding");
 		setStateName("manual wallet history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);

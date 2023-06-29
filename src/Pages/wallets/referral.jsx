@@ -52,6 +52,11 @@ const ReferedUser = () => {
 
 	let [state, setState] = useState(null);
 
+	useEffect(() => {
+		getReferrals();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);

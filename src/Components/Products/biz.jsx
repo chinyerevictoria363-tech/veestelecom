@@ -44,6 +44,11 @@ const MainBizHistory = () => {
 		setData(biz?.biz);
 	}, [biz?.biz]);
 
+	useEffect(() => {
+		getServicesHistory("biz");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);

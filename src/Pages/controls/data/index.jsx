@@ -12,9 +12,15 @@ import { MdMoreHoriz } from "react-icons/md";
 import { MainPaginate, MainRanger } from "../../../Components/Transactions";
 
 const Data = () => {
-	let { setStateName, toggleAvailabilty } = useContext(GlobalState);
+	let { setStateName, toggleAvailabilty, getBillerData } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Data Controls");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
+		getBillerData("husmo");
+		getBillerData("vtpass");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

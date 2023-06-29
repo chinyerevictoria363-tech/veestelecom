@@ -26,7 +26,7 @@ const Wallets = () => {
 		setStateName,
 		wallet,
 		numberWithCommas,
-		auth,
+		// auth,
 		usecase,
 		nairaSign,
 		biller,
@@ -274,7 +274,7 @@ const Wallets = () => {
 								}`}>
 								my wallet history
 							</button>
-							{auth?.user?.isAdmin && (
+							{/* {auth?.user?.isAdmin && (
 								<button
 									onClick={() => setActive(1)}
 									className={`btn text-capitalize fw-bold Lexend ${
@@ -282,7 +282,7 @@ const Wallets = () => {
 									}`}>
 									pending history
 								</button>
-							)}
+							)} */}
 						</div>
 						{/* <div className="Lexend fw-bold mb-2">Wallet History</div> */}
 						<div>
@@ -1884,6 +1884,18 @@ export const BonusCommission = ({ type, general }) => {
 
 	let [state, setState] = useState(null);
 
+	useEffect(() => {
+		getWalletHistory(
+			type === "bonus"
+				? "bonus"
+				: type === "referral"
+				? "referral"
+				: "commission",
+			general ? { general: "general" } : null
+		);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [general, type]);
+
 	let [loading, setLoading] = useState(false);
 	let handleLoadMore = async () => {
 		setLoading(true);
@@ -2027,6 +2039,11 @@ const TransferList = ({ setThisData }) => {
 	let [loading, setLoading] = useState(false),
 		[search, setSearch] = useState(""),
 		[state, setState] = useState(null);
+
+	useEffect(() => {
+		getWalletHistory("wallet");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	useEffect(() => {
 		if (search) {

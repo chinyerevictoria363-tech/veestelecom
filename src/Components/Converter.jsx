@@ -507,6 +507,13 @@ const ConverterHistory = () => {
 		setState(converter?.airtime);
 	}, [converter?.airtime]);
 
+	useEffect(() => {
+		converterServices("get", "converter");
+		converterServices("get", "banks");
+		converterServices("get", "converter-number");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let handleLoadMore = async () => {
 		setLoading(true);
 

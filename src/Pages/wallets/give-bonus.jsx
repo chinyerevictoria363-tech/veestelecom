@@ -12,9 +12,10 @@ const Bonus = () => {
 			setIsBonus(!isBonus);
 		};
 
-	let { setStateName } = useContext(GlobalState);
+	let { setStateName, getManualBonusHistory } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("give bonus history");
+		getManualBonusHistory("manage-bonus");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

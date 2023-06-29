@@ -26,6 +26,7 @@ const MainFaqs = () => {
 
 	useEffect(() => {
 		setStateName("FAQs");
+	manageFaqs("get");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

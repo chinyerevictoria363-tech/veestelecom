@@ -11,9 +11,10 @@ import { ClipLoader } from "react-spinners";
 import { MainPaginate, MainRanger } from "../Components/Transactions";
 
 const Sliders = () => {
-	let { setStateName } = useContext(GlobalState);
+	let { setStateName, getSlider } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("sliders");
+	getSlider();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

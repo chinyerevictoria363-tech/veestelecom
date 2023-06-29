@@ -7,9 +7,12 @@ import { MainTransFinder } from "./find-transactions";
 import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const BonusData = () => {
-	let { setStateName, stat } = useContext(GlobalState);
+	let { setStateName, stat, getDataTransactionStat, getDataHistory } =
+		useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Data Profit details");
+		getDataHistory();
+		getDataTransactionStat();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

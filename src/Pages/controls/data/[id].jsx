@@ -8,7 +8,8 @@ import { Buttons } from "../../../Utils";
 import { BillerSelectPlan } from ".";
 
 const DataPlanPriceList = () => {
-	let { dataBundle, nairaSign, numberWithCommas } = useContext(GlobalState),
+	let { dataBundle, nairaSign, numberWithCommas, getBillerData } =
+			useContext(GlobalState),
 		[state, setState] = useState(null),
 		[isOpen, setIsOpen] = useState(null),
 		toggle = () => {
@@ -22,6 +23,12 @@ const DataPlanPriceList = () => {
 		toggleInit = () => {
 			setIsOpenInit(!isOpenInit);
 		};
+
+	useEffect(() => {
+		getBillerData("husmo");
+		getBillerData("vtpass");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
 	useEffect(() => {
 		if (data) setIsOpen(true);

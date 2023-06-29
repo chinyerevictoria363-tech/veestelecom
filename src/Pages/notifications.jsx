@@ -29,6 +29,8 @@ const MainNotification = () => {
 
 	useEffect(() => {
 		setStateName("send notification");
+		getNotificationsFrom();
+		getNotificationsTo();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

@@ -11,6 +11,7 @@ const Activities = () => {
 		useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Activity");
+		getActivity()
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

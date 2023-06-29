@@ -21,6 +21,7 @@ import {
 	GET_WALLET_BALANCE_FAIL,
 	GET_WALLET_DETAILS,
 	GET_WALLET_FAIL,
+	GET_WALLET_STAT,
 	GIVE_BONUS,
 	GIVE_BONUS_FAIL,
 	LOGOUT,
@@ -189,7 +190,19 @@ const WalletReducer = (state = init, action) => {
 		case GET_WALLET_BALANCE:
 			return { ...state, balance: data };
 		case GET_WALLET_DETAILS:
-			return { ...state, wallet_details: data };
+			return {
+				...state,
+				wallet_details: state?.wallet_details
+					? { ...state?.wallet_details, ...data }
+					: data,
+			};
+		case GET_WALLET_STAT:
+			return {
+				...state,
+				wallet_details: state?.wallet_details
+					? { ...state?.wallet_details, transactions: data }
+					: { transactions: data },
+			};
 		case GET_WALLET_BALANCE_FAIL:
 			return { ...state, balance: state?.balance };
 		case GET_CARDS:

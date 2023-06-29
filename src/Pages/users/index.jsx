@@ -5,10 +5,22 @@ import { useParams } from "react-router-dom";
 import { GlobalState } from "../../Data/Context";
 
 const Administration = () => {
-	let { setStateName, user, reseller, topuser, numberWithCommas } =
-		useContext(GlobalState);
+	let {
+		setStateName,
+		user,
+		reseller,
+		topuser,
+		numberWithCommas,
+		getUserPrivileges,
+		manageUpgrade,
+	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage general users");
+		getUserPrivileges("user");
+		getUserPrivileges("reseller");
+		getUserPrivileges("topuser");
+		getUserPrivileges("superadmin");
+		manageUpgrade();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	let productArr = [

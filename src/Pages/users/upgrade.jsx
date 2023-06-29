@@ -12,9 +12,10 @@ import { BiCog } from "react-icons/bi";
 import { ModalComponents } from "../../Components";
 
 const UpgradeMain = () => {
-	let { setStateName, upgrade, numberWithCommas } = useContext(GlobalState);
+	let { setStateName, upgrade, numberWithCommas, manageUpgrade } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("upgrade list");
+		manageUpgrade();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

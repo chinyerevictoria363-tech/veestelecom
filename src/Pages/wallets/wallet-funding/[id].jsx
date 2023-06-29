@@ -35,6 +35,11 @@ export const FundingPreview = ({ id }) => {
 	let [search, setSearch] = useState(""),
 		[state, setState] = useState(null);
 
+		useEffect(() => {
+			findProviderFunding({provider:id})
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, [id]);
+
 	useEffect(() => {
 		if (search) {
 			document.getElementById("Search").addEventListener("search", () => {

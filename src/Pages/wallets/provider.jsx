@@ -6,10 +6,10 @@ import moment from "moment";
 import { MainPaginate, MainRanger } from "../../Components/Transactions";
 
 const Provider = () => {
-	let { setStateName, stat } = useContext(GlobalState);
+	let { setStateName, stat, getProviderStat } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Provider Wallet Stat");
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		getProviderStat({ route: "/manage-wallet-provider" });// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	let [active, setActive] = useState(0),

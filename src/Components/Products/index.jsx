@@ -81,11 +81,20 @@ export let productArr = [
 ];
 
 const Products = () => {
-  let { setStateName, auth } = useContext(GlobalState);
+  let { setStateName, auth, getServicesHistory } = useContext(GlobalState);
+
   useEffect(() => {
-    setStateName("all products");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+		setStateName("all products");
+		getServicesHistory("all");
+		getServicesHistory("airtime");
+		getServicesHistory("airtime_pin");
+		getServicesHistory("data");
+		getServicesHistory("education");
+		getServicesHistory("electricity");
+		getServicesHistory("cables");
+
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
   let [state, setState] = useState([]);
 
