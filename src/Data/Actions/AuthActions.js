@@ -60,9 +60,9 @@ export const loadUser = () => async dispatch => {
 				type: GET_USER,
 				payload: res.data,
 			});
+			dispatch(getNetwork());
 			dispatch(getWalletBalance());
 			dispatch(getSettings());
-			dispatch(getNetwork());
 			dispatch(getUseCase());
 			dispatch(getCategory());
 			dispatch(getDataToBuy());
