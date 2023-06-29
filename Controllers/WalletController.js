@@ -1143,7 +1143,7 @@ export const getWalletUser = async (req, res) => {
 				billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
 				billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
 
-			if (billerKey) {
+			if (billerKey && !wallet?.monnifyAccount) {
 				try {
 					var resAuth = await axios.post(
 						`/api/v1/auth/login`,
@@ -1178,6 +1178,10 @@ export const getWalletUser = async (req, res) => {
 							},
 						}
 					);
+
+					await WalletModel.findByIdAndUpdate(wallet?._id, {
+						monnifyAccount: resMon?.data?.responseBody,
+					});
 				} catch (error) {
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
@@ -1342,12 +1346,13 @@ export const getWalletUser = async (req, res) => {
 			msg: "Wallet details successfully retrieved",
 			data: {
 				...wallet?._doc,
-				virtual:
-					req?.userDomain === "live" && billerKey
+				virtual: wallet?.monnifyAccount
+					? wallet?.monnifyAccount
+					: req?.userDomain === "live" && billerKey
+					? resMon?.data?.responseBody
 						? resMon?.data?.responseBody
-							? resMon?.data?.responseBody
-							: null
-						: null,
+						: null
+					: null,
 				purchase,
 				commissionTotal,
 				wallet_pin: wallet?.wallet_pin ? true : false,

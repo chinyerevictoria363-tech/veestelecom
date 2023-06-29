@@ -58,6 +58,7 @@ const WalletSchema = new mongoose.Schema(
 		statusText: { type: String, default: "active", trim: true },
 		status: { type: Boolean, default: true },
 		wallet_pin: { type: String, default: "" },
+		monnifyAccount: { type: Object, default: null },
 	},
 	{ timestamps: true }
 );
