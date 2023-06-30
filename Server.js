@@ -75,7 +75,7 @@ app.get("/", async (req, res) => {
 	});
 });
 
-schedule.scheduleJob("0 */3 * * *", async () => scheduledUpdateProviderPrice());
+schedule.scheduleJob("0 */1 * * *", async () => scheduledUpdateProviderPrice());
 
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
