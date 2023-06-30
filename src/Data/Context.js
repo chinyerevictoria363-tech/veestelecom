@@ -107,6 +107,7 @@ import {
 	getHusmoBalance,
 	findProviderFunding,
 	getVtpassBalance,
+	getBillerData,
 } from "./Actions/ProviderAction";
 
 export const GlobalState = createContext();
@@ -187,6 +188,7 @@ const DataProvider = ({
 	manageNotify,
 	getActivity,
 	getSlider,
+	getBillerData,
 }) => {
 	const {
 		auth,
@@ -495,6 +497,7 @@ const DataProvider = ({
 		manageNotify,
 		getActivity,
 		getSlider,
+		getBillerData,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -575,4 +578,5 @@ export default connect(null, {
 	manageNotify,
 	getActivity,
 	getSlider,
+	getBillerData,
 })(DataProvider);
