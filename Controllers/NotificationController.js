@@ -139,8 +139,8 @@ export const createNotify = async (req, res) => {
 					let mailSend = await mailProcessUser({
 						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
 						email: thisUser?.email,
-						subject: `Spike Mobile: ${title}`,
-						message,
+						subject: `${process?.env?.AGENT_ACCOUNT_NAME || ""}: ${title}`,
+						message: newNotification?.message,
 						privilege: thisUser?.privilege,
 						type: "notification",
 					});

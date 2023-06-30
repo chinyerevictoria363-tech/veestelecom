@@ -2732,3 +2732,311 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		});
 	}
 };
+
+export const scheduledUpdateProviderPrice = async () => {
+	try {
+		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
+			returnedDataVtpass = [],
+			returnedDataHonour = [];
+
+		let tokenBillerVtpass = await BillerModel.findOne({
+			billerId: { $regex: "vtpass", $options: "i" },
+		});
+
+		for (let n = 0; n < networkArr.length; n++) {
+			try {
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://vtpass.com/api/service-variations?serviceID=${
+								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
+						  }-data`
+						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${
+								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
+						  }-data`;
+				var respVtpass = await axios.get(url, {
+					headers: {
+						"api-key": `${
+							tokenBillerVtpass?.apiKey
+								? tokenBillerVtpass?.apiKey
+								: process.env.VTPASS_KEY
+						}`,
+						"public-key": `${
+							tokenBillerVtpass?.apiKey
+								? tokenBillerVtpass?.thirdApiKey
+								: process.env.VTPASS_PUBLIC_KEY
+						}`,
+					},
+				});
+				var data = respVtpass?.data?.content?.varations
+						? respVtpass?.data?.content?.varations
+						: respVtpass?.data,
+					newData = [];
+
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						networkId: networkArr?.[n],
+						planId: data?.[s]?.variation_code,
+						network: networkArr?.[n]?.toUpperCase(),
+					});
+				}
+				returnedDataVtpass = [...returnedDataVtpass, ...newData];
+			} catch (error) {
+				console.log(error.message);
+			}
+		}
+
+		try {
+			let tokenBillerHonour = await BillerModel.findOne({
+				billerId: { $regex: "honourworld", $options: "i" },
+			});
+			var resData = await axios.get(
+				`https://api.honourworld.com/api/v1/get/data/plans`,
+				{
+					headers: {
+						Authorization: `Bearer ${
+							tokenBillerHonour?.apiKey
+								? tokenBillerHonour?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+				}
+			);
+			returnedDataHonour = [
+				...resData?.data?.map(item => {
+					return { ...item, networkId: item?.name };
+				}),
+			];
+		} catch (error) {
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			console.log({
+				errorAPI: error.response?.data,
+				message: error?.message,
+				er,
+			});
+		}
+
+		let tokenBillerHusmo = await BillerModel.findOne({
+			billerId: { $regex: "husmo", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://husmodataapi.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerHusmo?.apiKey
+								? tokenBillerHusmo?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedDataHusmo = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedDataHusmo = {
+					...returnedDataHusmo,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedDataHusmo = {
+					...returnedDataHusmo,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedDataHusmo = {
+					...returnedDataHusmo,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedDataHusmo = {
+					...returnedDataHusmo,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedDataHusmo = [
+				...returnedDataHusmo?.mtn,
+				...returnedDataHusmo?.glo,
+				...returnedDataHusmo?.airtel,
+				...returnedDataHusmo?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
+
+		let allDataPrices = await DataPriceModel.find().populate(
+				"biller",
+				"billerId"
+			),
+			newPrices = [];
+
+		for (let al = 0; al < allDataPrices.length; al++) {
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("vtpass")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataVtpass?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (
+						findPlan2?.variation_amount !== allDataPrices?.[al]?.provider_price
+					) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.variation_amount,
+							platform: "vtpass",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.variation_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.variation_amount ||
+								allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("husmo")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataHusmo?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "husmo",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("honourworld")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataHonour?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.price,
+							platform: "honourworld",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price: findPlan2?.price || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.price || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+		}
+		console.log({
+			new: newPrices,
+			length: newPrices?.length,
+			done: moment().format("DD/MM/YYYY hh:mm:ss A"),
+		});
+	} catch (error) {
+		console.log({ err: error.message });
+	}
+};

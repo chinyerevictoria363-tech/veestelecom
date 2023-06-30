@@ -381,7 +381,7 @@ export const getVtpassDataPlans = async (req, res) => {
 			}
 		}
 
-		let cablesArr = ["dstv", "gotv", "startimes"],
+		let cablesArr = ["dstv", "gotv", "startimes", "showmax"],
 			returnedCables = {};
 
 		for (let n = 0; n < cablesArr.length; n++) {

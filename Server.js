@@ -8,6 +8,7 @@ import path from "path";
 import hbs from "hbs";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
+import schedule from "node-schedule";
 import NodeCache from "node-cache";
 
 // Import
@@ -37,6 +38,7 @@ import NotificationRoute from "./Routes/NotificationRoute.js";
 import ActivityRoute from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
+import { scheduledUpdateProviderPrice } from "./Controllers/DataController.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -72,6 +74,9 @@ app.get("/", async (req, res) => {
 		image: process.env.IMAGE_URL,
 	});
 });
+
+schedule.scheduleJob("0 */3 * * *", async () => scheduledUpdateProviderPrice());
+
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
 app.use("/api/v1/airtime", apiLimiterDouble, AirtimeRoute);

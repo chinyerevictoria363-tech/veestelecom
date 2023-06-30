@@ -880,6 +880,7 @@ export let mailProcessUser = async newDev => {
 		token: newDev?.token,
 		privilege: newDev?.privilege ? newDev?.privilege : "user",
 		Cemail: newDev?.Cemail,
+		message: newDev?.message,
 	};
 
 	await EmailGmail(details);
