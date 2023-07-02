@@ -30,6 +30,7 @@ const Wallets = () => {
 		usecase,
 		nairaSign,
 		biller,
+		converterServices,
 	} = useContext(GlobalState);
 	let [isTransfer, setIsTransfer] = useState(false);
 	let [isWithdraw, setIsWithdraw] = useState(false);
@@ -79,6 +80,7 @@ const Wallets = () => {
 
 	useEffect(() => {
 		setStateName("my account");
+		converterServices("get", "banks");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (
