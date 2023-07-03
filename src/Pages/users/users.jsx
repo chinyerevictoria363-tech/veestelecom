@@ -7,7 +7,7 @@ const Users = () => {
 	let { setStateName, getUserPrivileges } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage Users");
-		getUserPrivileges("topuser");
+		getUserPrivileges("user");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
