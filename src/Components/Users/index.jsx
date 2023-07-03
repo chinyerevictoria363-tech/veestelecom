@@ -461,6 +461,11 @@ export const AdminDetails = ({ privilege }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
+		useEffect(() => {
+			getUserPrivileges(privilege);
+			// eslint-disable-next-line react-hooks/exhaustive-deps
+		}, [privilege]);
+
 	useEffect(() => {
 		if (privilege === "superadmin") setColumnUse(superadmin);
 		if (privilege === "manager") setColumnUse(manager);
