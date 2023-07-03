@@ -425,6 +425,17 @@ export const LoginUser = async (req, res) => {
 			await newJwt.save();
 		}
 
+		let newActivity = new ActivityModel({
+			user: userData?._id,
+			message: `Successful Login`,
+			reference: userData?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: userData?.isAdmin && req?.userAuth === "webadmin",
+		});
+
+		await newActivity?.save();
+
 		let user = await UserModel.findById(userData?._id)
 			.select(
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
@@ -1013,6 +1024,17 @@ export const validateResetOtp = async (req, res) => {
 			{ new: true }
 		);
 
+		let newActivity = new ActivityModel({
+			user: otpCheck?._id,
+			message: `Password reset`,
+			reference: otpCheck?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: false,
+		});
+
+		await newActivity?.save();
+
 		res.json({
 			msg: `Password reset successful`,
 		});
@@ -1088,6 +1110,17 @@ export const updateUserLogo = async (req, res) => {
 		// console.log({ reqUser: req?.user });
 		if (req?.user?.avatar)
 			await ContentModel.findByIdAndDelete(req?.user?.avatar);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `Update Avatar`,
+			reference: req?.user?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: false,
+		});
+
+		await newActivity?.save();
 
 		let user = await UserModel.findById(req?.user?._id)
 			.select(
@@ -1169,6 +1202,17 @@ export const updateUserProfile = async (req, res) => {
 				gender: gender ? gender?.toLowerCase() : findUser?.gender,
 			}
 		);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `Update profile details`,
+			reference: req?.user?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: false,
+		});
+
+		await newActivity?.save();
 
 		let user = await UserModel.findById(req?.user?._id)
 			.select(
@@ -1803,6 +1847,17 @@ export const updatePassword = async (req, res) => {
 			},
 			{ new: true }
 		);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `Update Password`,
+			reference: req?.user?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: false,
+		});
+
+		await newActivity?.save();
 
 		res.json({ msg: "Password updated successfully" });
 	} catch (error) {

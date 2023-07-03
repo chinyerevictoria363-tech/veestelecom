@@ -31,6 +31,8 @@ import {
 	UserLoginTimer,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
+import ActivityModel from "../Models/ActivityModel.js";
+import JwtToken from "../Models/JwtToken.js";
 
 const router = express.Router();
 
@@ -130,6 +132,30 @@ router.route("/login").post(
 	],
 	LoginUser
 );
+
+router.route("/logout").post(UserAuth, async (req, res) => {
+	try {
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `Successful Logout`,
+			reference: req?.user?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: req?.user?.isAdmin && req?.userAuth === "webadmin",
+		});
+
+		await newActivity?.save();
+
+		await JwtToken.deleteMany({ user: req?.user?._id });
+
+		res.json({ msg: "Logout successful" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+});
 
 router.post("/otp", [check("otp", "Otp required").notEmpty()], confirmEmail2);
 
