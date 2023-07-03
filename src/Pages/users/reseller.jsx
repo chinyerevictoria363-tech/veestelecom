@@ -7,7 +7,7 @@ const Reseller = () => {
 	let { setStateName, getUserPrivileges } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage Reseller");
-		getUserPrivileges("topuser");
+		getUserPrivileges("reseller");
 	
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
