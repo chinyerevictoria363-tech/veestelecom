@@ -318,6 +318,11 @@ export const addConversion = async (req, res) => {
 				"number_sent_to"
 			);
 
+		var returnAmount,
+			commission = Number(send_number?.percentage) / 100;
+
+		returnAmount = Number(commission) * Number(amount);
+
 		var newConvert = new AirtimeConverter({
 			reference,
 			bank_name,
@@ -329,6 +334,7 @@ export const addConversion = async (req, res) => {
 			amount,
 			number_sent_to: send_number?.telephone,
 			credit_mode,
+			returnAmount,
 		});
 
 		await newConvert?.save();
@@ -483,8 +489,8 @@ export const successUpdate = async (req, res) => {
 
 			var amount,
 				commission = Number(percentageFind?.percentage) / 100;
-
-			amount = Number(commission) * Number(findId?.amount);
+			if (findId?.returnAmount) amount = Number(findId?.returnAmount).toFixed();
+			else amount = Number(commission) * Number(findId?.amount);
 
 			var newWallet = new WalletHistory({
 				user: findWallet?.user,

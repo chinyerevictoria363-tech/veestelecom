@@ -9,6 +9,7 @@ const AirtimeConverterSchema = new mongoose.Schema(
 		bank_name: { type: String },
 		account_number: { type: String },
 		amount: { type: Number, required: true },
+		returnAmount: { type: Number, required: true },
 		account_name: { type: String },
 		statusText: { type: String, default: "pending" },
 		status: { type: Boolean, default: false },
