@@ -334,18 +334,18 @@ export const UserListOne = () => {
 };
 
 export const DisableUser = ({ isOpen, back, toggleAll }) => {
-	const { manageUserActiveness, users } = useContext(GlobalState);
+	const { manageUserActiveness, allUsers } = useContext(GlobalState);
 	let [loading, setLoading] = useState(false),
 		[submit, setSubmit] = useState(false);
 
 	useEffect(() => {
-		if (submit && users?.isUpdated) {
+		if (submit && allUsers?.isUpdated) {
 			setSubmit(false);
 			toggleAll();
 			back();
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [submit, users?.isUpdated]);
+	}, [submit, allUsers?.isUpdated]);
 	// console.log({ isOpen });
 	return (
 		<>
@@ -381,6 +381,64 @@ export const DisableUser = ({ isOpen, back, toggleAll }) => {
 									onClick={back}
 									width="w-50"
 									css="btn-primary1 text-capitalize py-3 w-50"
+									title={"no"}
+								/>
+							</div>
+						</form>
+					</div>
+				</div>
+			</ModalComponents>
+		</>
+	);
+};
+
+export const DeleteUser = ({ isOpen, back, toggleAll }) => {
+	const { manageUserPrivilege, allUsers } = useContext(GlobalState);
+	let [loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		handleSubmit = async e => {
+			e?.preventDefault();
+			setLoading(true);
+			await manageUserPrivilege(
+				isOpen,
+				isOpen._id,
+				isOpen?.privilege,
+				"delete"
+			);
+			setSubmit(true);
+			setLoading(false);
+		};
+
+	useEffect(() => {
+		if (submit && allUsers?.isDeleted) {
+			setSubmit(false);
+			toggleAll();
+			back();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, allUsers?.isDeleted]);
+	// console.log({ isOpen });
+	return (
+		<>
+			<ModalComponents title={`Delete User`} back={back} isOpen={isOpen}>
+				<div className="downH2 d-flex">
+					<div className="my-auto w-100">
+						<form
+							className="d-flex flex-column justify-content-center align-items-center h-100 w-100"
+							onSubmit={handleSubmit}>
+							<p className="text2p">Do you want to delete this user?</p>
+							<div className="btn-group mx-auto w-50">
+								<Buttons
+									loading={loading}
+									onClick={handleSubmit}
+									width="w-50"
+									css="btn-success2 text-capitalize py-3 w-50"
+									title={"yes"}
+								/>
+								<Buttons
+									onClick={back}
+									width="w-50"
+									css="btn-danger text-capitalize py-3 w-50"
 									title={"no"}
 								/>
 							</div>
@@ -431,6 +489,10 @@ export const AdminDetails = ({ privilege }) => {
 		toggleDisable = () => {
 			setIsDisable(null);
 		},
+		[isDeleted, setIsDeleted] = useState(null),
+		toggleDeleted = () => {
+			setIsDeleted(null);
+		},
 		[isSwitch, setIsSwitch] = useState(null),
 		toggleSwitch = () => {
 			setIsSwitch(null);
@@ -461,10 +523,10 @@ export const AdminDetails = ({ privilege }) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-		useEffect(() => {
-			getUserPrivileges(privilege);
-			// eslint-disable-next-line react-hooks/exhaustive-deps
-		}, [privilege]);
+	useEffect(() => {
+		getUserPrivileges(privilege);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [privilege]);
 
 	useEffect(() => {
 		if (privilege === "superadmin") setColumnUse(superadmin);
@@ -592,6 +654,7 @@ export const AdminDetails = ({ privilege }) => {
 		},
 		{ name: "disable user", type: "button", link: `disable` },
 		{ name: "switch privilege", type: "button", link: `switch` },
+		{ name: "delete user", type: "button", link: `delete` },
 	];
 	// console.log({ columnUse });
 	return (
@@ -770,6 +833,14 @@ export const AdminDetails = ({ privilege }) => {
 					setIsOpen(false);
 				}}
 			/>
+			<DeleteUser
+				isOpen={isDeleted}
+				back={toggleDeleted}
+				toggleAll={() => {
+					setMainUser(null);
+					setIsOpen(false);
+				}}
+			/>
 			<SwitchUser
 				isOpen={isSwitch}
 				back={toggleSwitch}
@@ -800,6 +871,10 @@ export const AdminDetails = ({ privilege }) => {
 												: a?.link === "disable"
 												? () => {
 														setIsDisable(mainUser);
+												  }
+												: a?.link === "deleted"
+												? () => {
+														setIsDeleted(mainUser);
 												  }
 												: a?.link === "switch"
 												? () => {
