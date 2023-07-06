@@ -511,11 +511,101 @@ export const getCablesPlan = async (req, res) => {
 			}
 		}
 
+		if (!type || type?.toLowerCase() === "showmax") {
+			let checkSHOWMAX = await CategoryModel.findOne({
+				categoryId: { $regex: "showmax", $options: "i" },
+			}).populate("biller");
+
+			if (checkSHOWMAX?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "ringo", $options: "i" },
+				});
+				try {
+					var resp = await axios.post(
+						"https://www.api.ringo.ng/api/agent/p2",
+						{
+							serviceCode: "SHVAL",
+							type: "SHOWMAX",
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					let data = resp?.data?.product ? resp?.data?.product : resp?.data;
+
+					returnData = { ...returnData, showmax: data };
+				} catch (error) {
+					console.log(error.message);
+				}
+			}
+
+			if (
+				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")
+			) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v2/biller/honourworld`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data?.data?.cables?.packages?.showmax;
+
+					returnData = {
+						...returnData,
+						showmax: data,
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v2/biller/vtpass`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						showmax: data?.data?.cables?.showmax,
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+		}
+
 		if (type) {
 			var typeRes;
 			if (type?.toLowerCase() === "dstv") typeRes = returnData?.dstv;
 			if (type?.toLowerCase() === "gotv") typeRes = returnData?.gotv;
 			if (type?.toLowerCase() === "startimes") typeRes = returnData?.startimes;
+			if (type?.toLowerCase() === "showmax") typeRes = returnData?.showmax;
 		}
 
 		let main = {
@@ -816,23 +906,34 @@ export const buyCablesPlan = async (req, res) => {
 
 		let nameType = "",
 			dataRes;
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
-			nameType = "ringo";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-			nameType = "honourworld";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-			nameType = "rpi";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
-			nameType = "chosen";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
-			nameType = "uzobest";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
-			nameType = "vtpass";
+		if (type?.toUpperCase() === "SHOWMAX") {
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				nameType = "ringo";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				nameType = "vtpass";
+			}
+		} else {
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+				nameType = "ringo";
+			}
+			if (
+				findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")
+			) {
+				nameType = "honourworld";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+				nameType = "rpi";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+				nameType = "chosen";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+				nameType = "uzobest";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+				nameType = "vtpass";
+			}
 		}
 
 		if (!nameType)
@@ -844,6 +945,17 @@ export const buyCablesPlan = async (req, res) => {
 				},
 			]);
 
+		if (type?.toUpperCase() === "SHOWMAX") {
+			let errArr = [];
+
+			if (!productsCode)
+				errArr.push({ msg: "Product code required", param: "productsCode" });
+			if (!packagename)
+				errArr.push({ msg: "Package name required", param: "packagename" });
+
+			if (errArr?.length > 0)
+				return ErrorResponse(res, 400, null, null, errArr);
+		}
 		if (type?.toUpperCase() !== "STARTIMES" && nameType !== "ringo") {
 			let errArr = [];
 
@@ -1250,6 +1362,17 @@ export const buyCablesPlan = async (req, res) => {
 									smartCardNo,
 									request_id: item_id,
 									price: amount,
+							  }
+							: type?.toLowerCase() === "showmax"
+							? {
+									serviceCode: "SHPAY",
+									request_id: item_id,
+									amount: factorPrice || amount,
+									phone: smartCardNo,
+									type: type?.toUpperCase(),
+									package: packagename,
+									subscriptionType: code,
+									subscriptionPeriod: 1,
 							  }
 							: {
 									serviceCode: "P-TV",
@@ -1781,6 +1904,7 @@ export const buyCablesPlan = async (req, res) => {
 							? resBuy?.data?.content?.transactions?.transactionId
 							: item_id,
 						msg: resBuy?.data?.response_description,
+						voucher: resBuy?.data?.purchased_code,
 					};
 					console.log({ cables: resBuy?.data }, nameType);
 
@@ -1965,6 +2089,7 @@ export const buyCablesPlan = async (req, res) => {
 				packagename,
 				resData: resBuy?.data,
 				dataRes,
+				voucher: dataRes?.voucher,
 			},
 			amount: factorPrice,
 			actualAmount,
@@ -2143,6 +2268,7 @@ export const buyCablesPlan = async (req, res) => {
 							description: newTransaction?.description,
 							message: newTransaction?.statusText,
 							type: newTransaction?.type,
+							voucher: dataRes?.voucher,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});
