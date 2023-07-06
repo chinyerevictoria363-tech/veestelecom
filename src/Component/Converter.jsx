@@ -380,7 +380,7 @@ const ConverterHistory = () => {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [submit, converter?.isAddedNumber]);
-	
+
 	useEffect(() => {
 		converterServices("get", "converter");
 		converterServices("get", "banks");
@@ -388,7 +388,7 @@ const ConverterHistory = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-let [range, setRange] = useState(10);
+	let [range, setRange] = useState(10);
 
 	const [itemOffset, setItemOffset] = useState(0);
 	const endOffset = itemOffset + range;
@@ -401,7 +401,7 @@ let [range, setRange] = useState(10);
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<>
 			<div className="py-5">
@@ -533,6 +533,7 @@ let [range, setRange] = useState(10);
 								{isView?.amount ? numberWithCommas(isView?.amount) : 0}
 							</span>{" "}
 						</p>
+						<ReturnAmountView isView={isView} />
 						<p className="text-capitalize border-bottom d-flex justify-content-between">
 							<span>Number sent to: </span>
 							<span className="fontInherit Lexend">
@@ -563,6 +564,39 @@ let [range, setRange] = useState(10);
 					</div>
 				</div>
 			</ModalComponents>
+		</>
+	);
+};
+
+let ReturnAmountView = ({ isView }) => {
+	let [re, setRe] = useState(0),
+		{ converter, nairaSign, numberWithCommas } = useContext(GlobalState);
+
+	useEffect(() => {
+		if (isView?.amount) {
+			let commission = 80;
+			let sendTO = converter?.numbers?.find(
+				item => item?.network?.toLowerCase() === isView?.network?.toLowerCase()
+			);
+			if (sendTO) commission = sendTO?.percentage;
+
+			setRe(Number(Number(isView?.amount) * (commission / 100)).toFixed(2));
+		}
+	}, [isView?.amount, converter?.numbers, isView?.network]);
+
+	return (
+		<>
+			<p className="text-capitalize border-bottom d-flex justify-content-between">
+				<span>Return Amount: </span>
+				<span className="fontInherit Lexend">
+					{nairaSign}{" "}
+					{isView?.returnAmount
+						? numberWithCommas(Number(isView?.returnAmount).toFixed())
+						: re
+						? numberWithCommas(Number(re).toFixed(2))
+						: 0}
+				</span>{" "}
+			</p>
 		</>
 	);
 };
