@@ -2349,3 +2349,99 @@ export const resetActivities = async (req, res) => {
 		});
 	}
 };
+
+export const deleteUser = async (req, res) => {
+	try {
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for api channel",
+				"domain"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { user } = req?.params;
+
+		let checkUser = isValidObjectId(user);
+		if (!checkUser) return ErrorResponse(res, 400, "User not found", "user");
+
+		let findUser = await UserModel.findById(user);
+		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
+
+		if (findUser?.isAdmin)
+			if (
+				findUser?.privilege === "superadmin" ||
+				findUser?.privilege === "agent"
+			)
+				return ErrorResponse(
+					res,
+					400,
+					"Admins' cannot be deleted, please contact the developer",
+					"user"
+				);
+
+		let newWallet = await WalletModel.findOne({ user });
+		if (newWallet?.monnifyAccount) {
+			if (process.env?.MONNIFY_SECRET_KEY) {
+				try {
+					var resAuth = await axios.post(
+						`/api/v1/auth/login`,
+						{},
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							auth: {
+								username: process?.env?.MONNIFY_API_KEY,
+								password: process?.env?.MONNIFY_SECRET_KEY,
+							},
+						}
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+				}
+
+				if (resAuth?.data?.responseBody?.accessToken) {
+					await axios.delete(
+						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				}
+			}
+		}
+
+		await WalletModel.findByIdAndDelete(newWallet?._id);
+
+		await UserModel.findByIdAndDelete(user);
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `deleted ${findUser?.privilege} ${findUser?.lastName} ${findUser?.firstName} account`,
+			domain: req?.userDomain,
+			reference: findUser?._id,
+			IdPath: "User",
+			deviceProperties: req?.deviceInfo,
+			isAdmin: true,
+			data: findUser,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `${newActivity?.message} deletion completed successfully`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

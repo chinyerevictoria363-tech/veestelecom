@@ -4,6 +4,7 @@ import {
 	addBankManual,
 	confirmEmail2,
 	deleteBankManual,
+	deleteUser,
 	getAllUsers,
 	getBankManual,
 	getReferrals,
@@ -213,7 +214,7 @@ router
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
 		],
-		
+
 		getUsersWalletPurchase
 	)
 	.post(
@@ -251,6 +252,15 @@ router
 			param("user", "Valid user id is required").isMongoId(),
 		],
 		resetActivities
+	)
+	.delete(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		UserAdminManagerAuth,
+		[param("user", "Valid user id is required").isMongoId()],
+		deleteUser
 	);
 
 export default router;
