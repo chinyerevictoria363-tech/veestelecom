@@ -551,7 +551,7 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")
+				checkSHOWMAX?.biller?.billerId?.toLowerCase()?.includes("honourworld")
 			) {
 				try {
 					var resp = await axios.get(
@@ -576,7 +576,7 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+			if (checkSHOWMAX?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
 							`${
