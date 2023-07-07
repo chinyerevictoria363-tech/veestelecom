@@ -17,6 +17,7 @@ import {
 	apiLimiter,
 	apiLimiterDouble,
 	apiLimiterFive,
+	apiLimiterTen,
 } from "./Middlewares/RateLimiter.js";
 import UserRoute from "./Routes/UserRoute.js";
 import FileRoute from "./Routes/FileUpload.js";
@@ -82,14 +83,14 @@ app.get("/", async (req, res) => {
 schedule.scheduleJob("0 */1 * * *", async () => scheduledUpdateProviderPrice());
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
-app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);
+app.use("/api/v1/airtime", apiLimiterTen, AirtimeRoute);
 app.use("/api/v1/airtime_pin", apiLimiterFive, AirtimePinRoute);
-app.use("/api/v1/biller", apiLimiterFive, BillerRoute);
+app.use("/api/v1/biller", apiLimiterTen, BillerRoute);
 app.use("/api/v1/biz", apiLimiter, BizVerification);
 app.use("/api/v1/category", apiLimiter, CategoryRoute);
-app.use("/api/v1/cables", apiLimiterDouble, CablesRoute);
-app.use("/api/v1/data", apiLimiterFive, DataRoute);
-app.use("/api/v1/electricity", apiLimiterDouble, ElectricityRoute);
+app.use("/api/v1/cables", apiLimiterFive, CablesRoute);
+app.use("/api/v1/data", apiLimiterTen, DataRoute);
+app.use("/api/v1/electricity", apiLimiterFive, ElectricityRoute);
 app.use("/api/v1/education", apiLimiterDouble, EducationRoute);
 app.use("/api/v1/faqs", apiLimiter, FaqRoute);
 app.use("/api/v1/feedback", apiLimiter, ContactRoute);
@@ -103,7 +104,7 @@ app.use("/api/v1/slider", apiLimiter, SliderRoute);
 app.use("/api/v1/transactions", apiLimiterDouble, TransactionsRoute);
 app.use("/api/v1/upgrade", apiLimiter, UpgradeRoute);
 app.use("/api/v1/usecase", apiLimiter, UseCaseRoute);
-app.use("/api/v1/user", apiLimiterFive, UserRoute);
+app.use("/api/v1/user", apiLimiterTen, UserRoute);
 app.use("/api/v1/wallet", apiLimiterDouble, WalletRoute);
 
 // Page not found.
