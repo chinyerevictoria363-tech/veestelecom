@@ -17,18 +17,20 @@ import {
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { check, param, query } from "express-validator";
+import { apiLimiterNone, apiLimiterTen } from "../Middlewares/RateLimiter.js";
 
 let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive,  getNormalDataBundles)
+	.get(UserAuth, UserActive, apiLimiterNone,  getNormalDataBundles)
 	.post(
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			check("price", "Data price is required").isNumeric(),
 			check("provider_price", "Data provider price is required").isNumeric(),
@@ -44,6 +46,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiterTen,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllDataPlan
 	);
@@ -53,7 +56,7 @@ router.route("/direct-bundles").get(
 	UserActive,
 	UserNonApiAuth,
 	UserAdminAuth,
-
+	apiLimiterTen,
 	getNormalDataBundles
 );
 
@@ -62,6 +65,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		apiLimiterNone,
 		[
 			check("planId", "Provider Plan Id required").notEmpty(),
 			check("phone", "Phone number is required").isMobilePhone("en-NG"),
@@ -77,6 +81,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			check("price", "Data price is required").isNumeric(),
 			check("provider_price", "Data provider price is required").isNumeric(),
@@ -96,6 +101,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[param("id", "Data Plan Id required").isMongoId()],
 		editDataBundle
 	)
@@ -105,6 +111,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[param("id", "Data Plan Id required").isMongoId()],
 		deleteDataBundle
 	);
@@ -117,6 +124,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[param("id", "Data price Id required").isMongoId()],
 		editDataBundlePrice
 	);

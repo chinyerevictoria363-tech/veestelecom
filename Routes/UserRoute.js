@@ -34,12 +34,14 @@ import {
 } from "../Middlewares/Auth.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import JwtToken from "../Models/JwtToken.js";
+import { apiLimiter, apiLimiterTen } from "../Middlewares/RateLimiter.js";
 
 const router = express.Router();
 
 router
 	.route("/")
 	.post(
+		apiLimiter,
 		[
 			check("email", "Email is required").isEmail(),
 			check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -54,13 +56,14 @@ router
 		],
 		RegisterUser
 	)
-	.get(UserAuth, getUserDetails)
-	.put(UserAuth, UserNonApiAuth, updateUserProfile);
+	.get(UserAuth, apiLimiterTen, getUserDetails)
+	.put(UserAuth, UserNonApiAuth, apiLimiter, updateUserProfile);
 
 router.put(
 	"/update-avatar",
 	UserAuth,
 	UserNonApiAuth,
+	apiLimiter,
 	[
 		check("avatar.url", "Valid Image url is required").isURL(),
 		check("avatar.id", "Image ID required").notEmpty(),
@@ -74,6 +77,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiter,
 		[
 			check("bank_code", "Account bank name/code is required").isNumeric(),
 			check("bank_name", "Account bank name/code is required").notEmpty(),
@@ -85,15 +89,17 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiter,
 		[query("id", "Valid id is required").isMongoId()],
 		deleteBankManual
 	)
-	.get(UserAuth, UserNonApiAuth, getBankManual);
+	.get(UserAuth, UserNonApiAuth, apiLimiter, getBankManual);
 
 router.put(
 	"/update-password",
 	UserAuth,
 	UserNonApiAuth,
+	apiLimiter,
 	[
 		check("oldPassword", "Old password required").notEmpty(),
 		check("newPassword", "New password required").notEmpty(),
@@ -105,10 +111,12 @@ router
 	.route("/reset-password")
 	.put(
 		UserLoginTimer,
+		apiLimiter,
 		[check("email", "Email required").isEmail()],
 		resetPasswordUser
 	)
 	.post(
+		apiLimiter,
 		[
 			check("otp", "Otp token required").notEmpty(),
 			check(
@@ -122,6 +130,7 @@ router
 	);
 
 router.route("/login").post(
+	apiLimiter,
 	[
 		check("email", "Email/Telephone detail is required").notEmpty(),
 		check(
@@ -158,11 +167,12 @@ router.route("/logout").post(UserAuth, async (req, res) => {
 	}
 });
 
-router.post("/otp", [check("otp", "Otp required").notEmpty()], confirmEmail2);
+router.post("/otp", apiLimiter, [check("otp", "Otp required").notEmpty()], confirmEmail2);
 
 router.post(
 	"/register-agent",
 	DevAuth,
+	apiLimiterTen,
 	[
 		check("email", "Email is required").isEmail(),
 		check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -172,7 +182,7 @@ router.post(
 	RegisterAdmin
 );
 
-router.route("/manage-referral").get(UserAuth, UserNonApiAuth, getReferrals);
+router.route("/manage-referral").get(UserAuth, UserNonApiAuth,apiLimiterTen, getReferrals);
 
 router
 	.route("/manage-users")
@@ -180,8 +190,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		[query("type", "User privilege case required").notEmpty()],
-
+		apiLimiterTen,[query("type", "User privilege case required").notEmpty()],
 		getUsers
 	)
 	.post(
@@ -190,6 +199,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			check("email", "Email is required").isEmail(),
 			check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -202,7 +212,7 @@ router
 
 router
 	.route("/manage-users/all-users")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getAllUsers);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth,apiLimiterTen, getAllUsers);
 
 router
 	.route("/manage-users/:user")
@@ -210,6 +220,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiterTen,
 		[
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -223,6 +234,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -235,6 +247,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			query("type", "Privilege type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -247,6 +260,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		apiLimiterTen,
 		[
 			query("type", "Privilege type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -259,7 +273,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
-		[param("user", "Valid user id is required").isMongoId()],
+		apiLimiterTen,[param("user", "Valid user id is required").isMongoId()],
 		deleteUser
 	);
 

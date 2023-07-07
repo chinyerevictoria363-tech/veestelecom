@@ -20,6 +20,7 @@ import {
 	updateNumber,
 } from "../Controllers/AirtimeConverterController.js";
 import { getCachedProduct } from "../Controllers/TransactionController.js";
+import { apiLimiterNone, apiLimiterTen } from "../Middlewares/RateLimiter.js";
 
 let router = express.Router();
 
@@ -28,6 +29,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		apiLimiterNone,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("network", "Network is required").notEmpty(),
@@ -38,12 +40,13 @@ router
 
 router
 	.route("/converter")
-	.get(UserAuth, UserNonApiAuth, getConverterHistory)
+	.get(UserAuth, UserNonApiAuth,apiLimiterTen, getConverterHistory)
 	.post(
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
 		UserNonAdminAuth,
+		apiLimiterTen,
 		[
 			check("network", "Network type required").notEmpty(),
 			check("credit_mode", "Credit mode required").notEmpty(),
@@ -59,6 +62,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiterTen,
 		[
 			param("id", "Valid mongo id re required").isMongoId(),
 			check("reason", "Reason for decline required").notEmpty(),
@@ -69,17 +73,18 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		[param("id", "Valid mongo id re required").isMongoId()],
+		apiLimiterTen,[param("id", "Valid mongo id re required").isMongoId()],
 		successUpdate
 	);
 
 router
 	.route("/converter-number")
-	.get(UserAuth, UserNonApiAuth, getConverterNumber)
+	.get(UserAuth, UserNonApiAuth,apiLimiterTen, getConverterNumber)
 	.post(
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiterTen,
 		[
 			check("network", "Network type is required").notEmpty(),
 			check("telephone", "Mobile number is required").isMobilePhone("any"),
@@ -93,6 +98,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
+		apiLimiterTen,
 		[
 			param("id", "Valid mongo id re required").isMongoId(),
 			check("telephone", "Mobile number required").isMobilePhone("any"),
@@ -102,10 +108,11 @@ router
 
 router
 	.route("/banks")
-	.get(UserAuth, getCachedProduct, getListOfBanks)
+	.get(UserAuth, getCachedProduct,apiLimiterTen, getListOfBanks)
 	.post(
 		UserAuth,
 		UserNonApiAuth,
+		apiLimiterTen,
 		[
 			check("bank_code", "Account bank name/code is required").isNumeric(),
 			check("account_number", "Account number is required").isNumeric(),

@@ -17,7 +17,7 @@ const apiLimiterDouble = rateLimit({
 });
 
 const apiLimiterFive = rateLimit({
-	windowMs: 0.5 * 60 * 1000,
+	windowMs: 1 * 60 * 1000,
 	max: 100 * 5,
 	standardHeaders: true,
 	legacyHeaders: false,
@@ -32,4 +32,21 @@ const apiLimiterTen = rateLimit({
 	skipFailedRequests: true,
 });
 
-export { apiLimiter, apiLimiterDouble, apiLimiterFive, apiLimiterTen };
+const apiLimiterNone = rateLimit({
+	windowMs: 1 * 60 * 1000,
+	max: async (req, res) => {
+		if (req.user?.privilege === "reseller" && req?.userAuth === "api") return 0;
+		else return 100 * 10;
+	},
+	standardHeaders: true,
+	legacyHeaders: false,
+	skipFailedRequests: true,
+});
+
+export {
+	apiLimiter,
+	apiLimiterDouble,
+	apiLimiterFive,
+	apiLimiterTen,
+	apiLimiterNone,
+};
