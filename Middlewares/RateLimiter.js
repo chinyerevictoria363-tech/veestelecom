@@ -26,10 +26,7 @@ const apiLimiterFive = rateLimit({
 
 const apiLimiterTen = rateLimit({
 	windowMs: 1 * 60 * 1000,
-	max: async (req, res) => {
-		if (req.user?.privilege === "reseller" && req?.userAuth === "api") return 0;
-		else return 100 * 10;
-	},
+	max: 100 * 10,
 	standardHeaders: true,
 	legacyHeaders: false,
 	skipFailedRequests: true,
