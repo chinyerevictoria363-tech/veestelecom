@@ -29,7 +29,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
-		apiLimiterNone,
+		// apiLimiterNone,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("network", "Network is required").notEmpty(),

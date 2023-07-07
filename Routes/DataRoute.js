@@ -23,7 +23,9 @@ let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive, apiLimiterNone,  getNormalDataBundles)
+	.get(UserAuth, UserActive,
+		//  apiLimiterNone,
+		   getNormalDataBundles)
 	.post(
 		UserAuth,
 		UserActive,
@@ -56,7 +58,7 @@ router.route("/direct-bundles").get(
 	UserActive,
 	UserNonApiAuth,
 	UserAdminAuth,
-	apiLimiterTen,
+	// apiLimiterTen,
 	getNormalDataBundles
 );
 
@@ -65,7 +67,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
-		apiLimiterNone,
+		// apiLimiterNone,
 		[
 			check("planId", "Provider Plan Id required").notEmpty(),
 			check("phone", "Phone number is required").isMobilePhone("en-NG"),
