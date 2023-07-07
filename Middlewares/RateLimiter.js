@@ -17,7 +17,7 @@ const apiLimiterDouble = rateLimit({
 });
 
 const apiLimiterFive = rateLimit({
-	windowMs: 1 * 60 * 1000,
+	windowMs: 0.5 * 60 * 1000,
 	max: 100 * 5,
 	standardHeaders: true,
 	legacyHeaders: false,
@@ -25,7 +25,7 @@ const apiLimiterFive = rateLimit({
 });
 
 const apiLimiterTen = rateLimit({
-	windowMs: 1 * 60 * 1000,
+	windowMs: 0.1 * 60 * 1000,
 	max: 100 * 10,
 	standardHeaders: true,
 	legacyHeaders: false,
