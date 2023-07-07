@@ -13,7 +13,11 @@ import NodeCache from "node-cache";
 
 // Import
 import connectDB from "./Middlewares/Db.js";
-import { apiLimiter, apiLimiterDouble } from "./Middlewares/RateLimiter.js";
+import {
+	apiLimiter,
+	apiLimiterDouble,
+	apiLimiterFive,
+} from "./Middlewares/RateLimiter.js";
 import UserRoute from "./Routes/UserRoute.js";
 import FileRoute from "./Routes/FileUpload.js";
 import WalletRoute from "./Routes/WalletRoute.js";
@@ -77,30 +81,29 @@ app.get("/", async (req, res) => {
 
 schedule.scheduleJob("0 */1 * * *", async () => scheduledUpdateProviderPrice());
 
-
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
-app.use("/api/v1/airtime", apiLimiterDouble, AirtimeRoute);
-app.use("/api/v1/airtime_pin", apiLimiter, AirtimePinRoute);
-app.use("/api/v1/biller", apiLimiter, BillerRoute);
+app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);
+app.use("/api/v1/airtime_pin", apiLimiterFive, AirtimePinRoute);
+app.use("/api/v1/biller", apiLimiterFive, BillerRoute);
 app.use("/api/v1/biz", apiLimiter, BizVerification);
 app.use("/api/v1/category", apiLimiter, CategoryRoute);
-app.use("/api/v1/cables", apiLimiter, CablesRoute);
-app.use("/api/v1/data", apiLimiterDouble, DataRoute);
-app.use("/api/v1/electricity", apiLimiter, ElectricityRoute);
-app.use("/api/v1/education", apiLimiter, EducationRoute);
+app.use("/api/v1/cables", apiLimiterDouble, CablesRoute);
+app.use("/api/v1/data", apiLimiterFive, DataRoute);
+app.use("/api/v1/electricity", apiLimiterDouble, ElectricityRoute);
+app.use("/api/v1/education", apiLimiterDouble, EducationRoute);
 app.use("/api/v1/faqs", apiLimiter, FaqRoute);
 app.use("/api/v1/feedback", apiLimiter, ContactRoute);
 app.use("/api/v1/file", apiLimiter, FileRoute);
 app.use("/api/v1/keys", apiLimiter, ApiKeyRoute);
-app.use("/api/v1/network", apiLimiter, NetworkRoute);
+app.use("/api/v1/network", apiLimiterDouble, NetworkRoute);
 app.use("/api/v1/notification", apiLimiter, NotificationRoute);
-app.use("/api/v1/product", apiLimiter, ProductRoute);
+app.use("/api/v1/product", apiLimiterDouble, ProductRoute);
 app.use("/api/v1/settings", apiLimiter, SettingsRoute);
 app.use("/api/v1/slider", apiLimiter, SliderRoute);
 app.use("/api/v1/transactions", apiLimiterDouble, TransactionsRoute);
 app.use("/api/v1/upgrade", apiLimiter, UpgradeRoute);
 app.use("/api/v1/usecase", apiLimiter, UseCaseRoute);
-app.use("/api/v1/user", apiLimiterDouble, UserRoute);
+app.use("/api/v1/user", apiLimiterFive, UserRoute);
 app.use("/api/v1/wallet", apiLimiterDouble, WalletRoute);
 
 // Page not found.

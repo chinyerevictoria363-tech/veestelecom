@@ -14,4 +14,11 @@ const apiLimiterDouble = rateLimit({
 	legacyHeaders: false,
 });
 
-export { apiLimiter, apiLimiterDouble };
+const apiLimiterFive = rateLimit({
+	windowMs: 1 * 60 * 1000,
+	max: 60 * 5,
+	standardHeaders: true,
+	legacyHeaders: false,
+});
+
+export { apiLimiter, apiLimiterDouble, apiLimiterFive };
