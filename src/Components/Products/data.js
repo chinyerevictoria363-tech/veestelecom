@@ -396,7 +396,7 @@ const MakePin = ({ isOpen, back }) => {
 };
 
 const TransferHistory = () => {
-	const { data, getServicesHistory } = useContext(GlobalState);
+	const { data, getServicesHistory, getReload } = useContext(GlobalState);
 	let [state, setState] = useState(null),
 		[thisData, setThisData] = useState(null);
 
@@ -409,13 +409,45 @@ const TransferHistory = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	let [loading, setLoading] = useState(false);
+	let [loading, setLoading] = useState(false),
+		[search, setSearch] = useState("");
+
+	useEffect(() => {
+		if (search) {
+			document.getElementById("Search").addEventListener("search", () => {
+				getReload();
+			});
+			let handleSubmit = async () => {
+				if (!search) return;
+
+				await getServicesHistory("data", {
+					search,
+				});
+			};
+			handleSubmit();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [search]);
+
+	useEffect(() => {
+		if (data.isFound) {
+			setState(data.mainSearch);
+		} else setState(data.data);
+	}, [data.data, data.isFound, data.mainSearch]);
+
+	useEffect(() => {
+		getReload();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let handleLoadMore = async () => {
 		setLoading(true);
 
 		await getServicesHistory("data", {
 			limit: Number(data?.paginate?.nextPage * data?.paginate?.limit),
+			search,
 		});
+
 		setLoading(false);
 	};
 
@@ -423,6 +455,17 @@ const TransferHistory = () => {
 
 	return (
 		<div className="py-5">
+			<div className="w-50 w50 mb-3">
+				<input
+					type="search"
+					name="search"
+					id="Search"
+					className="form-control w-100 py-3 borderColor2"
+					placeholder="Type here to search"
+					value={search}
+					onChange={e => setSearch(e.target.value)}
+				/>
+			</div>
 			<NewPaginate
 				state={state}
 				setState={setState}
@@ -444,9 +487,12 @@ const TransferHistory = () => {
 					}
 				}
 			/>
-			<BottomTab state={state} paginate={data?.paginate} />
+			<BottomTab
+				state={state}
+				paginate={search ? data?.search_paginate : data?.paginate}
+			/>
 			<LoadMore
-				next={data?.paginate?.next}
+				next={search ? data?.search_paginate?.next : data?.paginate?.next}
 				handleLoadMore={handleLoadMore}
 				loading={loading}
 			/>

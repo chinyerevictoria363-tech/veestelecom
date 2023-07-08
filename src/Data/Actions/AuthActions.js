@@ -48,6 +48,7 @@ import {
 import { getSettings } from "../Reducer/SettingsReducer";
 import { getUseCase } from "../Reducer/UseCaseReducer";
 import {
+	getServicesHistory,
 	getWalletBalance,
 	// getServicesHistoryPending,
 } from "./GeneralAction";
@@ -99,6 +100,9 @@ export const loadUser = () => async dispatch => {
 			dispatch(getAllUserPrivileges());
 			dispatch(manageManualBanks("get"));
 			dispatch(getBillerFunding());
+			dispatch(getServicesHistory("all", { streamline: "month" }));
+			dispatch(getServicesHistory("all", { streamline: "day" }));
+			dispatch(getServicesHistory("all"));
 			if (process.env.REACT_APP_NAME !== "Honour World") {
 				dispatch(getHonourworld());
 				dispatch(getBillerData("honourworld"));
