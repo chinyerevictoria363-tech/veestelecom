@@ -329,21 +329,47 @@ const Airtime = () => {
 export default Airtime;
 
 const AirtimePinHistory = () => {
-	let { airtimes_pin, getServicesHistory } = useContext(GlobalState);
+	let { airtimes_pin, getServicesHistory, getReload } = useContext(GlobalState);
 
 	let [data, setData] = useState(null),
 		[thisData, setThisData] = useState(null);
 
-		useEffect(() => {
-			getServicesHistory("airtime_pin");
-			// eslint-disable-next-line react-hooks/exhaustive-deps
-		}, []);
+	let [loading, setLoading] = useState(false),
+		[search, setSearch] = useState("");
 
 	useEffect(() => {
-		setData(airtimes_pin?.airtime);
-	}, [airtimes_pin?.airtime]);
+		if (search) {
+			document.getElementById("Search").addEventListener("search", () => {
+				getReload();
+			});
+			let handleSubmit = async () => {
+				if (!search) return;
 
-	let [loading, setLoading] = useState(false);
+				await getServicesHistory("airtime", {
+					search,
+				});
+			};
+			handleSubmit();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [search]);
+
+	useEffect(() => {
+		if (airtimes_pin.isFound) {
+			setData(airtimes_pin.mainSearch);
+		} else setData(airtimes_pin.airtime);
+	}, [airtimes_pin.airtime, airtimes_pin.isFound, airtimes_pin.mainSearch]);
+
+	useEffect(() => {
+		getReload();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
+		getServicesHistory("airtime_pin");
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
 	let handleLoadMore = async () => {
 		setLoading(true);
 
@@ -351,6 +377,7 @@ const AirtimePinHistory = () => {
 			limit: Number(
 				airtimes_pin?.paginate?.nextPage * airtimes_pin?.paginate?.limit
 			),
+			search,
 		});
 		setLoading(false);
 	};
@@ -360,47 +387,17 @@ const AirtimePinHistory = () => {
 
 	return (
 		<div className="pb-5 my-5">
-			{/* <div className="bland row mx-0 p-3 text-capitalize">
-				<div className="col textTrunc fontReduce d-none d-md-flex">ID</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">network</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
-					date
-				</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">Number</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">amount</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">status</div>
+			<div className="w-50 w50 mb-3">
+				<input
+					type="search"
+					name="search"
+					id="Search"
+					className="form-control w-100 py-3 borderColor2"
+					placeholder="Type here to search"
+					value={search}
+					onChange={e => setSearch(e.target.value)}
+				/>
 			</div>
-			<div className="bg-white row mx-0">
-				{data?.length === 0 ? (
-					<></>
-				) : (
-					data?.map((item, index) => (
-						<div key={index} className="row mx-0 py-3 border-bottom">
-							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{item?.item_id}
-							</div>
-							<div className="col textTrunc fontReduce2 my-auto">
-								{item?.properties?.network}
-							</div>
-							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L")}
-							</div>
-							<div className="col textTrunc fontReduce2 my-auto">
-								{item?.properties?.phone}
-							</div>
-							<div className="col textTrunc fontReduce2 my-auto">
-								{numberWithCommas(item?.properties?.amount)}
-							</div>
-							<div
-								className={`col textTrunc fontReduce2 text-capitalize my-auto ${
-									item?.status ? "text-success" : "text-danger"
-								}`}>
-								{item?.statusText}
-							</div>
-						</div>
-					))
-				)}
-			</div> */}
 			<NewPaginate
 				state={data}
 				setState={setData}
@@ -422,9 +419,18 @@ const AirtimePinHistory = () => {
 					}
 				}
 			/>
-			<BottomTab state={data} paginate={airtimes_pin?.paginate} />
+			<BottomTab
+				state={data}
+				paginate={
+					search ? airtimes_pin?.search_paginate : airtimes_pin?.paginate
+				}
+			/>
 			<LoadMore
-				next={airtimes_pin?.paginate?.next}
+				next={
+					search
+						? airtimes_pin?.search_paginate?.next
+						: airtimes_pin?.paginate?.next
+				}
 				handleLoadMore={handleLoadMore}
 				loading={loading}
 			/>
