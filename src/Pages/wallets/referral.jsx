@@ -129,39 +129,39 @@ const ReferedUser = () => {
   };
 
   return (
-    <div className="py-5">
-      <MainRanger setRange={setRange} range={range} />
-      <div className="bland row mx-0 py-3 px-0 text-capitalize">
-        <div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
-        <div className="col textTrunc fontReduce fw-bold Lexend">date</div>
-        <div className="col textTrunc fontReduce fw-bold Lexend">User</div>
-      </div>
-      <div className="bland2 row mx-0">
-        {currentItems?.length === 0 ? (
-          <EmptyComponent subtitle={`Referral list is empty`} />
-        ) : (
-          currentItems?.map((item, index) => (
-            <div key={index} className="row mx-0 py-3 px-0">
-              <div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
-                {index + 1}
-              </div>
-              <div className="col textTrunc fontReduce2 my-auto">
-                {moment(item?.createdAt).format("DD/MM/YYYY HH:mm A")}
-              </div>
-              <div className="col textTrunc fontReduce2 my-auto">
-                {item?.user?.firstName} {item?.user?.lastName}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-      <MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
-      <BottomTab state={state} paginate={referral?.general_paginate} />
-      <LoadMore
-        next={referral?.general_paginate?.next}
-        handleLoadMore={handleLoadMore}
-        loading={loading}
-      />
-    </div>
-  );
+		<div className="py-5">
+			<MainRanger setRange={setRange} range={range} />
+			<div className="bland row mx-0 py-3 px-0 text-capitalize">
+				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
+				<div className="col textTrunc fontReduce fw-bold Lexend">User</div>
+			</div>
+			<div className="bland2 row mx-0">
+				{currentItems?.length === 0 ? (
+					<EmptyComponent subtitle={`Referral list is empty`} />
+				) : (
+					currentItems?.map((item, index) => (
+						<div key={index} className="row mx-0 py-3 px-0">
+							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
+								{index + 1}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto">
+								{moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")}
+							</div>
+							<div className="col textTrunc fontReduce2 my-auto">
+								{item?.user?.firstName} {item?.user?.lastName}
+							</div>
+						</div>
+					))
+				)}
+			</div>
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			<BottomTab state={state} paginate={referral?.general_paginate} />
+			<LoadMore
+				next={referral?.general_paginate?.next}
+				handleLoadMore={handleLoadMore}
+				loading={loading}
+			/>
+		</div>
+	);
 };
