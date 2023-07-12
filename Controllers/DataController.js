@@ -891,10 +891,16 @@ export const buyDataBundle = async (req, res) => {
 		)
 			factorPrice = Number(findPlanId?.topuserPrice);
 
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
 		try {
 			var item_id = await getSerialNo(res, TransactionModel, "TN|D", {
 				user: req?.user?._id,
 				type: "data",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -930,12 +936,12 @@ export const buyDataBundle = async (req, res) => {
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -967,7 +973,9 @@ export const buyDataBundle = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -1006,7 +1014,7 @@ export const buyDataBundle = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -1051,7 +1059,7 @@ export const buyDataBundle = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
 		}
@@ -2358,6 +2366,9 @@ export const buyDataBundle = async (req, res) => {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });

@@ -54,7 +54,9 @@ export const RegisterUser = async (req, res) => {
 		const checkEmail = await UserModel.findOne({ email: email?.toLowerCase() });
 		if (checkEmail) errArr.push({ msg: "Email exist", param: "email" });
 
-		const checkTelephone = await UserModel.findOne({ telephone });
+		const checkTelephone = await UserModel.findOne({
+			telephone: telephone?.replace(/" "/g, ""),
+		});
 		if (checkTelephone)
 			errArr.push({ msg: "Telephone number exist", param: "telephone" });
 
@@ -100,7 +102,7 @@ export const RegisterUser = async (req, res) => {
 			firstName,
 			lastName,
 			email: email?.toLowerCase(),
-			telephone,
+			telephone: telephone?.replace(/" "/g, ""),
 			password: savePassword,
 			referralCode: referralCode?.toUpperCase(),
 		};
@@ -141,7 +143,9 @@ export const RegisterUser = async (req, res) => {
 				do {
 					var wallet_id =
 						levelCheck === 1
-							? telephone?.slice(telephone?.length - 10)
+							? telephone
+									?.replace(/" "/g, "")
+									?.slice(telephone?.replace(/" "/g, "")?.length - 10)
 							: getUniquePasscode(10);
 
 					var checkWalletId = await WalletModel.findOne({ wallet_id });
@@ -340,7 +344,7 @@ export const LoginUser = async (req, res) => {
 					400,
 					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
 						findLogin?.duration
-					)}`,
+					)}. Or you contact admin for a resolution`,
 					"login"
 				);
 			}
@@ -381,7 +385,7 @@ export const LoginUser = async (req, res) => {
 					400,
 					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
 						moment().add(3, "h")
-					)}`,
+					)}. Or you contact admin for a resolution`,
 					"login"
 				);
 			} else
@@ -1393,9 +1397,84 @@ export const getUsers = async (req, res) => {
 			.sorting();
 
 		let data = await features.query
-				.select("-password -token")
-				.populate("wallet"),
-			walletValue = [],
+			.select("-password -token")
+			.populate("wallet");
+
+		let totalData = await UserModel.find(find).populate("wallet");
+
+		let paginate = pagination(
+			totalData?.length,
+			req?.query?.page,
+			req?.query?.limit,
+			data.length
+		);
+
+		let main = {
+			data,
+			paginate,
+			search,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 5
+		);
+
+		res.json(main);
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const getUserTotalAmount = async (req, res) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		if (req?.userAuth === "api")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for api channel",
+				"auth"
+			);
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { type } = req?.query;
+
+		let typeArr = [
+			"superadmin",
+			"manager",
+			"accountant",
+			"developer",
+			"reseller",
+			"topuser",
+			"user",
+			"marketer",
+		];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Invalid user privilege type",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let find = { privilege: type };
+		let walletValue = [],
 			bonusValue = [],
 			commissionValue = [],
 			referralValue = [],
@@ -1427,19 +1506,9 @@ export const getUsers = async (req, res) => {
 		let referral = referralValue?.reduce((a, i) => (a += Number(i)), 0);
 		let transactions = transactionValue?.reduce((a, i) => (a += Number(i)), 0);
 
-		let paginate = pagination(
-			totalData?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			data.length
-		);
-
 		let main = {
-			data,
-			paginate,
 			wallet,
 			transactions,
-			search,
 			bonus,
 			commission,
 			referral,

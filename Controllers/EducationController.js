@@ -21,8 +21,7 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import { referralSystem } from "./ElectricityController.js";
 import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
-
-
+import moment from "moment";
 
 export const createEducationPlan = async (req, res) => {
 	try {
@@ -403,16 +402,6 @@ export const generateEducationPin = async (req, res) => {
 				"numberOfPin"
 			);
 
-		try {
-			var item_id = await getSerialNo(res, TransactionModel, "TN|ED", {
-				user: req?.user?._id,
-				type: "education",
-			});
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message);
-		}
-
 		let nameType = "",
 			resBuy,
 			dataRes;
@@ -474,12 +463,12 @@ export const generateEducationPin = async (req, res) => {
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -511,7 +500,9 @@ export const generateEducationPin = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -550,7 +541,7 @@ export const generateEducationPin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -595,9 +586,25 @@ export const generateEducationPin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
+		}
+
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, "TN|ED", {
+				user: req?.user?._id,
+				type: "education",
+				createdAt: {
+					$gte: date,
+				},
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
 		}
 
 		let update1 =
@@ -826,7 +833,6 @@ export const generateEducationPin = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						
 						console.log({ errorAPI: resBuy?.data }, "education", nameType);
 						let er = dataRes?.msg;
 						return ErrorResponse(res, 400, null, null, null, {
@@ -895,7 +901,6 @@ export const generateEducationPin = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 
-					
 					console.log({ errorAPI: resErr }, "education", nameType, {
 						main: resErr?.content?.errors,
 					});
@@ -1032,7 +1037,7 @@ export const generateEducationPin = async (req, res) => {
 								code: dataRes?.code,
 							});
 							newTransactionFailed?.save();
-							
+
 							console.log({ errorAPI: resBuy?.data }, "education", nameType);
 							let er = resBuy?.data?.api_response;
 							return ErrorResponse(res, 400, null, null, null, {
@@ -1140,7 +1145,7 @@ export const generateEducationPin = async (req, res) => {
 						)} for numberOfPin: ${numberOfPin}`,
 					});
 					newTransactionFailed?.save();
-					
+
 					let er = resErr?.error
 						? resErr?.error?.[0]
 						: error?.message
@@ -1426,6 +1431,9 @@ export const generateEducationPin = async (req, res) => {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -1465,6 +1473,9 @@ export const generateEducationPin = async (req, res) => {
 			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
 				user: req?.user?._id,
 				title: "commission",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });

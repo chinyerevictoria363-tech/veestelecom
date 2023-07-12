@@ -11,6 +11,7 @@ import {
 	getUserDetails,
 	getUsers,
 	getUsersWalletPurchase,
+	getUserTotalAmount,
 	LoginUser,
 	RegisterAdmin,
 	RegisterUser,
@@ -167,7 +168,12 @@ router.route("/logout").post(UserAuth, async (req, res) => {
 	}
 });
 
-router.post("/otp", apiLimiter, [check("otp", "Otp required").notEmpty()], confirmEmail2);
+router.post(
+	"/otp",
+	apiLimiter,
+	[check("otp", "Otp required").notEmpty()],
+	confirmEmail2
+);
 
 router.post(
 	"/register-agent",
@@ -182,7 +188,9 @@ router.post(
 	RegisterAdmin
 );
 
-router.route("/manage-referral").get(UserAuth, UserNonApiAuth,apiLimiterTen, getReferrals);
+router
+	.route("/manage-referral")
+	.get(UserAuth, UserNonApiAuth, apiLimiterTen, getReferrals);
 
 router
 	.route("/manage-users")
@@ -190,7 +198,8 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiterTen,[query("type", "User privilege case required").notEmpty()],
+		apiLimiterTen,
+		[query("type", "User privilege case required").notEmpty()],
 		getUsers
 	)
 	.post(
@@ -212,7 +221,15 @@ router
 
 router
 	.route("/manage-users/all-users")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth,apiLimiterTen, getAllUsers);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, apiLimiterTen, getAllUsers)
+	.put(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		apiLimiterTen,
+		[query("type", "User privilege case required").notEmpty()],
+		getUserTotalAmount
+	);
 
 router
 	.route("/manage-users/:user")

@@ -15,6 +15,7 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { client } from "../Server.js";
+import moment from 'moment'
 
 export const getBankAccountName = async (req, res) => {
 	try {
@@ -298,8 +299,13 @@ export const addConversion = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 		try {
-			var item_id = await getSerialNo(res, AirtimeConverter, "AC", {
-				user: req?.user?._id,
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
+		var item_id = await getSerialNo(res, AirtimeConverter, "AC", {
+			user: req?.user?._id,
+			createdAt: {
+									$gte: date,
+								},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -478,9 +484,14 @@ export const successUpdate = async (req, res) => {
 				network: findId?.network?.toUpperCase(),
 			});
 			try {
-				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
-					user: findId?.user,
-					title: "wallet",
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
+		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+			user: findId?.user,
+			title: "wallet",
+			createdAt: {
+									$gte: date,
+								},
 				});
 			} catch (error) {
 				console.log({ error: error.message });

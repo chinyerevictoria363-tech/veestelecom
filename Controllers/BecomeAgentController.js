@@ -12,6 +12,7 @@ import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import ReferralModel from "../Models/ReferralModel.js";
+import moment from 'moment'
 
 export const becomeAnAgentTopUser = async (req, res) => {
 	try {
@@ -258,9 +259,14 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 		}
 
 		try {
-			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
-				user,
-				title: "wallet",
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+			user,
+			title: "wallet",
+			createdAt: {
+									$gte: date,
+								},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -342,9 +348,14 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 
 				if (walletUser) {
 					try {
-						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
-							user: walletUser?.user,
-							title: "referral",
+					let today = moment(moment().subtract(24, "hours"));
+					let date = today.toISOString();
+		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+			user: walletUser?.user,
+			title: "referral",
+			createdAt: {
+									$gte: date,
+								},
 						});
 					} catch (error) {
 						console.log({ error: error.message });

@@ -15,6 +15,7 @@ import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import bcrypt from "bcryptjs";
 import UseCaseModel from "../Models/UseCaseModel.js";
+import moment from 'moment'
 
 export const buyAirtime = async (req, res) => {
 	try {
@@ -76,17 +77,8 @@ export const buyAirtime = async (req, res) => {
 				"amount"
 			);
 
-		try {
-			var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
-				user: req?.user?._id,
-				type: "airtime",
-			});
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message);
-		}
-
-		let nameType = "",
+			
+			let nameType = "",
 			resBuy,
 			dataRes;
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
@@ -126,9 +118,25 @@ export const buyAirtime = async (req, res) => {
 				},
 			]);
 
-		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: nameType, $options: "i" },
-		});
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
+			
+			try {
+				var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
+					user: req?.user?._id,
+					type: "airtime",
+					createdAt: {
+						$gte: date,
+					},
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+			
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: nameType, $options: "i" },
+			});
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);
@@ -150,12 +158,12 @@ export const buyAirtime = async (req, res) => {
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -187,7 +195,9 @@ export const buyAirtime = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -226,7 +236,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -271,7 +281,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
 		}
@@ -1504,6 +1514,9 @@ export const buyAirtime = async (req, res) => {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -1562,6 +1575,9 @@ export const buyAirtime = async (req, res) => {
 			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
 				user: req?.user?._id,
 				title: "commission",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -1795,12 +1811,12 @@ export const generateAirtimePin = async (req, res) => {
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet");
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -1832,7 +1848,9 @@ export const generateAirtimePin = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -1871,7 +1889,7 @@ export const generateAirtimePin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -1916,7 +1934,7 @@ export const generateAirtimePin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
 		}
@@ -1952,7 +1970,7 @@ export const generateAirtimePin = async (req, res) => {
 											item?.network_name?.toUpperCase() ===
 											network?.toUpperCase()
 									)
-									?.find?.(item => Number(item?.amount))?.id
+									?.find?.(item => Number(item?.amount) === Number(amount))?.id
 							),
 							name_on_card: name,
 						},
@@ -2037,7 +2055,7 @@ export const generateAirtimePin = async (req, res) => {
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
 						});
 						newTransactionFailed?.save();
-						
+
 						let er = resBuy?.data?.api_response;
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
@@ -2141,7 +2159,7 @@ export const generateAirtimePin = async (req, res) => {
 						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
 					});
 					newTransactionFailed?.save();
-					
+
 					let er = resErr?.error
 						? Array?.isArray(resErr?.error?.[0])
 							? resErr?.error?.[0]

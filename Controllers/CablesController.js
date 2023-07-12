@@ -20,6 +20,7 @@ import { dataValidationControl } from "./UserController.js";
 import bcrypt from "bcryptjs";
 import ReferralModel from "../Models/ReferralModel.js";
 import { client } from "../Server.js";
+import moment from "moment";
 
 export const validateCablesIUC = async (req, res) => {
 	try {
@@ -1220,10 +1221,16 @@ export const buyCablesPlan = async (req, res) => {
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
 		try {
 			var item_id = await getSerialNo(res, TransactionModel, `TN|C`, {
 				user: req?.user?._id,
 				type: "cables",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -2113,6 +2120,9 @@ export const buyCablesPlan = async (req, res) => {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -2152,6 +2162,9 @@ export const buyCablesPlan = async (req, res) => {
 			var commission_item_id = await getSerialNo(res, WalletHistory, `WH|C`, {
 				user: req?.user?._id,
 				title: "commission",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });

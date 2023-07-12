@@ -21,7 +21,7 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import ReferralModel from "../Models/ReferralModel.js";
 import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
-
+import moment from "moment";
 
 export const buyElectricity = async (req, res) => {
 	try {
@@ -126,16 +126,6 @@ export const buyElectricity = async (req, res) => {
 			}
 		}
 
-		try {
-			var item_id = await getSerialNo(res, TransactionModel, "TN|E", {
-				user: req?.user?._id,
-				type: "electricity",
-			});
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message);
-		}
-
 		let nameType = "",
 			resBuy,
 			dataRes;
@@ -173,12 +163,12 @@ export const buyElectricity = async (req, res) => {
 
 		if (req?.userDomain === "test") {
 			if (Number(factorPrice) > Number(wallet?.test_available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet")
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
-				return ErrorResponse(res, 400, "Insuffient wallet fund", "wallet")
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
 		if (nameType === "husmo") {
@@ -210,7 +200,9 @@ export const buyElectricity = async (req, res) => {
 						msg: "Service is not available at the moment, kindly check back later",
 						param: "biller",
 						details:
-							req?.userAuth === "api" ? "" : "Insuffient fund on husmo account",
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -249,7 +241,7 @@ export const buyElectricity = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on honourworld account",
+								: "Insufficient fund on honourworld account",
 					},
 				]);
 		}
@@ -294,9 +286,25 @@ export const buyElectricity = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insuffient fund on vtpass account",
+								: "Insufficient fund on vtpass account",
 					},
 				]);
+		}
+
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, "TN|E", {
+				user: req?.user?._id,
+				type: "electricity",
+				createdAt: {
+					$gte: date,
+				},
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
 		}
 
 		let update1 =
@@ -1203,6 +1211,9 @@ export const buyElectricity = async (req, res) => {
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -1242,6 +1253,9 @@ export const buyElectricity = async (req, res) => {
 			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
 				user: req?.user?._id,
 				title: "commission",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });

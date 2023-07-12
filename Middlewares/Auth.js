@@ -383,7 +383,7 @@ export const UserLoginTimer = async (req, res, next) => {
 					403,
 					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
 						findLogin?.duration
-					)}`,
+					)}. Or you contact admin for a resolution`,
 					"login"
 				);
 			}

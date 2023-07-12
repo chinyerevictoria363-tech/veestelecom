@@ -517,9 +517,14 @@ export const moveBonus = async (req, res) => {
 			return ErrorResponse(res, 400, "You do not have any bonus available");
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|B", {
 				user: req?.user?._id,
 				title: "bonus",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -542,9 +547,14 @@ export const moveBonus = async (req, res) => {
 		await newWallet?.save();
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -620,9 +630,14 @@ export const moveCommission = async (req, res) => {
 			);
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
 				user: req?.user?._id,
 				title: "commission",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -645,9 +660,14 @@ export const moveCommission = async (req, res) => {
 		await newWallet?.save();
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -746,9 +766,14 @@ export const addWallet = async (req, res) => {
 		);
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: findUser?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -960,9 +985,14 @@ export const transferFund = async (req, res) => {
 		}
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -994,9 +1024,14 @@ export const transferFund = async (req, res) => {
 		await newWallet?.save();
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: findWallet2?.user,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -2229,9 +2264,14 @@ export const WebhookFlutterwave = async (req, res) => {
 
 			if (res1 && res1?.data?.status === "successful") {
 				try {
+					let today = moment(moment().subtract(24, "hours"));
+					let date = today.toISOString();
 					var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 						user: walletId?.user,
 						title: "wallet",
+						createdAt: {
+							$gte: date,
+						},
 					});
 				} catch (error) {
 					console.log({ error: error.message });
@@ -2383,6 +2423,8 @@ export const WebhookLinkPaystack = async (req, res) => {
 						});
 
 						try {
+							let today = moment(moment().subtract(24, "hours"));
+							let date = today.toISOString();
 							var wallet_item_id = await getSerialNo(
 								res,
 								WalletHistory,
@@ -2390,6 +2432,9 @@ export const WebhookLinkPaystack = async (req, res) => {
 								{
 									user: findPender?.user,
 									title: "wallet",
+									createdAt: {
+										$gte: date,
+									},
 								}
 							);
 						} catch (error) {
@@ -2438,9 +2483,14 @@ export const WebhookLinkPaystack = async (req, res) => {
 					var walletId = await WalletModel.findOne({ user: userFind?._id });
 
 					try {
+						let today = moment(moment().subtract(24, "hours"));
+						let date = today.toISOString();
 						var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 							user: userFind?._id,
 							title: "wallet",
+							createdAt: {
+								$gte: date,
+							},
 						});
 					} catch (error) {
 						console.log({ error: error.message });
@@ -2583,9 +2633,14 @@ export const WebhookMonnify = async (req, res) => {
 
 		if (!findPender && walletId) {
 			try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 					user: walletId?.user,
 					title: "wallet",
+					createdAt: {
+						$gte: date,
+					},
 				});
 			} catch (error) {
 				console.log({ error: error.message });
@@ -2853,9 +2908,14 @@ export const fundWallet = async (req, res) => {
 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
 
 			try {
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
 				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 					user: req?.user?._id,
 					title: "wallet",
+					createdAt: {
+						$gte: date,
+					},
 				});
 			} catch (error) {
 				console.log({ error: error.message });
@@ -3527,9 +3587,14 @@ export const giveBonus = async (req, res) => {
 			var findWallet = await WalletModel.findOne({ user: users?.[i]?._id });
 
 			try {
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
 				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|B`, {
 					user: users?.[i]?._id,
 					title: "bonus",
+					createdAt: {
+						$gte: date,
+					},
 				});
 			} catch (error) {
 				console.log({ error: error.message });
@@ -3639,9 +3704,14 @@ export const moveReferral = async (req, res) => {
 			return ErrorResponse(res, 400, "You do not have any referral available");
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|R`, {
 				user: req?.user?._id,
 				title: "referral",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -3663,9 +3733,14 @@ export const moveReferral = async (req, res) => {
 		await newWallet?.save();
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -4338,9 +4413,14 @@ export const fundWalletFlutterwave = async (req, res) => {
 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
 
 			try {
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
 				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 					user: req?.user?._id,
 					title: "wallet",
+					createdAt: {
+						$gte: date,
+					},
 				});
 			} catch (error) {
 				console.log({ error: error.message });
@@ -4459,9 +4539,14 @@ export const generateTransactionReference = async (req, res) => {
 				"cardFundingMax"
 			);
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -4823,9 +4908,14 @@ export const initiateBudpayFunding = async (req, res) => {
 			);
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -4996,9 +5086,14 @@ export const debitWallet = async (req, res) => {
 		);
 
 		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: findUser?._id,
 				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
