@@ -78,7 +78,7 @@ const ManageWallet = () => {
 export default ManageWallet;
 
 const EachSectorBalance = ({ sector, sectorName }) => {
-	let { nairaSign, numberWithCommas } = useContext(GlobalState);
+	let { nairaSign, numberWithCommas, allUsers } = useContext(GlobalState);
 	return (
 		<div className="col-12 col-md-6 p-3 mb-3">
 			<div className="walletDiv rounded20 p-3 px-md-5">
@@ -87,27 +87,39 @@ const EachSectorBalance = ({ sector, sectorName }) => {
 						<h3 className="fontReduceMini">{[sectorName]} Wallet balance</h3>
 						<h1 className={`fw-bold text3 textMini`}>
 							{nairaSign}{" "}
-							{sector?.wallet
-								? numberWithCommas(Number(sector?.wallet).toFixed(2))
-								: 0}
+							{numberWithCommas(
+								Number(
+									allUsers?.details?.[sectorName?.toLowerCase()]?.wallet ||
+										sector?.wallet ||
+										0
+								).toFixed(2)
+							)}
 						</h1>
 						<h3 className="fontReduceMini mt-2">
 							{[sectorName]} Commission balance
 						</h3>
 						<h1 className={`fw-bold text3 textMini`}>
 							{nairaSign}{" "}
-							{sector?.commission
-								? numberWithCommas(Number(sector?.commission).toFixed(2))
-								: 0}
+							{numberWithCommas(
+								Number(
+									allUsers?.details?.[sectorName?.toLowerCase()]?.commission ||
+										sector?.commission ||
+										0
+								).toFixed(2)
+							)}
 						</h1>
 						<h3 className="fontReduceMini mt-2">
 							{[sectorName]} Bonus balance
 						</h3>
 						<h1 className={`fw-bold text3 textMini`}>
 							{nairaSign}{" "}
-							{sector?.bonus
-								? numberWithCommas(Number(sector?.bonus).toFixed(2))
-								: 0}
+							{numberWithCommas(
+								Number(
+									allUsers?.details?.[sectorName?.toLowerCase()]?.bonus ||
+										sector?.bonus ||
+										0
+								).toFixed(2)
+							)}
 						</h1>
 					</div>
 				</div>

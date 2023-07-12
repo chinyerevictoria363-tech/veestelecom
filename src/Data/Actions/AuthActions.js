@@ -53,7 +53,11 @@ import {
 	// getServicesHistoryPending,
 } from "./GeneralAction";
 import { manageManualBanks } from "./NotificationAction";
-import { getAllUserPrivileges, getUserPrivileges } from "./UserActions";
+import {
+	getAllUserPrivileges,
+	getAllUserTransactionAmount,
+	getUserPrivileges,
+} from "./UserActions";
 
 // LOGOUT
 export const logoutUser = () => async dispatch => {
@@ -103,6 +107,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(getServicesHistory("all", { streamline: "month" }));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
 			dispatch(getServicesHistory("all"));
+			dispatch(getAllUserTransactionAmount("user"));
+			dispatch(getAllUserTransactionAmount("topuser"));
+			dispatch(getAllUserTransactionAmount("reseller"));
+			dispatch(getAllUserTransactionAmount("superadmin"));
 			if (process.env.REACT_APP_NAME !== "Honour World") {
 				dispatch(getHonourworld());
 				dispatch(getBillerData("honourworld"));

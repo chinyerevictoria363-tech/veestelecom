@@ -74,6 +74,11 @@ import {
 	PURCHASE_HISTORY_USER,
 	PURCHASE_HISTORY_USER_FAIL,
 	WALLET_HISTORY_USER_FAIL,
+	TRANSACTION_DETAILS,
+	TRANSACTION_DETAILS_USER,
+	TRANSACTION_DETAILS_TOPUSER,
+	TRANSACTION_DETAILS_RESELLER,
+	TRANSACTION_DETAILS_SUPERADMIN,
 } from "../Actions/ActionTypes";
 import { EditData, DeleteData } from "./AuthReducer";
 
@@ -958,6 +963,31 @@ export const AllUsersReducer = (state = initialStateAllUsers, action) => {
 				...state,
 				isFound: false,
 				searchLoading: false,
+			};
+		case TRANSACTION_DETAILS:
+			return {
+				...state,
+				details: { ...state?.details, data },
+			};
+		case TRANSACTION_DETAILS_USER:
+			return {
+				...state,
+				details: { ...state?.details, user: data },
+			};
+		case TRANSACTION_DETAILS_TOPUSER:
+			return {
+				...state,
+				details: { ...state?.details, topuser: data },
+			};
+		case TRANSACTION_DETAILS_RESELLER:
+			return {
+				...state,
+				details: { ...state?.details, reseller: data },
+			};
+		case TRANSACTION_DETAILS_SUPERADMIN:
+			return {
+				...state,
+				details: { ...state?.details, superadmin: data },
 			};
 		case GET_ALL_USERS:
 			return {

@@ -93,6 +93,11 @@ import {
 	SEARCH_USERS_RELOAD,
 	SEARCH_WALLET_RELOAD,
 	SET_SUCCESS,
+	TRANSACTION_DETAILS,
+	TRANSACTION_DETAILS_RESELLER,
+	TRANSACTION_DETAILS_SUPERADMIN,
+	TRANSACTION_DETAILS_TOPUSER,
+	TRANSACTION_DETAILS_USER,
 	UPDATE_ADMIN,
 	WALLET_HISTORY_USER,
 	WALLET_HISTORY_USER_FAIL,
@@ -370,3 +375,28 @@ export const manageUserActiveness =
 			});
 		}
 	};
+
+export const getAllUserTransactionAmount = type => async dispatch => {
+	try {
+		let res = await axios.put(
+			`/api/v1/user/manage-users/all-users?type=${type || "all"}`
+		);
+
+		dispatch({
+			type:
+				type === "user"
+					? TRANSACTION_DETAILS_USER
+					: type === "reseller"
+					? TRANSACTION_DETAILS_RESELLER
+					: type === "topuser"
+					? TRANSACTION_DETAILS_TOPUSER
+					: type === "superadmin"
+					? TRANSACTION_DETAILS_SUPERADMIN
+					: TRANSACTION_DETAILS,
+			payload: res.data,
+		});
+	} catch (err) {
+		if (err) console.log({ err });
+		if (err) console.log(err?.response ? err?.response?.data : err?.message);
+	}
+};
