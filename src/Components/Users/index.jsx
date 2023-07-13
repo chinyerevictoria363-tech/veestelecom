@@ -872,7 +872,7 @@ export const AdminDetails = ({ privilege }) => {
 												? () => {
 														setIsDisable(mainUser);
 												  }
-												: a?.link === "deleted"
+												: a?.link === "delete"
 												? () => {
 														setIsDeleted(mainUser);
 												  }
