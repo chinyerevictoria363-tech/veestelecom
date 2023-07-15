@@ -340,7 +340,7 @@ export const addConversion = async (req, res) => {
 			amount,
 			number_sent_to: send_number?.telephone,
 			credit_mode,
-			returnAmount,
+			returnAmount: Number(returnAmount),
 		});
 
 		await newConvert?.save();
