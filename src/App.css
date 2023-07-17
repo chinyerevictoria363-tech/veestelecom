@@ -205,6 +205,9 @@ body {
 .borderDash {
 	border-top: 1px dashed var(--dark-blue);
 }
+.borderDashAll {
+	border: 1px dashed var(--dark-blue);
+}
 .bg-select {
 	background: var(--light-blue);
 }

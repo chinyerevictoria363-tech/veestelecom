@@ -873,9 +873,9 @@ const PDFPinMode = ({ thisData, date }) => {
 				<div className="printOnly d-none">
 					<div className="row mx-0 g-3">
 						{thisData?.data_pin?.map((item, i) => (
-							<div className="col-6" key={i}>
+							<div className="col-6 border-dash borderDashAll p-2" key={i}>
 								<p className="Lexend text-center">{thisData?.name_on_card}</p>
-								<div className="row mx-0">
+								<div className="row mx-0 px-3 py-2">
 									<div className="col-10">
 										<p className="text-capitalize d-flex justify-content-between my-0">
 											<span>REF: </span>
