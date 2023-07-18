@@ -260,7 +260,7 @@ export const AddNotification = ({ isOpen, back, reply, general }) => {
 			await manageNotify({
 				...state,
 				recipients: isOpen,
-				relpy: reply ? reply : "",
+				reply: reply || "",
 			});
 			setLoading(false);
 			setSubmit(true);
