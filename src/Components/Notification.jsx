@@ -165,7 +165,7 @@ export const AddNotification = ({ isOpen, back, reply }) => {
 			await sendNotification({
 				...state,
 				recipients: [isOpen],
-				relpy: reply ? reply : "",
+				reply: reply || "",
 				type: "notification",
 			});
 			setLoading(false);
