@@ -193,6 +193,31 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/uzobest`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						dstv: data?.cables?.filter(
+							item => item?.type?.toUpperCase() === "DSTV"
+						),
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
 				try {
 					var resp = await axios.get(
@@ -312,6 +337,31 @@ export const getCablesPlan = async (req, res) => {
 						data = resp?.data;
 
 					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/uzobest`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						gotv: data?.cables?.filter(
+							item => item?.type?.toUpperCase() === "GOTV"
+						),
+					};
 				} catch (error) {
 					console.log({ error });
 				}
@@ -437,6 +487,31 @@ export const getCablesPlan = async (req, res) => {
 					returnData = {
 						...returnData,
 						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+
+			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/uzobest`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						startimes: data?.cables?.filter(
+							item => item?.type?.toUpperCase() === "STARTIMES"
+						),
 					};
 				} catch (error) {
 					console.log({ error });

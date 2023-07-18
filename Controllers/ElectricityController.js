@@ -138,9 +138,9 @@ export const buyElectricity = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
 			nameType = "chosen";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
-			nameType = "uzobest";
-		}
+		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+		// 	nameType = "uzobest";
+		// }
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
 			nameType = "honourworld";
 		}

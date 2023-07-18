@@ -22,6 +22,7 @@ import { referralSystem } from "./ElectricityController.js";
 import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
 import moment from "moment";
+import EducationPinModel from "../Models/EducationPinModel.js";
 
 export const createEducationPlan = async (req, res) => {
 	try {
@@ -312,11 +313,25 @@ export const getEducationPlans = async (req, res) => {
 				returnedData?.push(totalEducation?.[d]);
 			}
 		}
+		let newSorted = [];
 
+		if (req?.user?.isAdmin) {
+			for (let g = 0; g < totalEducation.length; g++) {
+				let findAll = await EducationPinModel.find({
+					type: totalEducation?.[g]?._id,
+				}).populate(
+					"type boughtBy",
+					"type _id lastName firstName email avatar"
+				);
+				newSorted = [...newSorted, ...findAll];
+			}
+		}
 		let sender = {
 			msg: "Education plans successfully retrieved",
 			data: returnedData,
+			pins: newSorted,
 		};
+		if (!req?.user?.isAdmin || req?.userAuth === "api") delete sender?.pins;
 
 		res.json(sender);
 	} catch (error) {
@@ -411,6 +426,9 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("inhouse")) {
+			nameType = "inhouse";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -444,6 +462,11 @@ export const generateEducationPin = async (req, res) => {
 			amount = Number(findType?.topuserPrice);
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			findData = await EducationPinModel.find({
+				type: findType?._id,
+				isBought: false,
+			}),
+			newData = findData?.slice(0, Number(numberOfPin)),
 			factorPrice = Number(amount) * Number(numberOfPin);
 
 		if (req?.userAuth !== "api") {
@@ -469,6 +492,18 @@ export const generateEducationPin = async (req, res) => {
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
+
+		if (nameType === "inhouse") {
+			if (Number(numberOfPin) > findData?.length)
+				return ErrorResponse(res, 400, "", "", [
+					{
+						msg: req?.user?.isAdmin
+							? `Insufficient exam pin: ${findData?.length} available`
+							: "Service currently not available, please try again later",
+						param: "numberOfPin",
+					},
+				]);
 		}
 
 		if (nameType === "husmo") {
@@ -1357,6 +1392,42 @@ export const generateEducationPin = async (req, res) => {
 					});
 				}
 			}
+
+			if (nameType === "inhouse") {
+				try {
+					if (Number(numberOfPin) > findData?.length)
+						return ErrorResponse(res, 400, "", "", [
+							{
+								msg: ["agent", "superadmin"]?.includes(req?.user?.privilege)
+									? `Insufficient exam pin: ${findData?.length} available`
+									: "Service currently not available, please try again later",
+								param: "numberOfPin",
+							},
+						]);
+
+					resBuy = {
+						data: {
+							code: 200,
+							reference: item_id,
+							message: "Purchase successful",
+							Pin: [...newData?.map(item => item?.pin)],
+						},
+					};
+					console.log({ education: resBuy?.data, nameType });
+				} catch (error) {
+					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "education");
+					let er = resErr?.message || error?.message;
+					return ErrorResponse(
+						res,
+						400,
+						er === "Server Error"
+							? "Service currently unavailable, try again later"
+							: er,
+						"honourworld"
+					);
+				}
+			}
 		}
 
 		if (req?.userDomain === "live")
@@ -1415,7 +1486,7 @@ export const generateEducationPin = async (req, res) => {
 			reference: dataRes?.reference
 				? dataRes?.reference
 				: getUniquePasscode(10),
-			statusText: dataRes?.msg ? dataRes?.msg : "success",
+			statusText: dataRes?.msg || "success",
 			description: `${type} education pin purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
 			)} for numberOfPin: ${numberOfPin}`,
@@ -1512,6 +1583,15 @@ export const generateEducationPin = async (req, res) => {
 						commission: Number(wallet?.commission) + Number(returnValue),
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+
+		if (nameType === "inhouse")
+			for (let j = 0; j < newData.length; j++) {
+				await EducationPinModel?.findByIdAndUpdate(
+					newData?.[j]?._id,
+					{ isBought: true, boughtBy: req?.user?._id },
+					{ new: true }
+				);
+			}
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
 
@@ -1778,6 +1858,91 @@ export const validateEducationID = async (req, res) => {
 		}
 
 		res.json({ msg: `${type} validation successful`, data: resBuy?.data });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const createEducationPin = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { pin, type } = req.body;
+
+		let checkId = isValidObjectId(type);
+		if (!checkId) return ErrorResponse(res, 400, "Education Plan not found");
+
+		let findThisIn = await EducationPlanModel.findOne({
+			_id: type,
+		});
+
+		if (!findThisIn) return ErrorResponse(res, 400, "Education Plan not found");
+
+		let findInPlan = await EducationPinModel.findOne({ pin, type });
+
+		if (findInPlan)
+			return ErrorResponse(
+				res,
+				400,
+				"Education Plan with same pin and type exist",
+				["pin", "type"]
+			);
+
+		let newEducation = new EducationPinModel({
+			pin,
+			type,
+		});
+
+		await newEducation?.save();
+
+		let newSend = await EducationPinModel.findById(newEducation?._id).populate(
+			"type",
+			"_id type"
+		);
+
+		res.json({
+			msg: "Education pin successfully created",
+			data: newSend,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const deleteEducationPin = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { id } = req?.params;
+
+		let checkId = isValidObjectId(id);
+		if (!checkId) return ErrorResponse(res, 400, "Education Pin not found");
+
+		let findThisIn = await EducationPinModel.findOne({
+			_id: id,
+		});
+
+		if (!findThisIn) return ErrorResponse(res, 400, "Education Pin not found");
+
+		await EducationPinModel.findByIdAndDelete(findThisIn?._id, { new: true });
+
+		res.json({
+			msg: "Education Pin successfully deleted",
+		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

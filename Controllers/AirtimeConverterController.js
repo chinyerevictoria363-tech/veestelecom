@@ -16,6 +16,7 @@ import WalletHistory from "../Models/WalletHistory.js";
 import WalletModel from "../Models/WalletModel.js";
 import { client } from "../Server.js";
 import moment from 'moment'
+import NotificationModel from "../Models/NotificationModel.js";
 
 export const getBankAccountName = async (req, res) => {
 	try {
@@ -344,6 +345,31 @@ export const addConversion = async (req, res) => {
 		});
 
 		await newConvert?.save();
+
+		let findAllAgent = await UserModel.find({ isAdmin: true }),
+			allArr = [];
+
+		for (let a = 0; a < findAllAgent.length; a++) {
+			allArr?.push(findAllAgent?.[a]?._id);
+		}
+
+		try {
+			var newNotification = new NotificationModel({
+				user: req?.user?._id,
+				recipients: [...allArr?.reverse()],
+				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${
+					req?.user?.privilege
+				} submitted a request for airtime to cash conversion; amount: NGN ${numberWithCommas(
+					amount
+				)} ${network}, credit mode: ${credit_mode}`,
+				priority: true,
+			});
+			await newNotification.save();
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
 
 		res.json({ msg: "Conversion submitted for processing", data: newConvert });
 	} catch (error) {

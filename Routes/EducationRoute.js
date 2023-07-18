@@ -8,7 +8,9 @@ import {
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import {
+	createEducationPin,
 	createEducationPlan,
+	deleteEducationPin,
 	deleteEducationPlan,
 	generateEducationPin,
 	getEducationPlans,
@@ -20,7 +22,7 @@ let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth,  getEducationPlans)
+	.get(UserAuth, getEducationPlans)
 	.post(
 		UserAuth,
 		UserActive,
@@ -40,8 +42,7 @@ router
 
 router
 	.route("/direct-education")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
-		 getEducationPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getEducationPlans);
 
 router.post(
 	"/buy",
@@ -65,6 +66,30 @@ router.post(
 	],
 	validateEducationID
 );
+
+router.post(
+	"/pin",
+	UserAuth,
+	UserActive,
+	UserNonApiAuth,
+	UserAdminAuth,
+	[
+		check("type", "Valid mongo id required").isMongoId(),
+		check("pin", "Pin required").notEmpty(),
+	],
+	createEducationPin
+);
+
+router
+	.route("/:id/pin")
+	.delete(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[param("id", "Valid mongo id required").isMongoId()],
+		deleteEducationPin
+	);
 
 router
 	.route("/:id")

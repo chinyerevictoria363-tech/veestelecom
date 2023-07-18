@@ -307,11 +307,40 @@ export const getUzoBestPlans = async (req, res) => {
 			});
 		}
 
+		try {
+			var resp2 = await axios.get(
+					"https://uzobestgsm.ng/api/v1/getcable_plans",
+					{
+						headers: {
+							Authorization: tokenBiller?.apiKey || process.env.UZOBEST_KEY,
+						},
+					}
+				),
+				data = resp2?.data?.data || resp2?.data,
+				returnedCables = [];
+
+			data?.forEach(item =>
+				returnedCables?.push({
+					...item,
+					cablenameId: 2,
+					code: item?.cable_id,
+					price: item?.amount,
+					name: item?.plan,
+				})
+			);
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
 		let main = {
 			msg: "Uzobest data retrieved successfully",
 			length: returnedData?.length,
 			data: returnedData,
 			main: data,
+			cables: returnedCables,
 		};
 
 		let success = client.set(
