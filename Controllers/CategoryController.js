@@ -7,6 +7,9 @@ import CategoryModel from "../Models/CategoryModel.js";
 import DataPlanModel from "../Models/DataBundleModel.js";
 import DataPriceModel from "../Models/DataPriceModel.js";
 import ProductModel from "../Models/ProductModel.js";
+import ElectricityModel from "../Models/ElectricityModel.js";
+import EducationPlanModel from "../Models/EducationPlanModel.js";
+import EducationPinModel from "../Models/EducationPinModel.js";
 
 export const addCategory = async (req, res) => {
 	try {
@@ -318,6 +321,16 @@ export const deleteCategory = async (req, res) => {
 
 		if (findCategory?.product?.name?.includes("data")) {
 			await DataPlanModel.deleteMany({ category });
+		}
+		if (findCategory?.product?.name?.includes("electricity")) {
+			await ElectricityModel.deleteMany({ category });
+		}
+		if (findCategory?.product?.name?.includes("education")) {
+			let findAll = await EducationPlanModel.find({ category });
+			for (let e = 0; e < findAll.length; e++) {
+				await EducationPinModel.deleteMany({ type: findAll?.[e]?._id });
+			}
+			await EducationPlanModel.deleteMany({ category });
 		}
 
 		await CategoryModel.findByIdAndDelete(category, { new: true });
