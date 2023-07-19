@@ -272,6 +272,8 @@ export const deleteEducationPlan = async (req, res) => {
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Education Plan not found");
 
+		await EducationPinModel.deleteMany({type: findThisIn?._id})
+
 		await EducationPlanModel.findByIdAndDelete(findThisIn?._id, { new: true });
 
 		res.json({
