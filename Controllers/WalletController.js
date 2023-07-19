@@ -126,7 +126,14 @@ export const getWalletHistory = async (req, res) => {
 			.paginating()
 			.sorting();
 
-		let data = await features.query.populate("user transaction");
+		let data = await features.query.populate("transaction").populate({
+			path: "user",
+			select: "firstName lastName email telephone wallet",
+			populate: {
+				path: "wallet",
+				select: "wallet_id",
+			},
+		});
 
 		let totalData = await WalletHistory.find(find);
 
@@ -1940,7 +1947,14 @@ export const getWalletManualHistory = async (req, res) => {
 			.paginating()
 			.sorting();
 
-		let data = await features.query.populate("user transaction");
+		let data = await features.query.populate("transaction").populate({
+			path: "user",
+			select: "firstName lastName email telephone wallet",
+			populate: {
+				path: "wallet",
+				select: "wallet_id",
+			},
+		});
 
 		let totalData = await WalletHistory.find(find);
 
@@ -1986,7 +2000,10 @@ export const getWalletBonusHistory = async (req, res) => {
 			.paginating()
 			.sorting();
 
-		let data = await features.query.populate("user recipients");
+		let data = await features.query.populate(
+			"user recipients",
+			"fistName lastName wallet avatar email telephone isAdmin privilege"
+		);
 
 		let totalData = await BonusModel.find(find);
 
