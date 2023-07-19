@@ -122,9 +122,13 @@ export const createEducationPlan = async (req, res) => {
 			}
 		}
 
+		let getNew = await EducationPlanModel.findById(newEducation?._id).populate(
+			"category"
+		);
+
 		res.json({
 			msg: "Education plan successfully created",
-			data: newEducation,
+			data: getNew,
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -238,7 +242,7 @@ export const updateEducationPlan = async (req, res) => {
 			}
 		}
 
-		let getNew = await EducationPlanModel.findById(id);
+		let getNew = await EducationPlanModel.findById(id).populate("category");
 
 		res.json({
 			msg: "Education Plan successfully updated",
@@ -272,7 +276,7 @@ export const deleteEducationPlan = async (req, res) => {
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Education Plan not found");
 
-		await EducationPinModel.deleteMany({type: findThisIn?._id})
+		await EducationPinModel.deleteMany({ type: findThisIn?._id });
 
 		await EducationPlanModel.findByIdAndDelete(findThisIn?._id, { new: true });
 
@@ -293,6 +297,7 @@ export const getEducationPlans = async (req, res) => {
 		if (!req?.url?.includes("/direct-education")) find = { enabler: "enable" };
 		let totalEducation = await EducationPlanModel.find(find)
 			.sort("-createdAt")
+			.populate("category")
 			.select(
 				req?.userAuth === "api"
 					? "topuserPrice type price resellerPrice image"
