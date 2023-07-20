@@ -1317,7 +1317,7 @@ export const buyDataBundle = async (req, res) => {
 							newTransactionFailed?.save();
 
 							console.log({ errorAPI: resBuy?.data }, "data", nameType);
-							let er = resBuy?.data?.api_response;
+							let er = resBuy?.data?.api_response || "Failed";
 							return ErrorResponse(res, 400, null, null, null, {
 								code: newTransactionFailed?.code,
 								reference: item_id,
