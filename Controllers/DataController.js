@@ -22,28 +22,32 @@ import { client } from "../Server.js";
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
-		let find = {};
+		let find = {},
+			res1;
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
-
-		try {
-			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: "honourworld", $options: "i" },
-			});
-			var res1 = await axios.get(
-				`https://api.honourworld.com/api/v1/get/data/plans`,
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ errorAPI: error.response?.data, message: error?.message });
-		}
+		if (process?.env?.AGENT_ACCOUNT_NAME !== "Spike Mobile")
+			try {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "honourworld", $options: "i" },
+				});
+				res1 = await axios.get(
+					`https://api.honourworld.com/api/v1/get/data/plans`,
+					{
+						headers: {
+							Authorization: `Bearer ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.HONOURWORLD_API_KEY
+							}`,
+						},
+					}
+				);
+			} catch (error) {
+				console.log({
+					errorAPI: error.response?.data,
+					message: error?.message,
+				});
+			}
 
 		let data = await DataBundleModel?.find(find)
 				.populate(`category biller`, "name categoryId billerId")
