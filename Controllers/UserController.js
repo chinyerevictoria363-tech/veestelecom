@@ -466,6 +466,10 @@ export const LoginUser = async (req, res) => {
 
 export const getReferrals = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		if (req?.userDomain === "test")
 			return ErrorResponse(
 				res,
@@ -1345,7 +1349,7 @@ export const getUsers = async (req, res) => {
 
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 200,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
 		let { search, type } = req?.query;

@@ -234,6 +234,10 @@ export const createNotify = async (req, res) => {
 
 export const getAllNotifications = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		let find = {
 			recipients: {
 				$in: [req?.user?._id?.toString()],
@@ -291,6 +295,10 @@ export const getAllNotifications = async (req, res) => {
 
 export const getAdminNotifications = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		let type = ["from", "to"];
 
 		if (!type.includes(req?.query?.type))
@@ -362,6 +370,10 @@ export const getAdminNotifications = async (req, res) => {
 
 export const getUserNotificationAdmin = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		let find = {
 			recipients: req?.params?.id,
 			priority: true,

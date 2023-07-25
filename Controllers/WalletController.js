@@ -41,7 +41,7 @@ export const getWalletHistory = async (req, res) => {
 
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 50,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
 		let find = { domain: req?.userDomain };
@@ -177,7 +177,7 @@ export const getManualApproval = async (req, res) => {
 
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 50,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
 		let find = { domain: req?.userDomain, action: { $nin: ["approved"] } };
@@ -1937,6 +1937,10 @@ export const deleteCardSaved = async (req, res) => {
 
 export const getWalletManualHistory = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		let find = { case: "manual", domain: req?.userDomain };
 
 		let features = new APIfeatures(
@@ -1988,6 +1992,10 @@ export const getWalletManualHistory = async (req, res) => {
 
 export const getWalletBonusHistory = async (req, res) => {
 	try {
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 500,
+		};
 		let find = {
 			domain: req?.userDomain,
 		};
