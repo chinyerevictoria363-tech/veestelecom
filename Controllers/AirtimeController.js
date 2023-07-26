@@ -1624,7 +1624,7 @@ export const buyAirtime = async (req, res) => {
 					? {
 							...dataRes,
 							reference: item_id,
-							msg: newTransaction?.description,
+							description: newTransaction?.description,
 							message: newTransaction?.statusText,
 							type: newTransaction?.type,
 					  }

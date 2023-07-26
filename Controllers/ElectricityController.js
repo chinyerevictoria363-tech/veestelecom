@@ -1308,7 +1308,7 @@ export const buyElectricity = async (req, res) => {
 					? {
 							...dataRes,
 							reference: item_id,
-							msg: newTransaction?.description,
+							description: newTransaction?.description,
 							token: resBuy?.data?.Token
 								? resBuy?.data?.Token
 								: resBuy?.data?.token,

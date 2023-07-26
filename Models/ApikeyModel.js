@@ -22,6 +22,7 @@ const ApiKeySchema = new mongoose.Schema(
 			unique: true,
 			trim: true,
 		},
+		webhook: { type: String },
 	},
 	{ timestamps: true }
 );

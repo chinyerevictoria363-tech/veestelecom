@@ -17,6 +17,9 @@ import { getSerialNo } from "./DataController.js";
 import axios from "axios";
 import moment from "moment";
 import { client } from "../Server.js";
+import ApikeyModel from "../Models/ApikeyModel.js";
+import WebhookModel from "../Models/WebhookModel.js";
+import crypto from "crypto";
 
 export const getCachedProduct = async (req, res, next) => {
 	try {
@@ -2494,5 +2497,63 @@ export const getDataTransactionsStat = async (req, res) => {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
+	}
+};
+
+export const manageWebhookCalls = async (user, transaction) => {
+	let userFind = await UserModel.findById(user),
+		userApi = await ApikeyModel.findOne({ user }),
+		findTrans = await TransactionModel.findOne({
+			channel: "api",
+			_id: transaction,
+		});
+
+	if (findTrans && userApi?.webhook && userFind) {
+		let findWebook = await WebhookModel.findOne({ user, transaction });
+		if (!findWebook) {
+			findWebook = new WebhookModel({
+				user,
+				transaction,
+			});
+			await findWebook?.save();
+		}
+		let body = {
+			code: findTrans?.code,
+			type: findTrans?.type,
+			reference: findTrans?.item_id,
+			description: findTrans?.description,
+			message: findTrans?.statusText,
+		};
+		if (findTrans?.properties?.data_pin)
+			body = { ...body, data_pin: findTrans?.properties?.data_pin };
+		if (findTrans?.properties?.token)
+			body = { ...body, token: findTrans?.properties?.token };
+		if (findTrans?.properties?.unit)
+			body = { ...body, unit: findTrans?.properties?.unit };
+
+		let hash = crypto
+			.createHmac("sha512", userApi?.live_key)
+			.update(JSON.stringify(body))
+			.digest("hex");
+
+		try {
+			let resp = await axios.post(userApi?.webhook, body, {
+				headers: {
+					[`x-webhook-signature`]: hash,
+				},
+			});
+
+			await WebhookModel.findByIdAndUpdate(findWebook?._id, {
+				attempt: findWebook?.attempt + 1,
+				code: resp?.status,
+				response: resp?.data,
+			});
+		} catch (error) {
+			await WebhookModel.findByIdAndUpdate(findWebook?._id, {
+				attempt: findWebook?.attempt + 1,
+				code: error?.response?.status || 400,
+				response: error?.response?.data,
+			});
+		}
 	}
 };
