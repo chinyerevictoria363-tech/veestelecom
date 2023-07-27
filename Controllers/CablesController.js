@@ -951,12 +951,12 @@ export const buyCablesPlan = async (req, res) => {
 		});
 
 		if (!findCablesId)
-			errArr?.push([
+			errArr?.push(
 				{
 					msg: "Cables not found, kindly double check",
 					param: "name",
 				},
-			]);
+			);
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
 

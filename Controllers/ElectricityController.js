@@ -48,34 +48,28 @@ export const buyElectricity = async (req, res) => {
 		disco = disco?.toUpperCase();
 
 		if (!typeArr?.includes(type))
-			errArr?.push([
-				{
-					msg: "Invalid meter type",
-					param: "type",
-					suggesstions: typeArr,
-				},
-			]);
+			errArr?.push({
+				msg: "Invalid meter type",
+				param: "type",
+				suggesstions: typeArr,
+			});
 
 		var findDiscoId = await ElectricityModel.findOne({
 			disco: disco?.toUpperCase(),
 		});
 
 		if (!findDiscoId)
-			errArr?.push([
-				{
-					msg: "Disco not found, kindly double check",
-					param: "disco",
-				},
-			]);
+			errArr?.push({
+				msg: "Disco not found, kindly double check",
+				param: "disco",
+			});
 
 		if (findDiscoId) {
 			if (findDiscoId?.enabler !== "enable")
-				errArr?.push([
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "disco",
-					},
-				]);
+				errArr?.push({
+					msg: "Service is not available at the moment, kindly check back later",
+					param: "disco",
+				});
 		}
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
