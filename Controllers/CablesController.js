@@ -1318,8 +1318,8 @@ export const buyCablesPlan = async (req, res) => {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
-							? `https://thechosendata.com/api/topup/`
-							: `https://www.rpidatang.com/api/billpayment/`,
+							? `https://thechosendata.com/api/cablesub/`
+							: `https://www.rpidatang.com/api/cablesub/`,
 						{
 							smart_card_number: smartCardNo,
 							cableplan: findThis?.cableplan_id,
