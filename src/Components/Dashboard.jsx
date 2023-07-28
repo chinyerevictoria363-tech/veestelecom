@@ -10,10 +10,12 @@ import { productArr } from "./Products";
 import { AdminDetails } from "./Users";
 
 const Dashboard = ({ usersArr }) => {
-	let { setStateName, auth } = useContext(GlobalState);
+	let { setStateName, auth, getServicesHistoryPending } =
+		useContext(GlobalState);
 	// const navigate = useNavigate();
 	useEffect(() => {
 		setStateName("dashboard analysis");
+		getServicesHistoryPending();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
