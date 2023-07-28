@@ -97,7 +97,7 @@ export const getTransactions = async (req, res) => {
 				streamline === "week"
 			) {
 				let today = moment();
-				let date = today.startOf(streamline).toISOString();
+				let date = today.startOf(streamline).subtract(1, "hour").toISOString();
 
 				find = {
 					...find,
@@ -260,7 +260,7 @@ export const getDataTransactions = async (req, res) => {
 				streamline === "week"
 			) {
 				let today = moment();
-				let date = today.startOf(streamline).toISOString();
+				let date = today.startOf(streamline).subtract(1, "hour").toISOString();
 
 				find = {
 					...find,
