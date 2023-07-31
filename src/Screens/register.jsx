@@ -164,6 +164,7 @@ const Register = () => {
 							className="form-control py-3"
 							value={state.referral}
 							onChange={textChange("referral")}
+							readOnly={getSearch?.get("referral")}
 						/>
 					</div>
 					<p className="text-center d-flex align-items-center">
