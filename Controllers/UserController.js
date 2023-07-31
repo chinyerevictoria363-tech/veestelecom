@@ -2518,3 +2518,67 @@ export const deleteUser = async (req, res) => {
 		});
 	}
 };
+
+export const resendOtp = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let { email } = req.body;
+
+		if (!validateEmail(email))
+			return res
+				.status(400)
+				.json({ error: [{ msg: "Invalid emails.", param: "email" }] });
+
+		let userData = await UserModel.findOne({ email: email?.toLowerCase() });
+
+		// If no user in db
+		if (!userData)
+			return ErrorResponse(res, 404, "User does not exist", "email");
+
+		if (userData?.isEmailVerified)
+			return ErrorResponse(res, 400, "User Email already verified", "email");
+
+		var token;
+		do {
+			token = getUniquePasscode(5);
+
+			var checkToken = await UserModel.findOne({ token });
+		} while (checkToken);
+		console.log({ token });
+		try {
+			let mailSend = await mailProcess({
+				fullname: `${userData?.lastName} ${userData?.lastName}`,
+				email,
+				token,
+				subject: "Account Verification Token Resend",
+			});
+
+			if (!mailSend && typeof mailSend !== "undefined")
+				return ErrorResponse(res, 400, "Technical issue with mailing system");
+		} catch (error) {
+			console.log({ error: error.message });
+			if (error) return ErrorResponse(res, 400, error.message);
+		}
+
+		await UserModel.findOneAndUpdate(
+			{ _id: userData._id },
+			{
+				token,
+			}
+		);
+
+		res.json({
+			msg: `Please input the token sent to you`,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

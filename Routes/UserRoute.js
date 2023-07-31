@@ -15,6 +15,7 @@ import {
 	LoginUser,
 	RegisterAdmin,
 	RegisterUser,
+	resendOtp,
 	resetActivities,
 	resetPasswordUser,
 	suspendRestoreUser,
@@ -174,6 +175,10 @@ router.post(
 	[check("otp", "Otp required").notEmpty()],
 	confirmEmail2
 );
+
+router
+	.route("/resend-otp")
+	.patch(apiLimiter, [check("email", "Email required").isEmail()], resendOtp);
 
 router.post(
 	"/register-agent",
