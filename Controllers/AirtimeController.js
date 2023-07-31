@@ -99,6 +99,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
@@ -118,25 +121,25 @@ export const buyAirtime = async (req, res) => {
 				},
 			]);
 
-			let today = moment(moment().subtract(24, "hours"));
-			let date = today.toISOString();
-			
-			try {
-				var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
-					user: req?.user?._id,
-					type: "airtime",
-					createdAt: {
-						$gte: date,
-					},
-				});
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-			
-			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: nameType, $options: "i" },
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
+				user: req?.user?._id,
+				type: "airtime",
+				createdAt: {
+					$gte: date,
+				},
 			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);
@@ -164,6 +167,42 @@ export const buyAirtime = async (req, res) => {
 		if (req?.userDomain === "live") {
 			if (Number(factorPrice) > Number(wallet?.available))
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
+
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datastation", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
 		}
 
 		if (nameType === "husmo") {
@@ -197,7 +236,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on husmo account",
+								: "Insufficient fund on datastation account",
 					},
 				]);
 		}
@@ -417,7 +456,7 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
-			if (["chosen", "rpi", "husmo"]?.includes(nameType)) {
+			if (["chosen", "rpi", "husmo", "datastation"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
 					newType = type === "share&sell" ? "Share and Sell" : type;
@@ -430,6 +469,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://thechosendata.com/api/topup/`
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/topup/`
+							: nameType === "datastation"
+							? `https://datastation.com.ng/api/topup/`
 							: `https://www.rpidatang.com/api/topup/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
@@ -452,6 +493,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.HUSMODATA_KEY
+										  }`
+										: nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -577,7 +624,7 @@ export const buyAirtime = async (req, res) => {
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
-					if (["rpi", "husmo"]?.includes(nameType)) {
+					if (["rpi", "husmo", "datastation"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
 						dataRes = {
 							code:

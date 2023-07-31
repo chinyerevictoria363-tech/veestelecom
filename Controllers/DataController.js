@@ -236,6 +236,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("ogdams")) {
 			nameType = "ogdams";
 		}
@@ -272,7 +275,9 @@ export const addDataBundle = async (req, res) => {
 					: resp?.data?.data
 					? resp?.data?.data
 					: resp?.data;
-			let mainFind = ["chosen", "rpi", "husmo"]?.includes(nameType)
+			let mainFind = ["chosen", "rpi", "husmo", "datastation"]?.includes(
+				nameType
+			)
 				? data?.all
 				: data;
 			var findData = mainFind?.find(
@@ -921,6 +926,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
 		}
@@ -980,6 +988,42 @@ export const buyDataBundle = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+		
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datastation", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datastation account",
 					},
 				]);
 		}
@@ -1204,6 +1248,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://thechosendata.com/api/data/`
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/data/`
+							: nameType === "datastation"
+							? `https://datastation.com.ng/api/data/`
 							: `https://www.rpidatang.com/api/data/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
@@ -1225,6 +1271,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.HUSMODATA_KEY
+										  }`
+										: nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -1357,7 +1409,7 @@ export const buyDataBundle = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "data", nameType);
-					if (["rpi", "husmo"]?.includes(nameType)) {
+					if (["rpi", "husmo", "datastation"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
 						dataRes = {
 							code:
@@ -2594,6 +2646,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -2921,6 +2976,95 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		
+		let tokenBillerDataStation = await BillerModel.findOne({
+			billerId: { $regex: "datastation", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerDataStation?.apiKey
+								? tokenBillerDataStation?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedDataStation = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedDataStation = {
+					...returnedDataStation,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedDataStation = {
+					...returnedDataStation,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedDataStation = {
+					...returnedDataStation,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedDataStation = {
+					...returnedDataStation,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedDataStation = [
+				...returnedDataStation?.mtn,
+				...returnedDataStation?.glo,
+				...returnedDataStation?.airtel,
+				...returnedDataStation?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 
 		let allDataPrices = await DataPriceModel.find().populate(
 				"biller",
@@ -2988,6 +3132,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "husmo",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("datastation")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataStation?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "datastation",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

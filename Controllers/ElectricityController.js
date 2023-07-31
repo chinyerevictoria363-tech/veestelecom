@@ -165,6 +165,42 @@ export const buyElectricity = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datastation", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datastation account",
+					},
+				]);
+		}
+		
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "husmo", $options: "i" },
@@ -321,7 +357,11 @@ export const buyElectricity = async (req, res) => {
 					if (type === typeArr[1]) MeterType = 2;
 					resBuy = await axios.post(
 						nameType === "chosen"
-							? `https://thechosendata.com/api/topup/`
+							? `https://thechosendata.com/api/billpayment/`
+							: nameType === "husmo"
+							? `https://husmodataapi.com/api/billpayment/`
+							: nameType === "datastation"
+							? `https://datastation.com.ng/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
 						{
 							disco_name: disco,
@@ -337,6 +377,18 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.CHOOSENDATA_KEY
+										  }`
+										: nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "husmo"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HUSMODATA_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey

@@ -7,6 +7,8 @@ import {
 	getBillerFunding,
 	getChosenBalance,
 	getChosenPlans,
+	getDataStationBalance,
+	getDataStationPlans,
 	getHonourworldBalance,
 	getHonourworldDataPlans,
 	getHusmoBalance,
@@ -38,7 +40,7 @@ let router = express.Router();
 
 router
 	.route("/")
-	.get(UserAuth, UserActive, UserNonApiAuth,  getBiller)
+	.get(UserAuth, UserActive, UserNonApiAuth, getBiller)
 	.post(
 		UserAuth,
 		UserActive,
@@ -51,8 +53,7 @@ router
 
 router
 	.route("/ringo")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
-		getRingoDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getRingoDataPlans);
 
 router
 	.route("/ringo/balance")
@@ -60,8 +61,7 @@ router
 
 router
 	.route("/smeplug")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
-		getSMEPlugPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getSMEPlugPlans);
 
 // router
 // .route("/smeplug/balance")
@@ -69,8 +69,7 @@ router
 
 router
 	.route("/chosen")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
-		getChosenPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getChosenPlans);
 
 router
 	.route("/chosen/balance")
@@ -78,12 +77,31 @@ router
 
 router
 	.route("/husmo")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
-		getHusmoPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getHusmoPlans);
 
 router
 	.route("/husmo/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getHusmoBalance);
+
+router
+	.route("/datastation")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getDataStationPlans
+	);
+
+router
+	.route("/datastation/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getDataStationBalance
+	);
 
 router
 	.route("/rpi")
