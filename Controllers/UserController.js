@@ -492,6 +492,8 @@ export const getReferrals = async (req, res) => {
 
 		let find = { referee: req?.user?._id };
 
+		if (req?.user?.isAdmin && req?.userAuth === 'webadmin' && req?.query?.allCases) delete find.referee
+
 		let features = new APIfeatures(
 			ReferralModel.find(find),
 			req?.query,
