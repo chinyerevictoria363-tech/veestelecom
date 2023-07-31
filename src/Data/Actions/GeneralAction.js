@@ -39,6 +39,7 @@ import {
 	GET_AIRTIME_PIN_FAIL,
 	GET_ALL_BONUS,
 	GET_ALL_MANUAL,
+	GET_ALL_REFERRAL,
 	GET_ALL_TRANSACTIONS,
 	GET_ALL_TRANSACTIONS_FAIL,
 	GET_BANKS,
@@ -568,10 +569,10 @@ export const getReferrals = data => async dispatch => {
 		let res = await axios.get(
 			`/api/v1/user/manage-referral?type=all${
 				data?.limit ? `&limit=${data?.limit}` : ""
-			}`
+			}${data?.general ? `&allCases=${data?.general}` : ""}`
 		);
 		dispatch({
-			type: GET_GENERAL_REFERRAL,
+			type: data?.general ? GET_ALL_REFERRAL : GET_GENERAL_REFERRAL,
 			payload: res?.data,
 		});
 	} catch (err) {

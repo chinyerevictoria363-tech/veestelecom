@@ -9,6 +9,7 @@ import {
 	GENERATE_VIRTUAL_FAIL,
 	GET_ALL_BONUS,
 	GET_ALL_MANUAL,
+	GET_ALL_REFERRAL,
 	GET_BONUS,
 	GET_CARDS,
 	GET_CARDS_FAIL,
@@ -333,13 +334,14 @@ export const CommissionReducer = (state = init2, action) => {
 	}
 };
 
-
 let init3 = {
 	referral: [],
 	isMoved: false,
 	paginate: null,
 	general_referral: [],
 	general_paginate: null,
+	all_referral: [],
+	all_paginate: null,
 };
 
 export const ReferralReducer = (state = init3, action) => {
@@ -358,6 +360,12 @@ export const ReferralReducer = (state = init3, action) => {
 				...state,
 				general_referral: data,
 				general_paginate: payload?.paginate,
+			};
+		case GET_ALL_REFERRAL:
+			return {
+				...state,
+				all_referral: data,
+				all_paginate: payload?.paginate,
 			};
 		case GET_WALLET_FAIL:
 			return {

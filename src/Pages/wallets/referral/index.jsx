@@ -1,15 +1,18 @@
 import React, { useContext, useEffect, useState } from "react";
-import { GlobalState } from "../../Data/Context";
+import { GlobalState } from "../../../Data/Context";
 import { Container } from "reactstrap";
-import { BonusCommission } from "../../Components/Wallets";
-import LoadMore, { BottomTab } from "../../Components/LoadMore";
+import { BonusCommission } from "../../../Components/Wallets";
+import LoadMore, { BottomTab } from "../../../Components/LoadMore";
 import moment from "moment";
-import { EmptyComponent } from "../../Utils";
-import { MainPaginate, MainRanger } from "../../Components/Transactions";
+import { Buttons, EmptyComponent } from "../../../Utils";
+import { MainPaginate, MainRanger } from "../../../Components/Transactions";
+import { useNavigate, useParams } from "react-router-dom";
 
 const Referral = () => {
 	let { setStateName, auth } = useContext(GlobalState),
-		[active, setActive] = useState(0);
+		[active, setActive] = useState(0),
+		navigate = useNavigate(),
+		{ page, id } = useParams();
 
 	useEffect(() => {
 		setStateName("Referral history");
@@ -23,6 +26,13 @@ const Referral = () => {
 				<small className="text2 Lexend">
 					Referral Code: {auth?.user?.referralCode}
 				</small>
+				<Buttons
+					title={"All Referred User"}
+					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 my-3 ms-auto"
+					width={"w-25 w25"}
+					onClick={() => navigate(`/${page}/${id}/all-referral`)}
+					style={{ borderRadius: "30px" }}
+				/>
 				<div className="btn-group w-100 py-3">
 					<button
 						className={`btn py-3 text-capitalize fw-bold ${
@@ -36,7 +46,7 @@ const Referral = () => {
 							active === 1 ? "border-bottom textColor" : ""
 						} rounded-0`}
 						onClick={() => setActive(1)}>
-						Refered User
+						Referred User
 					</button>
 				</div>
 				{active === 1 ? <ReferedUser /> : <BonusCommission type={"referral"} />}{" "}
@@ -86,10 +96,10 @@ const ReferedUser = () => {
 		const newOffset = (event.selected * range) % state.length;
 		setItemOffset(newOffset);
 	};
-	
+
 	return (
 		<div className="py-5">
-			<MainRanger  setRange={setRange} range={range}/>
+			<MainRanger setRange={setRange} range={range} />
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
 				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
@@ -114,7 +124,7 @@ const ReferedUser = () => {
 					))
 				)}
 			</div>
-				<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
+			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 			<BottomTab state={state} paginate={referral?.general_paginate} />
 			<LoadMore
 				next={referral?.general_paginate?.next}
