@@ -1274,8 +1274,8 @@ export const getWalletUser = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							month: { $month: "$createdAt" },
-							year: { $year: "$createdAt" },
+							month: { $month: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1302,9 +1302,9 @@ export const getWalletUser = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							day: { $dayOfYear: "$createdAt" },
-							month: { $month: "$createdAt" },
-							year: { $year: "$createdAt" },
+							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
+							month: { $month: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1456,8 +1456,8 @@ export const getWalletStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							month: { $month: "$createdAt" },
-							year: { $year: "$createdAt" },
+							month: { $month: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1484,9 +1484,9 @@ export const getWalletStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							day: { $dayOfYear: "$createdAt" },
-							month: { $month: "$createdAt" },
-							year: { $year: "$createdAt" },
+							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
+							month: { $month: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -4600,8 +4600,8 @@ export const getWalletProviderStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							month: { $month: "$createdAt" },
-							year: { $year: "$createdAt" },
+							month: { $month: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -4612,8 +4612,8 @@ export const getWalletProviderStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							day: { $dayOfYear: "$createdAt" },
-							year: { $year: "$createdAt" },
+							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -4624,8 +4624,8 @@ export const getWalletProviderStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							week: { $week: "$createdAt" },
-							year: { $year: "$createdAt" },
+							week: { $week: { date: "$createdAt", timezone: "+01" } },
+							year: { $year: { date: "$createdAt", timezone: "+01" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
