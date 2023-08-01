@@ -1786,6 +1786,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -1806,6 +1809,44 @@ export const generateAirtimePin = async (req, res) => {
 						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 							req?.headers.host
 						}/api/v1/biller/husmo`,
+						{
+							headers: {
+								Authorization: req.header("Authorization"),
+								InApp: req?.header("Authorization"),
+							},
+						}
+					),
+					dataPin = resp?.data?.data?.recharge,
+					returnedData = [
+						...dataPin
+							?.filter(
+								item =>
+									item?.network_name?.toUpperCase() === network?.toUpperCase()
+							)
+							?.map?.(item => item?.amount),
+					];
+				if (!returnedData?.includes(Number(amount)))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Recharge pin amount invalid",
+							param: "amount",
+							suggesstions: returnedData,
+						},
+					]);
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+		
+		if (nameType === "datastation") {
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/datastation`,
 						{
 							headers: {
 								Authorization: req.header("Authorization"),
@@ -1877,6 +1918,42 @@ export const generateAirtimePin = async (req, res) => {
 							tokenBiller?.apiKey
 								? tokenBiller?.apiKey
 								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+		
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datastation", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
 						}`,
 					},
 				});
@@ -1998,7 +2075,7 @@ export const generateAirtimePin = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
-			if (["husmo"]?.includes(nameType)) {
+			if (["husmo", "datastation"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
 
@@ -2006,6 +2083,9 @@ export const generateAirtimePin = async (req, res) => {
 					if (network === networkArr[2]) product_id = 2;
 					if (network === networkArr[3]) product_id = 3;
 					resBuy = await axios.post(
+						nameType === "datastation" ? 
+						`https://datastation.com.ng/api/rechargepin/`
+						:
 						`https://husmodataapi.com/api/rechargepin/`,
 						{
 							network: product_id,
@@ -2022,8 +2102,15 @@ export const generateAirtimePin = async (req, res) => {
 							name_on_card: name,
 						},
 						{
-							headers: {
-								Authorization: `Token ${
+							headers: 
+							 {
+								Authorization: nameType === 'datastation' ?  
+								`Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.DATASTATION_KEY
+								}`:
+								`Token ${
 									tokenBiller?.apiKey
 										? tokenBiller?.apiKey
 										: process.env.HUSMODATA_KEY
@@ -2138,7 +2225,7 @@ export const generateAirtimePin = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
-					if (["husmo"]?.includes(nameType)) {
+					if (["husmo", "datastation"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(".");
 						dataRes = {
 							code:
