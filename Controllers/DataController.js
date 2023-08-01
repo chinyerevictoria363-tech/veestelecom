@@ -2677,7 +2677,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					? resp?.data?.data
 					: resp?.data;
 			let mainFind =
-				nameType === "chosen" || nameType === "rpi" ? data?.all : data;
+				["chosen", "rpi", "husmo", "datastation"]?.includes(nameType) ? data?.all : data;
 			var findData = mainFind?.find(
 				item =>
 					item?.networkId?.toString() === networkId?.toString() &&
