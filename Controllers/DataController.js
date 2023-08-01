@@ -1241,7 +1241,7 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
-			if (["chosen", "rpi", "husmo"]?.includes(nameType)) {
+			if (["chosen", "rpi", "husmo", "datastation"]?.includes(nameType)) {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
