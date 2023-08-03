@@ -2553,7 +2553,7 @@ export const resendOtp = async (req, res) => {
 		} while (checkToken);
 		console.log({ token });
 		try {
-			let mailSend = await mailProcess({
+			let mailSend = await mailProcessUser({
 				fullname: `${userData?.lastName} ${userData?.lastName}`,
 				email,
 				token,
