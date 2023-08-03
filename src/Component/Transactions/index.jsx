@@ -987,7 +987,9 @@ export const TopFolder = ({ setSubActive }) => {
 			name: "Today's transactions",
 			number: `${nairaSignNeutral}${
 				wallet?.wallet_details?.transactions?.day
-					? numberWithCommas(wallet?.wallet_details?.transactions?.day)
+					? numberWithCommas(
+							Number(wallet?.wallet_details?.transactions?.day).toFixed(2)
+					  )
 					: 0
 			}`,
 			color:
@@ -998,7 +1000,9 @@ export const TopFolder = ({ setSubActive }) => {
 			name: `${moment().format("MMMM")}'s transactions`,
 			number: `${nairaSignNeutral}${
 				wallet?.wallet_details?.transactions?.month
-					? numberWithCommas(wallet?.wallet_details?.transactions?.month)
+					? numberWithCommas(
+							Number(wallet?.wallet_details?.transactions?.month).toFixed(2)
+					  )
 					: 0
 			}`,
 			color:
@@ -1009,7 +1013,9 @@ export const TopFolder = ({ setSubActive }) => {
 			name: "Total Transactions",
 			number: `${nairaSignNeutral}${
 				wallet?.wallet_details?.transactions?.total
-					? numberWithCommas(wallet?.wallet_details?.transactions?.total)
+					? numberWithCommas(
+							Number(wallet?.wallet_details?.transactions?.total).toFixed(2)
+					  )
 					: 0
 			}`,
 			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
