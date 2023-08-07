@@ -239,11 +239,33 @@ export const getAllNotifications = async (req, res) => {
 			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 		let find = {
-			recipients: {
-				$in: [req?.user?._id?.toString()],
-			},
 			type: "notification",
 		};
+		if (req?.query?.type) {
+			if (["incoming", "outgoing"]?.includes(req?.query?.type)) {
+				if (req?.query?.type === "incoming") {
+					find = {
+						...find,
+						recipients: {
+							$in: [req?.user?._id?.toString()],
+						},
+					};
+				}
+				if (req?.query?.type === "outgoing") {
+					find = {
+						...find,
+						user: req?.user?._id?.toString(),
+					};
+				}
+			}
+		} else {
+			find = {
+				...find,
+				recipients: {
+					$in: [req?.user?._id?.toString()],
+				},
+			};
+		}
 
 		let features = new APIfeatures(
 			NotificationModel.find(find),
