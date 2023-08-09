@@ -589,11 +589,11 @@ const PDFMode = ({ thisData, setThisData }) => {
 								{Array?.isArray(thisData?.properties?.data_pin) ? (
 									thisData?.properties?.data_pin?.map((it, i) => (
 										<span className="d-block Lexend" key={i}>
-											{it?.Serial ? (
+											{it?.Serial || it?.pin || it?.serial ? (
 												<>
-													{it?.Serial}
+													{it?.Serial || it?.serial || it?.serialNUmber}
 													{" : "}
-													{it?.Pin}
+													{it?.Pin || it?.pin}
 												</>
 											) : (
 												it
@@ -602,7 +602,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 									))
 								) : (
 									<span className="fontInherit Lexend">
-										{thisData?.properties?.data_pin}
+										{thisData?.properties?.data_pin?.toString()}
 									</span>
 								)}
 							</span>{" "}
