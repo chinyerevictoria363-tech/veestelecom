@@ -787,7 +787,7 @@ const PDFMode = ({ thisData, setThisData }) => {
 										<span className="d-block Lexend" key={i}>
 											{it?.Serial || it?.pin || it?.serial ? (
 												<>
-													{it?.Serial || it?.serial || it?.serialNUmber}
+													{it?.Serial || it?.serial || it?.serialNumber}
 													{" : "}
 													{it?.Pin || it?.pin}
 												</>
