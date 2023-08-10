@@ -2083,38 +2083,34 @@ export const generateAirtimePin = async (req, res) => {
 					if (network === networkArr[2]) product_id = 2;
 					if (network === networkArr[3]) product_id = 3;
 					resBuy = await axios.post(
-						nameType === "datastation" ? 
-						`https://datastation.com.ng/api/rechargepin/`
-						:
-						`https://husmodataapi.com/api/rechargepin/`,
+						nameType === "datastation"
+							? `https://datastation.com.ng/api/rechargepin/`
+							: `https://husmodataapi.com/api/rechargepin/`,
 						{
 							network: product_id,
 							quantity: Number(quantity),
-							network_amount: Number(
-								dataPin
-									?.filter(
-										item =>
-											item?.network_name?.toUpperCase() ===
-											network?.toUpperCase()
-									)
-									?.find?.(item => Number(item?.amount) === Number(amount))?.id
-							),
+							network_amount: dataPin
+								?.filter(
+									item =>
+										item?.network_name?.toUpperCase() === network?.toUpperCase()
+								)
+								?.find?.(item => Number(item?.amount) === Number(amount))?.id,
 							name_on_card: name,
 						},
 						{
-							headers: 
-							 {
-								Authorization: nameType === 'datastation' ?  
-								`Token ${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.DATASTATION_KEY
-								}`:
-								`Token ${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.HUSMODATA_KEY
-								}`,
+							headers: {
+								Authorization:
+									nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
+										  }`
+										: `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HUSMODATA_KEY
+										  }`,
 							},
 						}
 					);
