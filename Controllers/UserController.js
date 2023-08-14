@@ -1457,7 +1457,7 @@ export const getUserTotalAmount = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { type } = req?.query;
+		let { type, notransact } = req?.query;
 
 		let typeArr = [
 			"superadmin",
@@ -1495,14 +1495,18 @@ export const getUserTotalAmount = async (req, res) => {
 				commissionValue?.push(totalData?.[i]?.wallet?.commission);
 				referralValue?.push(totalData?.[i]?.wallet?.referral);
 
-				let findTrans = await TransactionModel.find({
-					user: totalData?.[i]?._id,
-					status: true,
-				});
+				if (!notransact) {
+					let findTrans = await TransactionModel.find({
+						user: totalData?.[i]?._id,
+						status: true,
+						code: 200,
+						domain: "live",
+					});
 
-				let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
+					let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
 
-				transactionValue?.push(amount);
+					transactionValue?.push(amount);
+				}
 			}
 		}
 
