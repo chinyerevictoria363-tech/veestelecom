@@ -466,6 +466,7 @@ export const AdminDetails = ({ privilege }) => {
 		auth,
 		nairaSign,
 		manageUserActiveness,
+		getAllUserTransactionAmount,
 	} = useContext(GlobalState);
 
 	let [data, setData] = useState(null),
@@ -525,6 +526,7 @@ export const AdminDetails = ({ privilege }) => {
 
 	useEffect(() => {
 		getUserPrivileges(privilege);
+		getAllUserTransactionAmount(privilege);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [privilege]);
 

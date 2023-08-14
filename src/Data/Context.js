@@ -40,6 +40,7 @@ import {
 	manageUserActiveness,
 	manageUserPrivilege,
 	getUserPrivileges,
+	getAllUserTransactionAmount,
 } from "./Actions/UserActions";
 
 import { getUseCase, manageUpgrade } from "./Reducer/UseCaseReducer";
@@ -189,6 +190,7 @@ const DataProvider = ({
 	getActivity,
 	getSlider,
 	getBillerData,
+	getAllUserTransactionAmount,
 }) => {
 	const {
 		auth,
@@ -498,6 +500,7 @@ const DataProvider = ({
 		getActivity,
 		getSlider,
 		getBillerData,
+		getAllUserTransactionAmount,
 	};
 
 	return <GlobalState.Provider value={state}>{children}</GlobalState.Provider>;
@@ -579,4 +582,5 @@ export default connect(null, {
 	getActivity,
 	getSlider,
 	getBillerData,
+	getAllUserTransactionAmount,
 })(DataProvider);

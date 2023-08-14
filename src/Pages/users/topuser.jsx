@@ -4,10 +4,12 @@ import { GlobalState } from "../../Data/Context";
 import { AdminDetails, PrivilegeTopper } from "../../Components/Users";
 
 const Topuser = () => {
-	let { setStateName, getUserPrivileges } = useContext(GlobalState);
+	let { setStateName, getUserPrivileges, getAllUserTransactionAmount } =
+		useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage Topuser");
 		getUserPrivileges("topuser");
+		getAllUserTransactionAmount("topuser");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

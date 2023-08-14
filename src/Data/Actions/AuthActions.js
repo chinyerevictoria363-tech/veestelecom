@@ -107,10 +107,10 @@ export const loadUser = () => async dispatch => {
 			dispatch(getServicesHistory("all", { streamline: "month" }));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
 			dispatch(getServicesHistory("all"));
-			dispatch(getAllUserTransactionAmount("user"));
-			dispatch(getAllUserTransactionAmount("topuser"));
-			dispatch(getAllUserTransactionAmount("reseller"));
-			dispatch(getAllUserTransactionAmount("superadmin"));
+			dispatch(getAllUserTransactionAmount("user", "notransact"));
+			dispatch(getAllUserTransactionAmount("topuser", "notransact"));
+			dispatch(getAllUserTransactionAmount("reseller", "notransact"));
+			dispatch(getAllUserTransactionAmount("superadmin", "notransact"));
 			if (process.env.REACT_APP_NAME !== "Honour World") {
 				dispatch(getHonourworld());
 				dispatch(getBillerData("honourworld"));

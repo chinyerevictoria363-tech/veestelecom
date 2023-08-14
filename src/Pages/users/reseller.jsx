@@ -4,11 +4,12 @@ import { GlobalState } from "../../Data/Context";
 import { AdminDetails, PrivilegeTopper } from "../../Components/Users";
 
 const Reseller = () => {
-	let { setStateName, getUserPrivileges } = useContext(GlobalState);
+	let { setStateName, getUserPrivileges, getAllUserTransactionAmount } =
+		useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage Reseller");
 		getUserPrivileges("reseller");
-	
+		getAllUserTransactionAmount("reseller");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

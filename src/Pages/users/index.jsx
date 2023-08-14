@@ -12,6 +12,7 @@ const Administration = () => {
 		topuser,
 		numberWithCommas,
 		getUserPrivileges,
+		getAllUserTransactionAmount,
 		manageUpgrade,
 	} = useContext(GlobalState);
 	useEffect(() => {
@@ -20,6 +21,10 @@ const Administration = () => {
 		getUserPrivileges("reseller");
 		getUserPrivileges("topuser");
 		getUserPrivileges("superadmin");
+		getAllUserTransactionAmount("user");
+		getAllUserTransactionAmount("reseller");
+		getAllUserTransactionAmount("topuser");
+		getAllUserTransactionAmount("superadmin");
 		manageUpgrade();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
