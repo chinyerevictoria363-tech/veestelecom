@@ -20,7 +20,6 @@ import moment from 'moment'
 export const buyAirtime = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
-
 		if (usecase?.[0]?.airtime !== "enable")
 			return ErrorResponse(
 				res,
