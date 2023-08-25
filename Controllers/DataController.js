@@ -2401,7 +2401,7 @@ export const buyDataBundle = async (req, res) => {
 			reference: dataRes?.reference
 				? dataRes?.reference
 				: getUniquePasscode(10),
-			statusText: dataRes?.msg ? dataRes?.msg : "success",
+			statusText: dataRes?.message ? dataRes?.message?.toString() : "success",
 			description: `${
 				findPlanId?.network
 			} Data purchase of NGN ${numberWithCommas(

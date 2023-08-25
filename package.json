@@ -7,7 +7,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"start": "node --max-old-space-size=8192 Server",
+		"start": "node Server",
 		"server": "nodemon Server"
 	},
 	"engines": {
