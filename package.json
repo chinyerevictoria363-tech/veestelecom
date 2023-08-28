@@ -1,7 +1,7 @@
 {
-	"name": "spike-mobile-server",
+	"name": "superadmin-server",
 	"version": "1.0.0",
-	"description": "A backend for Honourworld Data Business",
+	"description": "A backend for Superadmin Data Business",
 	"main": "Server.js",
 	"author": "Adaralegbe Ifeoluwa, Cephas",
 	"license": "MIT",
