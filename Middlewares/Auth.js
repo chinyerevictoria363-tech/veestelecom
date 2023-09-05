@@ -68,21 +68,22 @@ export const UserAuth = async (req, res, next) => {
 
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-				if (
-					req?.method?.toUpperCase() !== "GET" &&
-					!req?.routes?.includes("wallet/manage")
-				) {
-					let userJwt = await JwtToken.findOne({ user: user?.id });
+				if (!["Spike Mobile"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+					if (
+						req?.method?.toUpperCase() !== "GET" &&
+						!req?.routes?.includes("wallet/manage")
+					) {
+						let userJwt = await JwtToken.findOne({ user: user?.id });
 
-					if (userJwt?.token !== token) {
-						return ErrorResponse(
-							res,
-							400,
-							"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
-							"token"
-						);
+						if (userJwt?.token !== token) {
+							return ErrorResponse(
+								res,
+								400,
+								"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+								"token"
+							);
+						}
 					}
-				}
 			} catch (error) {
 				console.log({ errorAuth: error?.message });
 				return res.status(403).json({
