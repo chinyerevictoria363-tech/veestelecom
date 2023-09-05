@@ -30,7 +30,7 @@ import { getBiller, getCategory, getNetwork } from "./ProviderAction";
 import { getSettings } from "../Reducer/SettingsReducer";
 import { getUseCase } from "../Reducer/UseCaseReducer";
 import { getServicesHistory, getWalletBalance } from "./GeneralAction";
-import { manageManualBanks } from "./NotificationAction";
+import { getNotify, manageManualBanks } from "./NotificationAction";
 
 // LOGOUT
 export const logoutUser = () => async dispatch => {
@@ -63,6 +63,7 @@ export const loadUser = () => async dispatch => {
 			dispatch(getCablesPackages());
 			dispatch(getCablesTypes());
 			dispatch(getBiller());
+			dispatch(getNotify("incoming"));
 			dispatch(manageManualBanks("get"));
 			dispatch(getServicesHistory("all", { streamline: "month" }));
 			dispatch(getServicesHistory("all", { streamline: "day" }));
