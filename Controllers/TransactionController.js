@@ -122,6 +122,13 @@ export const getTransactions = async (req, res) => {
 					limit: req?.query?.limit ? req?.query?.limit : 1000,
 				};
 			}
+			if (
+				req?.user?.isAdmin &&
+				!admin &&
+				["webuser", "webadmin"]?.includes(req?.userAuth)
+			) {
+				find = { ...find, user: req?.user?._id };
+			}
 		} else {
 			find = { ...find, user: req?.user?._id };
 			req.query = {
