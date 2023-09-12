@@ -415,7 +415,10 @@ export const LoginUser = async (req, res) => {
 			{ new: true }
 		);
 
-		let userJwt = await JwtToken.findOne({ user: userData?._id });
+		let userJwt = await JwtToken.findOne({
+			user: userData?._id,
+			channel: req?.userAuth,
+		});
 
 		if (userJwt) {
 			await JwtToken.findByIdAndUpdate(
@@ -424,7 +427,11 @@ export const LoginUser = async (req, res) => {
 				{ new: true }
 			);
 		} else {
-			let newJwt = new JwtToken({ user: userData?._id, token: accesstoken });
+			let newJwt = new JwtToken({
+				user: userData?._id,
+				token: accesstoken,
+				channel: req?.userAuth,
+			});
 
 			await newJwt.save();
 		}
@@ -492,7 +499,12 @@ export const getReferrals = async (req, res) => {
 
 		let find = { referee: req?.user?._id };
 
-		if (req?.user?.isAdmin && req?.userAuth === 'webadmin' && req?.query?.allCases) delete find.referee
+		if (
+			req?.user?.isAdmin &&
+			req?.userAuth === "webadmin" &&
+			req?.query?.allCases
+		)
+			delete find.referee;
 
 		let features = new APIfeatures(
 			ReferralModel.find(find),
@@ -560,7 +572,10 @@ export const getUserDetails = async (req, res) => {
 				expAt: moment().add(1, "d"),
 			});
 
-			let userJwt = await JwtToken.findOne({ user: req?.user?._id });
+			let userJwt = await JwtToken.findOne({
+				user: req?.user?._id,
+				channel: req?.userAuth,
+			});
 
 			if (userJwt) {
 				await JwtToken.findByIdAndUpdate(
@@ -569,7 +584,11 @@ export const getUserDetails = async (req, res) => {
 					{ new: true }
 				);
 			} else {
-				let newJwt = new JwtToken({ user: req?.user?._id, token: accesstoken });
+				let newJwt = new JwtToken({
+					user: req?.user?._id,
+					token: accesstoken,
+					channel: req?.userAuth,
+				});
 
 				await newJwt.save();
 			}

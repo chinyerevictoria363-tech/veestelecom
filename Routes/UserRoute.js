@@ -31,6 +31,7 @@ import {
 	UserAdminAuth,
 	UserAdminManagerAuth,
 	UserAuth,
+	UserAuthNonNecessary,
 	UserLoginTimer,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
@@ -44,6 +45,7 @@ router
 	.route("/")
 	.post(
 		apiLimiter,
+		UserAuthNonNecessary,
 		[
 			check("email", "Email is required").isEmail(),
 			check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -133,6 +135,7 @@ router
 
 router.route("/login").post(
 	apiLimiter,
+	UserAuthNonNecessary,
 	[
 		check("email", "Email/Telephone detail is required").notEmpty(),
 		check(

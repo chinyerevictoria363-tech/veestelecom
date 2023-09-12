@@ -59,6 +59,13 @@ export const UserAuth = async (req, res, next) => {
 				id: checkKey?.user,
 			};
 		} else {
+			let source = req.header("frontend-source");
+
+			let sourceArr = ["webadmin", "webuser", "app"];
+
+			tokenAuth = sourceArr?.includes(source) ? source : "auth";
+			tokenDomain = "live";
+
 			let tokenSplit = token.split(".");
 
 			if (tokenSplit.length !== 3)
@@ -73,16 +80,20 @@ export const UserAuth = async (req, res, next) => {
 						req?.method?.toUpperCase() !== "GET" &&
 						!req?.routes?.includes("wallet/manage")
 					) {
-						let userJwt = await JwtToken.findOne({ user: user?.id });
+						let userJwt = await JwtToken.findOne({
+							user: user?.id,
+							channel: tokenAuth,
+						});
 
-						if (userJwt?.token !== token) {
-							return ErrorResponse(
-								res,
-								400,
-								"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
-								"token"
-							);
-						}
+						if (userJwt)
+							if (userJwt?.token !== token) {
+								return ErrorResponse(
+									res,
+									400,
+									"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+									"token"
+								);
+							}
 					}
 			} catch (error) {
 				console.log({ errorAuth: error?.message });
@@ -95,13 +106,6 @@ export const UserAuth = async (req, res, next) => {
 					],
 				});
 			}
-
-			let source = req.header("frontend-source");
-
-			let sourceArr = ["webadmin", "webuser", "app"];
-
-			tokenAuth = sourceArr?.includes(source) ? source : "auth";
-			tokenDomain = "live";
 		}
 
 		let userFind = await UserModel.findById(user?.id).select(
@@ -342,7 +346,7 @@ export const UserLoginTimer = async (req, res, next) => {
 			email: req?.body?.email?.toLowerCase(),
 		}).select(
 			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText"
-		)
+		);
 
 		if (!userFind) {
 			return res.status(404).json({
@@ -436,6 +440,42 @@ export const DevAuth = async (req, res, next) => {
 			});
 		}
 		req.user = newToken;
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserAuthNonNecessary = async (req, res, next) => {
+	try {
+		const detector = new DeviceDetector({
+			clientIndexes: true,
+			deviceIndexes: true,
+			deviceAliasCode: false,
+			// ... all options scroll to Setter/Getter/Options
+		});
+
+		const clientHints = new ClientHints();
+		const userAgent = req.headers["user-agent"];
+		const clientHintData = clientHints.parse(req.headers);
+		const result1 = detector.detect(userAgent, clientHintData);
+
+		let source = req.header("frontend-source");
+
+		let sourceArr = ["webadmin", "webuser", "app"],
+			tokenAuth = sourceArr?.includes(source) ? source : "auth",
+			tokenDomain = "live";
+
+		req.deviceInfo = {
+			...result1,
+			ip: req?.ip,
+		};
+
+		req.userDomain = tokenDomain;
+		req.userAuth = tokenAuth;
+
 		next();
 	} catch (error) {
 		return res.status(500).json({

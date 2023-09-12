@@ -11,6 +11,7 @@ const JwtTokenSchema = new mongoose.Schema(
 			required: true,
 		},
 		domain: { type: String, default: "live" },
+		channel: { type: String, default: "auth" },
 	},
 	{ timestamps: true }
 );

@@ -1295,7 +1295,10 @@ export const getWalletUser = async (req, res) => {
 					status: true,
 				},
 			},
-			find1 = req?.user?.isAdmin ? [lFind, ...nFind] : [mFind, ...nFind],
+			find1 =
+				req?.user?.isAdmin && ["webadmin", "webuser"]?.includes(req?.userAuth)
+					? [lFind, ...nFind]
+					: [mFind, ...nFind],
 			find1F = [mFind, ...nFind];
 
 		let nFind2 = [
@@ -1311,7 +1314,10 @@ export const getWalletUser = async (req, res) => {
 					},
 				},
 			],
-			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
+			find2 =
+				req?.user?.isAdmin && ["webadmin", "webuser"]?.includes(req?.userAuth)
+					? [lFind, ...nFind2]
+					: [mFind, ...nFind2],
 			find2F = [mFind, ...nFind2];
 
 		let dash1 = await TransactionModel.aggregate(find1);
@@ -1341,7 +1347,10 @@ export const getWalletUser = async (req, res) => {
 					  }
 			);
 
-		if (req?.user?.isAdmin) {
+		if (
+			req?.user?.isAdmin &&
+			["webadmin", "webuser"]?.includes(req?.userAuth)
+		) {
 			let findAllWallet = await WalletModel.find();
 
 			let wallet = findAllWallet?.reduce((ac, i) => (ac += i?.available), 0);
