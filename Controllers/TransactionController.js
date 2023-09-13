@@ -125,7 +125,7 @@ export const getTransactions = async (req, res) => {
 			if (
 				req?.user?.isAdmin &&
 				!admin &&
-				["webuser", "webadmin"]?.includes(req?.userAuth)
+				!["webuser", "webadmin"]?.includes(req?.userAuth)
 			) {
 				find = { ...find, user: req?.user?._id };
 			}
