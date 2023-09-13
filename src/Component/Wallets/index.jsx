@@ -808,446 +808,442 @@ const MakeCardsFlutter = ({ isOpen, back, back2, apiKey }) => {
 // };
 
 const MakeCardsMonnify = ({ isOpen, back, back2 }) => {
-  const {
-    wallet,
-    returnErrors,
-    usecase,
-    auth,
-    manageFundWalletFlutterwave,
-    nairaSignNeutral,
-  } = useContext(GlobalState);
+	const {
+		wallet,
+		returnErrors,
+		usecase,
+		auth,
+		manageFundWalletFlutterwave,
+		nairaSignNeutral,
+	} = useContext(GlobalState);
 
-  let [payment_data, setPayment] = useState(null);
+	let [payment_data, setPayment] = useState(null);
 
-  let close = () => {
-    console.log("Closed");
-  };
-  let onComplete = (response) => {
-    console.log(response);
-    setPayment(response);
-  };
-  let [amount, setAmount] = useState(""),
-    [reference, setReference] = useState(),
-    config = {
-      apiKey: process.env.REACT_APP_MONNIFY_API_KEY,
-      contractCode: process.env.REACT_APP_MONNIFY_CONTRACT_CODE,
-      reference,
-      amount,
-      currency: "NGN",
-      payment_options: "card",
-      customerEmail: auth?.user?.email,
-      customerMobileNumber: auth?.user?.telephone,
-      customerFullName: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
-      paymentDescription:
-        process.env.REACT_APP_AGENT_NAME +
-        " Wallet Funding" +
-        "Card wallet funding",
-      isTestMode: process.env.NODE_ENV === "development",
-      onComplete: onComplete,
-      onClose: close,
-    },
-    handleMonnifyPayment = useMonnifyPayment(config);
+	let close = () => {
+		console.log("Closed");
+	};
+	let onComplete = response => {
+		console.log(response);
+		setPayment(response);
+	};
+	let [amount, setAmount] = useState(""),
+		[reference, setReference] = useState(),
+		config = {
+			apiKey: process.env.REACT_APP_MONNIFY_API_KEY,
+			contractCode: process.env.REACT_APP_MONNIFY_CONTRACT_CODE,
+			reference,
+			amount,
+			currency: "NGN",
+			payment_options: "card",
+			customerEmail: auth?.user?.email,
+			customerMobileNumber: auth?.user?.telephone,
+			customerFullName: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
+			paymentDescription:
+				process.env.REACT_APP_AGENT_NAME +
+				" Wallet Funding" +
+				"Card wallet funding",
+			isTestMode: process.env.NODE_ENV === "development",
+			onComplete: onComplete,
+			onClose: close,
+		},
+		handleMonnifyPayment = useMonnifyPayment(config);
 
-  useEffect(() => {
-    if (reference) {
-      handleMonnifyPayment(onComplete, close);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reference]);
+	useEffect(() => {
+		if (reference) {
+			handleMonnifyPayment(onComplete, close);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [reference]);
 
-  useEffect(() => {
-    if (payment_data) {
-      let sendBackend = async () => {
-        setLoading(true);
-        await manageFundWalletFlutterwave(
-          payment_data?.status === "SUCCESS"
-            ? payment_data
-            : {
-                ...payment_data,
-                transactionReference: payment_data?.paymentReference,
-              },
-          "monnify"
-        );
-        setLoading(false);
-        setSubmit(true);
-      };
+	useEffect(() => {
+		if (payment_data) {
+			let sendBackend = async () => {
+				setLoading(true);
+				await manageFundWalletFlutterwave(
+					payment_data?.status === "SUCCESS"
+						? payment_data
+						: {
+								...payment_data,
+								transactionReference: payment_data?.paymentReference,
+						  },
+					"monnify"
+				);
+				setLoading(false);
+				setSubmit(true);
+			};
 
-      sendBackend();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [payment_data]);
+			sendBackend();
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [payment_data]);
 
-  let [loading, setLoading] = useState(false),
-    [submit, setSubmit] = useState(false),
-    handleSubmit = async (e) => {
-      e?.preventDefault();
-      if (Number(amount) <= 0)
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
-              param: "amount",
-            },
-          ],
-        });
-      if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
-                usecase?.usecase?.cardFundingMini
-              )}`,
-              param: "amount",
-            },
-          ],
-        });
-      if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
-                usecase?.usecase?.cardFundingMax
-              )}`,
-              param: "amount",
-            },
-          ],
-        });
-      if (!process.env.REACT_APP_MONNIFY_API_KEY)
-        return returnErrors({
-          error: [
-            {
-              msg: `Your request could not be processed at the moment, please try again later`,
-              param: "flutterwave",
-            },
-          ],
-        });
-      // console.log({ payment_data });
-      try {
-        setLoading(true);
-        var resp = await axios.get(
-          `/api/v1/wallet/generate-wallet-reference?amount=${amount}`
-        );
-        // console.log({ resp: resp?.data });
-        setReference(resp?.data?.data);
-        setLoading(false);
-      } catch (err) {
-        setLoading(false);
-        console.log({ err });
-        let error = err.response?.data?.error;
-        if (error) {
-          returnErrors({ error, status: err?.response?.status });
-        }
-        if (err?.response?.status === 429) toast.error(err?.response?.data);
-      }
-    };
+	let [loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		handleSubmit = async e => {
+			e?.preventDefault();
+			if (Number(amount) <= 0)
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMini
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMax
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (!process.env.REACT_APP_MONNIFY_API_KEY)
+				return returnErrors({
+					error: [
+						{
+							msg: `Your request could not be processed at the moment, please try again later`,
+							param: "flutterwave",
+						},
+					],
+				});
+			// console.log({ payment_data });
+			try {
+				setLoading(true);
+				var resp = await axios.get(
+					`/api/v1/wallet/generate-wallet-reference?amount=${amount}`
+				);
+				// console.log({ resp: resp?.data });
+				setReference(resp?.data?.data);
+				setLoading(false);
+			} catch (err) {
+				setLoading(false);
+				console.log({ err });
+				let error = err.response?.data?.error;
+				if (error) {
+					returnErrors({ error, status: err?.response?.status });
+				}
+				if (err?.response?.status === 429) toast.error(err?.response?.data);
+			}
+		};
 
-  useEffect(() => {
-    if (submit && wallet?.isFunded) {
-      back2();
-      setSubmit(false);
-      setReference("");
-      setPayment(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submit, wallet?.isFunded]);
+	useEffect(() => {
+		if (submit && wallet?.isFunded) {
+			back2();
+			setSubmit(false);
+			setReference("");
+			setPayment(null);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, wallet?.isFunded]);
 
-  // console.log({ wal: wallet?.data, updateValue });
-  return (
-    <>
-      <ModalComponents
-        isOpen={isOpen ? true : false}
-        back={back}
-        title="Monnify checkout process"
-      >
-        <p>
+	// console.log({ wal: wallet?.data, updateValue });
+	return (
+		<>
+			<ModalComponents
+				isOpen={isOpen ? true : false}
+				back={back}
+				title="Monnify checkout process">
+				{/* <p>
           <span className="tw-font-bold tw-capitalize tw-text-xl">charges:</span> 1.5%
         </p>
         {amount && (
           <p>
             <span className="tw-font-bold tw-text-xl">Amount settled to you:</span> N{amount - amount * 0.015}
           </p>
-        )}
+        )} */}
 
-        <form>
-          <div className="mb-3">
-            <label htmlFor="value">Amount</label>
-            <input
-              type={"number"}
-              placeholder="50000"
-              className="form-control py-3 rounded10"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </div>
+				<form>
+					<div className="mb-3">
+						<label htmlFor="value">Amount</label>
+						<input
+							type={"number"}
+							placeholder="50000"
+							className="form-control py-3 rounded10"
+							value={amount}
+							onChange={e => setAmount(e.target.value)}
+						/>
+					</div>
 
-          <Buttons
-            title={"Pay"}
-            css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-            width={"w-50"}
-            style={{ borderRadius: "30px" }}
-            loading={loading}
-            onClick={() => handleSubmit()}
-          />
-        </form>
-      </ModalComponents>
-    </>
-  );
+					<Buttons
+						title={"Pay"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={() => handleSubmit()}
+					/>
+				</form>
+			</ModalComponents>
+		</>
+	);
 };
 
 export const MakeCardsPaystack = ({ isOpen, back, back2, apiKey }) => {
-  const {
-    wallet,
-    returnErrors,
-    usecase,
-    auth,
-    manageFundWalletPaystack,
-    nairaSignNeutral,
-  } = useContext(GlobalState);
+	const {
+		wallet,
+		returnErrors,
+		usecase,
+		auth,
+		manageFundWalletPaystack,
+		nairaSignNeutral,
+	} = useContext(GlobalState);
 
-  let [amount, setAmount] = useState(""),
-    [reference, setReference] = useState(Date.now()),
-    config = {
-      email: auth?.user?.email,
-      amount: Number(amount * 100),
-      publicKey: apiKey,
-      metadata: {
-        name: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
-        phone: auth?.user?.telephone,
-      },
-      reference: reference ? reference?.toString()?.split("|")?.join("") : "",
-    },
-    initializePayment = usePaystackPayment(config);
+	let [amount, setAmount] = useState(""),
+		[reference, setReference] = useState(Date.now()),
+		config = {
+			email: auth?.user?.email,
+			amount: Number(amount * 100),
+			publicKey: apiKey,
+			metadata: {
+				name: `${auth?.user?.firstName} ${auth?.user?.lastName}`,
+				phone: auth?.user?.telephone,
+			},
+			reference: reference ? reference?.toString()?.split("|")?.join("") : "",
+		},
+		initializePayment = usePaystackPayment(config);
 
-  let handleSuccess = async (ref) => {
-    setLoading(true);
-    await manageFundWalletPaystack(ref);
-    setLoading(false);
-    setSubmit(true);
-  };
+	let handleSuccess = async ref => {
+		setLoading(true);
+		await manageFundWalletPaystack(ref);
+		setLoading(false);
+		setSubmit(true);
+	};
 
-  // you can call this function anything
-  const onClose = () => {
-    // implementation for  whatever you want to do when the Paystack dialog closed.
-    console.log("closed");
-  };
+	// you can call this function anything
+	const onClose = () => {
+		// implementation for  whatever you want to do when the Paystack dialog closed.
+		console.log("closed");
+	};
 
-  const onSuccess = (ref) => {
-    // console.log({ ref });
-    handleSuccess(ref);
-  };
+	const onSuccess = ref => {
+		// console.log({ ref });
+		handleSuccess(ref);
+	};
 
-  useEffect(() => {
-    if (reference) {
-      initializePayment(onSuccess, onClose);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reference]);
+	useEffect(() => {
+		if (reference) {
+			initializePayment(onSuccess, onClose);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [reference]);
 
-  let [loading, setLoading] = useState(false),
-    [submit, setSubmit] = useState(false),
-    handleSubmit = async (e) => {
-      e?.preventDefault();
-      if (Number(amount) <= 0)
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
-              param: "amount",
-            },
-          ],
-        });
-      if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
-                usecase?.usecase?.cardFundingMini
-              )}`,
-              param: "amount",
-            },
-          ],
-        });
-      if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
-        return returnErrors({
-          error: [
-            {
-              msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
-                usecase?.usecase?.cardFundingMax
-              )}`,
-              param: "amount",
-            },
-          ],
-        });
-      if (!apiKey)
-        return returnErrors({
-          error: [
-            {
-              msg: `Your request could not be processed at the moment, please try again later`,
-              param: "paystack",
-            },
-          ],
-        });
-      // console.log({ payment_data });
-      try {
-        setLoading(true);
-        var resp = await axios.get(`/api/v2/wallet/generate-wallet-reference`);
-        // console.log({ resp: resp?.data });
-        setReference(resp?.data?.data);
-        setLoading(false);
-      } catch (err) {
-        setLoading(false);
-        console.log({ err });
-        let error = err.response?.data?.error;
-        if (error) {
-          returnErrors({ error, status: err?.response?.status });
-        }
-        if (err?.response?.status === 429) toast.error(err?.response?.data);
-      }
-    };
+	let [loading, setLoading] = useState(false),
+		[submit, setSubmit] = useState(false),
+		handleSubmit = async e => {
+			e?.preventDefault();
+			if (Number(amount) <= 0)
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than or equal to ${nairaSignNeutral} 0`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) < Number(usecase?.usecase?.cardFundingMini))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be less than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMini
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (Number(amount) > Number(usecase?.usecase?.cardFundingMax))
+				return returnErrors({
+					error: [
+						{
+							msg: `Amount cannot be more than ${nairaSignNeutral} ${Number(
+								usecase?.usecase?.cardFundingMax
+							)}`,
+							param: "amount",
+						},
+					],
+				});
+			if (!apiKey)
+				return returnErrors({
+					error: [
+						{
+							msg: `Your request could not be processed at the moment, please try again later`,
+							param: "paystack",
+						},
+					],
+				});
+			// console.log({ payment_data });
+			try {
+				setLoading(true);
+				var resp = await axios.get(`/api/v2/wallet/generate-wallet-reference`);
+				// console.log({ resp: resp?.data });
+				setReference(resp?.data?.data);
+				setLoading(false);
+			} catch (err) {
+				setLoading(false);
+				console.log({ err });
+				let error = err.response?.data?.error;
+				if (error) {
+					returnErrors({ error, status: err?.response?.status });
+				}
+				if (err?.response?.status === 429) toast.error(err?.response?.data);
+			}
+		};
 
-  useEffect(() => {
-    if (submit && wallet?.isFunded) {
-      back2();
-      setSubmit(false);
-      setReference("");
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [submit, wallet?.isFunded]);
+	useEffect(() => {
+		if (submit && wallet?.isFunded) {
+			back2();
+			setSubmit(false);
+			setReference("");
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [submit, wallet?.isFunded]);
 
-  return (
-    <>
-      <ModalComponents
-        isOpen={isOpen ? true : false}
-        back={back}
-        title="Paystack checkout process"
-      >
-        <form>
-          <div className="mb-3">
-            <label htmlFor="value">Amount</label>
-            <input
-              type={"number"}
-              placeholder="50000"
-              className="form-control py-3 rounded10"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </div>
-          <Buttons
-            title={"fund"}
-            css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-            width={"w-50"}
-            style={{ borderRadius: "30px" }}
-            loading={loading}
-            onClick={() => handleSubmit()}
-          />
-        </form>
-      </ModalComponents>
-    </>
-  );
+	return (
+		<>
+			<ModalComponents
+				isOpen={isOpen ? true : false}
+				back={back}
+				title="Paystack checkout process">
+				<form>
+					<div className="mb-3">
+						<label htmlFor="value">Amount</label>
+						<input
+							type={"number"}
+							placeholder="50000"
+							className="form-control py-3 rounded10"
+							value={amount}
+							onChange={e => setAmount(e.target.value)}
+						/>
+					</div>
+					<Buttons
+						title={"fund"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+						loading={loading}
+						onClick={() => handleSubmit()}
+					/>
+				</form>
+			</ModalComponents>
+		</>
+	);
 };
 
 const MakeWithdraw = ({ isOpen, back }) => {
-  return (
-    <>
-      <ModalComponents isOpen={isOpen} back={back} title="Choose card">
-        <form>
-          <CardList />
-          <Buttons
-            title={"withdraw"}
-            css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-            width={"w-50"}
-            style={{ borderRadius: "30px" }}
-          />
-        </form>
-      </ModalComponents>
-    </>
-  );
+	return (
+		<>
+			<ModalComponents isOpen={isOpen} back={back} title="Choose card">
+				<form>
+					<CardList />
+					<Buttons
+						title={"withdraw"}
+						css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+						width={"w-50"}
+						style={{ borderRadius: "30px" }}
+					/>
+				</form>
+			</ModalComponents>
+		</>
+	);
 };
 
 const MakeVirtual = ({ isOpen, back }) => {
-  const { wallet, generateVirtual, usecase } = useContext(GlobalState);
-  let [loading, setLoading] = useState(false);
+	const { wallet, generateVirtual, usecase } = useContext(GlobalState);
+	let [loading, setLoading] = useState(false);
 
-  return (
-    <>
-      <ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
-        <p>
+	return (
+		<>
+			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
+				{/* <p>
           <span className="tw-font-bold tw-text-xl tw-capitalize">charges:</span> 1%
-        </p>
-        <form>
-          {usecase?.usecase?.fundWalletMonnify === "enable" && (
-            <>
-              {wallet?.wallet_details?.virtual ? (
-                <div>
-                  {wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
-                    <div
-                      key={i}
-                      className="my-3 d-flex align-items-center rounded10 bg-light p-3"
-                    >
-                      <div className="d-flex me-2">
-                        <div
-                          className="p-3 d-flex rounded10 align-items-center justify-content-center"
-                          style={{
-                            background: `${colorArr[i % colorArr.length]}`,
-                          }}
-                        >
-                          <RiShieldStarFill
-                            size={24}
-                            color={`${
-                              colorArr[i % colorArr.length] === "#000000"
-                                ? "#fff"
-                                : "#000"
-                            }`}
-                          />
-                        </div>
-                      </div>
-                      <div>
-                        <h6 className="fw-bold text-muted">{it?.bankName}</h6>
-                        <h6 className="fw-bold force-d-flex">
-                          {it?.accountNumber}{" "}
-                          <BiCopy
-                            size={20}
-                            className="ms-3 myCursor"
-                            onClick={() => {
-                              navigator.clipboard
-                                .writeText(it?.accountNumber)
-                                .then(
-                                  () => {
-                                    toast.info("Copied", { autoClose: 2000 });
-                                  },
-                                  (err) => {
-                                    toast.warn(`Could not copy: ${err}`, {
-                                      autoClose: 2000,
-                                    });
-                                  }
-                                );
-                            }}
-                          />{" "}
-                        </h6>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Buttons
-                  title={"generate account"}
-                  css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
-                  width={"w-50"}
-                  onClick={async () => {
-                    setLoading(true);
-                    await generateVirtual();
-                    setLoading(false);
-                  }}
-                  style={{ borderRadius: "30px" }}
-                  loading={loading}
-                />
-              )}
-            </>
-          )}
-        </form>
-      </ModalComponents>
-    </>
-  );
+        </p> */}
+				<form>
+					{usecase?.usecase?.fundWalletMonnify === "enable" && (
+						<>
+							{wallet?.wallet_details?.virtual ? (
+								<div>
+									{wallet?.wallet_details?.virtual?.accounts?.map((it, i) => (
+										<div
+											key={i}
+											className="my-3 d-flex align-items-center rounded10 bg-light p-3">
+											<div className="d-flex me-2">
+												<div
+													className="p-3 d-flex rounded10 align-items-center justify-content-center"
+													style={{
+														background: `${colorArr[i % colorArr.length]}`,
+													}}>
+													<RiShieldStarFill
+														size={24}
+														color={`${
+															colorArr[i % colorArr.length] === "#000000"
+																? "#fff"
+																: "#000"
+														}`}
+													/>
+												</div>
+											</div>
+											<div>
+												<h6 className="fw-bold text-muted">{it?.bankName}</h6>
+												<h6 className="fw-bold force-d-flex">
+													{it?.accountNumber}{" "}
+													<BiCopy
+														size={20}
+														className="ms-3 myCursor"
+														onClick={() => {
+															navigator.clipboard
+																.writeText(it?.accountNumber)
+																.then(
+																	() => {
+																		toast.info("Copied", { autoClose: 2000 });
+																	},
+																	err => {
+																		toast.warn(`Could not copy: ${err}`, {
+																			autoClose: 2000,
+																		});
+																	}
+																);
+														}}
+													/>{" "}
+												</h6>
+											</div>
+										</div>
+									))}
+								</div>
+							) : (
+								<Buttons
+									title={"generate account"}
+									css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
+									width={"w-50"}
+									onClick={async () => {
+										setLoading(true);
+										await generateVirtual();
+										setLoading(false);
+									}}
+									style={{ borderRadius: "30px" }}
+									loading={loading}
+								/>
+							)}
+						</>
+					)}
+				</form>
+			</ModalComponents>
+		</>
+	);
 };
 
 const ManualAccounts = ({ isOpen, back }) => {

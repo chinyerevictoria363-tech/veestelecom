@@ -215,7 +215,7 @@ const ElectricityBill = () => {
 							state={state}
 							setState={setState}
 							handleSubmit={handleSubmit}
-							loading={loading}
+							loading={loading || validateLoading}
 						/>
 					) : buyActive === 1 ? (
 						<div className="w-100">
@@ -270,9 +270,9 @@ const ElectricityBill = () => {
 								/>
 							</div>
 							<Buttons
-								title={"pay"}
+								title={validateLoading ? "Validating..." : "pay"}
 								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
-								loading={loading}
+								loading={loading || validateLoading}
 								width={"w-50 w50"}
 								onClick={
 									wallet?.balance?.wallet_pin
@@ -352,8 +352,9 @@ const ElectricityBill = () => {
 								/>
 							</div>
 							<Buttons
-								title={"proceed"}
+								title={validateLoading ? "Validating..." : "proceed"}
 								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
+								loading={validateLoading}
 								width={"w-50 w50"}
 								onClick={() => {
 									if (!state?.meterNo) return;

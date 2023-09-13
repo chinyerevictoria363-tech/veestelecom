@@ -353,7 +353,7 @@ const TVSub = () => {
 							state={state}
 							setState={setState}
 							handleSubmit={handleSubmit}
-							loading={loading}
+							loading={loading || validateLoading}
 						/>
 					) : buyActive === 1 ? (
 						<>
@@ -418,11 +418,7 @@ const TVSub = () => {
 									<span>Commission: </span>
 									<span className="fontInherit Lexend">
 										{nairaSign}{" "}
-										{numberWithCommas(
-											Number(
-												state?.commission
-											).toFixed(2)
-										)}
+										{numberWithCommas(Number(state?.commission).toFixed(2))}
 									</span>{" "}
 								</p>
 								<p className="text-capitalize border-bottom d-flex justify-content-between printOnlyNone">
@@ -448,7 +444,7 @@ const TVSub = () => {
 									/>
 								</div>
 								<Buttons
-									title={"pay"}
+									title={validateLoading ? "Validating..." : "pay"}
 									css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
 									width={"w-50 w50"}
 									onClick={
@@ -464,7 +460,7 @@ const TVSub = () => {
 													handleSubmit();
 											  }
 									}
-									loading={loading}
+									loading={loading || validateLoading}
 									style={{ borderRadius: "30px" }}
 								/>
 							</div>
@@ -546,8 +542,9 @@ const TVSub = () => {
 								</div>
 							)}
 							<Buttons
-								title={"proceed"}
+								title={validateLoading ? "Validating..." : "proceed"}
 								css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mx-auto"
+								loading={validateLoading}
 								width={"w-50 w50"}
 								onClick={() => {
 									if (!state?.smartCardNo) return;
