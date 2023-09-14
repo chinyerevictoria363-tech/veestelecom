@@ -178,11 +178,16 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			allArr?.push(findAllAgent?.[a]?._id);
 		}
 
+		let returnPriv = privilege;
+
+		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile")
+			if (privilege === "reseller") privilege = "api user";
+
 		try {
 			var newNotification = new NotificationModel({
 				user: req?.user?._id,
 				recipients: [...allArr?.reverse()],
-				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${req?.user?.privilege} submitted a request to become a ${privilege}`,
+				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${req?.user?.privilege} submitted a request to become a ${returnPriv}`,
 				priority: true,
 			});
 			await newNotification.save();
@@ -192,7 +197,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		}
 
 		res.status(201).json({
-			msg: `Request to be a ${privilege} submitted for processing`,
+			msg: `Request to be a ${returnPriv} submitted for processing`,
 		});
 	} catch (error) {
 		return res.status(500).json({
@@ -259,14 +264,14 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 		}
 
 		try {
-		let today = moment(moment().subtract(24, "hours"));
-		let date = today.toISOString();
-		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
-			user,
-			title: "wallet",
-			createdAt: {
-									$gte: date,
-								},
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
+			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+				user,
+				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -312,11 +317,16 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 			{ new: true }
 		);
 
+		let returnPriv = privilege;
+
+		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile")
+			if (privilege === "reseller") privilege = "api user";
+
 		try {
 			var newNotification = new NotificationModel({
 				user: req?.user?._id,
 				recipients: [user],
-				message: `Your request to be a ${privilege} has been approved`,
+				message: `Your request to be a ${returnPriv} has been approved`,
 				priority: true,
 			});
 			await newNotification.save();
@@ -348,14 +358,14 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 
 				if (walletUser) {
 					try {
-					let today = moment(moment().subtract(24, "hours"));
-					let date = today.toISOString();
-		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
-			user: walletUser?.user,
-			title: "referral",
-			createdAt: {
-									$gte: date,
-								},
+						let today = moment(moment().subtract(24, "hours"));
+						let date = today.toISOString();
+						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+							user: walletUser?.user,
+							title: "referral",
+							createdAt: {
+								$gte: date,
+							},
 						});
 					} catch (error) {
 						console.log({ error: error.message });
@@ -405,7 +415,7 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 		}
 
 		res.json({
-			msg: `${sendDetail?.user?.lastName} upgraded to ${privilege}`,
+			msg: `${sendDetail?.user?.lastName} upgraded to ${returnPriv}`,
 			data: sendDetail,
 		});
 	} catch (error) {
@@ -449,11 +459,16 @@ export const declineBecomeAnAgentTopUser = async (req, res) => {
 			{ new: true }
 		);
 
+		let returnPriv = privilege;
+
+		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile")
+			if (privilege === "reseller") privilege = "api user";
+
 		try {
 			var newNotification = new NotificationModel({
 				user: req?.user?._id,
 				recipients: [user],
-				message: `Your request to be a ${privilege} has been declined.\n Reason: ${reason}`,
+				message: `Your request to be a ${returnPriv} has been declined.\n Reason: ${reason}`,
 				priority: true,
 			});
 			await newNotification.save();
@@ -468,7 +483,7 @@ export const declineBecomeAnAgentTopUser = async (req, res) => {
 		);
 
 		res.json({
-			msg: `${sendDetail?.user?.lastName} upgrading request to ${privilege} declined`,
+			msg: `${sendDetail?.user?.lastName} upgrading request to ${returnPriv} declined`,
 			data: sendDetail,
 		});
 	} catch (error) {
