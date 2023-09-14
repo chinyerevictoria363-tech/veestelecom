@@ -631,7 +631,7 @@ const DataList = ({ setIsBuy }) => {
 				<div className="col textTrunc fontReduce fw-bold Lexend">Network</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Category</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Price</div>
-				<div className="col textTrunc fontReduce fw-bold Lexend">Reseller</div>
+				<div className="col textTrunc fontReduce fw-bold Lexend">Api User</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Topuser</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Validity</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Allowance</div>
@@ -894,7 +894,7 @@ let UserDataRecurrence = ({ item, index, setIsBuy }) => {
 					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
 				}
 				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
-				<span className="fontReduce d-md-none Lexend">Reseller:</span>
+				<span className="fontReduce d-md-none Lexend">Api User:</span>
 
 				{item?.resellerPrice
 					? numberWithCommas(Number(item?.resellerPrice).toFixed(2))
