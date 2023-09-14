@@ -36,11 +36,13 @@ const DefaultHeader = () => {
 					<div className="my-0">
 						{param.pathname === "/dashboard" ? (
 							<small className="ms-2 text-uppercase fw-5 mb-3">
-								{auth?.user?.privilege}
+								{auth?.user?.privilege === "reseller"
+									? "api user"
+									: auth?.user?.privilege}
 							</small>
 						) : (
 							<h3 className="ms-2 text-capitalize my-0 fontReduceBig Lexend">
-								{stateName ? stateName : param.pathname.split("/")[1]}
+								{stateName || param.pathname.split("/")[1]}
 							</h3>
 						)}
 

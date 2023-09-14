@@ -113,7 +113,7 @@ const MainSettings = () => {
 							<h5 className="Lexend">
 								{auth?.user?.firstName} {auth?.user?.lastName}
 							</h5>
-							<small className="text-uppercase">{auth?.user?.privilege}</small>
+							<small className="text-uppercase">{auth?.user?.privilege === 'reseller' ? "api user": auth?.user?.privilege}</small>
 						</div>
 					</div>
 				</div>
@@ -263,7 +263,7 @@ const ProfileSetup = ({
 								onClick={() => setIsRequest("reseller")}
 								className="btn btn-primary1
 								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white">
-								become a reseller
+								become an api user
 							</button>
 						)}
 					{auth?.user?.privilege !== "topuser" &&
