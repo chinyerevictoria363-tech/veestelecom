@@ -958,14 +958,20 @@ const MakeCardsMonnify = ({ isOpen, back, back2 }) => {
 				isOpen={isOpen ? true : false}
 				back={back}
 				title="Monnify checkout process">
-				{/* <p>
-          <span className="tw-font-bold tw-capitalize tw-text-xl">charges:</span> 1.5%
-        </p>
-        {amount && (
-          <p>
-            <span className="tw-font-bold tw-text-xl">Amount settled to you:</span> N{amount - amount * 0.015}
-          </p>
-        )} */}
+				<p>
+					<span className="tw-font-bold tw-capitalize tw-text-xl">
+						charges:
+					</span>{" "}
+					1.5%
+				</p>
+				{amount && (
+					<p>
+						<span className="tw-font-bold tw-text-xl">
+							Amount settled to you:
+						</span>{" "}
+						N{amount - amount * 0.015}
+					</p>
+				)}
 
 				<form>
 					<div className="mb-3">
@@ -1169,9 +1175,12 @@ const MakeVirtual = ({ isOpen, back }) => {
 	return (
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
-				{/* <p>
-          <span className="tw-font-bold tw-text-xl tw-capitalize">charges:</span> 1%
-        </p> */}
+				<p>
+					<span className="tw-font-bold tw-text-xl tw-capitalize">
+						charges:
+					</span>{" "}
+					1%
+				</p>
 				<form>
 					{usecase?.usecase?.fundWalletMonnify === "enable" && (
 						<>
