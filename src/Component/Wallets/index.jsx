@@ -1179,7 +1179,7 @@ const MakeVirtual = ({ isOpen, back }) => {
 					<span className="tw-font-bold tw-text-xl tw-capitalize">
 						charges:
 					</span>{" "}
-					1%
+					1.5%
 				</p>
 				<form>
 					{usecase?.usecase?.fundWalletMonnify === "enable" && (

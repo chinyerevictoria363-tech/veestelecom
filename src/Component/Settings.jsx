@@ -263,7 +263,7 @@ const ProfileSetup = ({
 								onClick={() => setIsRequest("reseller")}
 								className="btn btn-primary1
 								text-capitalize px-md-4 px-2 mx-1 mx-md-3 py-1 py-md-3 fontReduce2 text-white">
-								become an api user
+								Become A VTU Portal Owner
 							</button>
 						)}
 					{auth?.user?.privilege !== "topuser" &&
