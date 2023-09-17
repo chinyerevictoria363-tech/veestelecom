@@ -14,6 +14,7 @@ const Administration = () => {
 		getUserPrivileges,
 		getAllUserTransactionAmount,
 		manageUpgrade,
+		// upgrade
 	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("manage general users");
@@ -49,13 +50,13 @@ const Administration = () => {
 			textColor: "white",
 			number: topuser?.paginate?.total,
 		},
-		{
-			name: "Manage Upgrade request",
-			link: "/upgrade",
-			color: "linear-gradient(90.18deg, #6CB731 -52.19%, #0F5A16 81.92%)",
-			textColor: "white",
-			number: topuser?.paginate?.total,
-		},
+		// {
+		// 	name: "Manage Upgrade request",
+		// 	link: "/upgrade",
+		// 	color: "linear-gradient(90.18deg, #6CB731 -52.19%, #0F5A16 81.92%)",
+		// 	textColor: "white",
+		// 	number: upgrade?.paginate?.total,
+		// },
 	];
 
 	let params = useParams();
