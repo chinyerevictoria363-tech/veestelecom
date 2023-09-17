@@ -44,6 +44,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 
 		let usecase = await UseCaseModel.find();
 		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		amount = 0;
 
 		if (!wallet)
 			return ErrorResponse(
@@ -73,6 +74,8 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			usecase?.[0]?.resellerUpgrade === "enable" &&
 			privilege === "reseller"
 		) {
+			amount = usecase?.[0]?.resellerUpgradeFee;
+
 			if (Number(usecase?.[0]?.resellerUpgradeFee) > Number(wallet?.available))
 				return ErrorResponse(
 					res,
@@ -87,6 +90,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		}
 
 		if (usecase?.[0]?.topuserUpgrade === "enable" && privilege === "topuser") {
+			amount = usecase?.[0]?.topuserUpgradeFee;
 			if (Number(usecase?.[0]?.topuserUpgradeFee) > Number(wallet?.available))
 				return ErrorResponse(
 					res,
@@ -181,7 +185,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		let returnPriv = privilege;
 
 		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile")
-			if (privilege === "reseller") privilege = "api user";
+			if (privilege === "reseller") returnPriv = "api user";
 
 		try {
 			var newNotification = new NotificationModel({
@@ -196,8 +200,164 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			return ErrorResponse(res, 400, error.message);
 		}
 
+		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile") {
+			try {
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
+				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+					user: req?.user?._id,
+					title: "wallet",
+					createdAt: {
+						$gte: date,
+					},
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message, "model");
+			}
+
+			var newHistory = new WalletHistory({
+				transaction: newAgent?._id,
+				user: req?.user?._id,
+				prevBalance: wallet?.available,
+				balance: Number(wallet?.available) - Number(amount),
+				usage: "upgrade",
+				description: `Upgrade to ${returnPriv} fee`,
+				amount,
+				item_id: wallet_item_id,
+				transPath: "BecomeAgent",
+			});
+
+			await newHistory?.save();
+
+			await WalletModel.findOneAndUpdate(
+				{ user: req?.user?._id },
+				{
+					available: Number(wallet?.available) - Number(amount),
+				},
+				{ new: true }
+			);
+
+			await UserModel.findByIdAndUpdate(
+				user,
+				{
+					privilege,
+				},
+				{ new: true }
+			);
+
+			await BecomeAgentModel.findByIdAndUpdate(
+				newAgent?._id,
+				{
+					status: true,
+					statusText: "approved",
+				},
+				{ new: true }
+			);
+
+			try {
+				var newNotification = new NotificationModel({
+					user: req?.user?._id,
+					recipients: [req?.user?._id],
+					message: `Your request to be a ${returnPriv} has been approved`,
+					priority: true,
+				});
+				await newNotification.save();
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message);
+			}
+
+			let sendDetail = await BecomeAgentModel.findById(newAgent?._id).populate(
+				"user",
+				"email lastName firstName avatar privilege"
+			);
+
+			let referral = await ReferralModel.findOne({ user: req?.user?._id });
+
+			if (referral) {
+				if (usecase?.[0]?.referralBonus === "enable") {
+					let walletUser = await WalletModel.findOne({
+						wallet_id: referral?.referee,
+					});
+
+					var returnValue2 =
+						(Number(usecase?.[0]?.referralCommission) / 100) *
+						Number(
+							privilege === "topuser"
+								? usecase?.[0]?.topuserUpgradeFee
+								: usecase?.[0]?.resellerUpgradeFee
+						);
+
+					if (walletUser) {
+						try {
+							let today = moment(moment().subtract(24, "hours"));
+							let date = today.toISOString();
+							var wallet_item_id = await getSerialNo(
+								res,
+								WalletHistory,
+								"WH|R",
+								{
+									user: walletUser?.user,
+									title: "referral",
+									createdAt: {
+										$gte: date,
+									},
+								}
+							);
+						} catch (error) {
+							console.log({ error: error.message });
+							return ErrorResponse(res, 400, error.message);
+						}
+
+						let checkUser = await UserModel.findById(req?.user?._id);
+
+						var newWallet = new WalletHistory({
+							user: walletUser?.user,
+							prevBalance:
+								req?.userDomain === "test"
+									? Number(walletUser?.test_referral)
+									: Number(walletUser?.referral),
+							balance:
+								req?.userDomain === "test"
+									? Number(walletUser?.test_referral)
+									: Number(walletUser?.referral) + Number(returnValue2),
+							type: "credit",
+							description: `Upgrade referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
+							item_id: wallet_item_id,
+							amount: Number(returnValue2),
+							domain: "live",
+							channel: "auth",
+							data: req?.body,
+							status: true,
+							statusText: "funded",
+							title: "referral",
+						});
+						await newWallet?.save();
+
+						let update =
+							req?.userDomain === "test"
+								? {
+										test_referral:
+											Number(wallet?.test_referral) + Number(returnValue2),
+								  }
+								: {
+										referral: Number(wallet?.referral) + Number(returnValue2),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: walletUser?.user },
+							update
+						);
+					}
+				}
+			}
+		}
+
 		res.status(201).json({
-			msg: `Request to be a ${returnPriv} submitted for processing`,
+			msg:
+				process.env.AGENT_ACCOUNT_NAME === "Spike Mobile"
+					? `Reqeust to be ${returnPriv} upgraded successfully`
+					: `Request to be a ${returnPriv} submitted for processing`,
 		});
 	} catch (error) {
 		return res.status(500).json({
@@ -320,7 +480,7 @@ export const approveBecomeAnAgentTopUser = async (req, res) => {
 		let returnPriv = privilege;
 
 		if (process?.env?.AGENT_ACCOUNT_NAME === "Spike Mobile")
-			if (privilege === "reseller") privilege = "api user";
+			if (privilege === "reseller") returnPriv = "api user";
 
 		try {
 			var newNotification = new NotificationModel({
