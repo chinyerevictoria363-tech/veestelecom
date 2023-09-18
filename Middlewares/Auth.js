@@ -75,7 +75,11 @@ export const UserAuth = async (req, res, next) => {
 
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-				if (!["Spike Mobile"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+				if (
+					!["Spike Mobile", "TEETOP DIGITALS"]?.includes(
+						process.env.AGENT_ACCOUNT_NAME
+					)
+				)
 					if (
 						req?.method?.toUpperCase() !== "GET" &&
 						!req?.routes?.includes("wallet/manage")
