@@ -76,8 +76,7 @@ export const buyAirtime = async (req, res) => {
 				"amount"
 			);
 
-			
-			let nameType = "",
+		let nameType = "",
 			resBuy,
 			dataRes;
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
@@ -265,18 +264,18 @@ export const buyAirtime = async (req, res) => {
 					msg: error.message,
 				});
 			}
-
-			if (Number(data?.balance) < Number(factorPrice))
-				return ErrorResponse(res, 400, null, null, [
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "biller",
-						details:
-							req?.userAuth === "api"
-								? ""
-								: "Insufficient fund on honourworld account",
-					},
-				]);
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
 		}
 
 		if (nameType === "vtpass") {
@@ -1839,7 +1838,7 @@ export const generateAirtimePin = async (req, res) => {
 				});
 			}
 		}
-		
+
 		if (nameType === "datastation") {
 			try {
 				var resp = await axios.get(
@@ -1941,7 +1940,7 @@ export const generateAirtimePin = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datastation", $options: "i" },
@@ -2004,17 +2003,18 @@ export const generateAirtimePin = async (req, res) => {
 				});
 			}
 
-			if (Number(data?.balance) < Number(factorPrice))
-				return ErrorResponse(res, 400, null, null, [
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "biller",
-						details:
-							req?.userAuth === "api"
-								? ""
-								: "Insufficient fund on honourworld account",
-					},
-				]);
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
 		}
 
 		if (nameType === "vtpass") {

@@ -252,8 +252,7 @@ export const addConversion = async (req, res) => {
 			credit_mode,
 		} = req?.body;
 
-		let creditMode = ["bank", "wallet"],
-			errArr = [];
+		let creditMode = ["bank", "wallet"];
 
 		if (!creditMode?.includes(credit_mode))
 			return ErrorResponse(res, 400, "", "", [
@@ -285,6 +284,7 @@ export const addConversion = async (req, res) => {
 				)}`,
 				param: "airtimeToCashMax",
 			});
+		let errArr = [];
 
 		if (credit_mode === "bank") {
 			if (!bank_name)
@@ -302,11 +302,11 @@ export const addConversion = async (req, res) => {
 		try {
 			let today = moment(moment().subtract(24, "hours"));
 			let date = today.toISOString();
-		var item_id = await getSerialNo(res, AirtimeConverter, "AC", {
-			user: req?.user?._id,
-			createdAt: {
-									$gte: date,
-								},
+			var item_id = await getSerialNo(res, AirtimeConverter, "AC", {
+				user: req?.user?._id,
+				createdAt: {
+					$gte: date,
+				},
 			});
 		} catch (error) {
 			console.log({ error: error.message });
@@ -329,7 +329,7 @@ export const addConversion = async (req, res) => {
 			commission = Number(send_number?.percentage) / 100;
 
 		returnAmount = Number(commission) * Number(amount);
-
+		console.log({ send_number, returnAmount, commission });
 		var newConvert = new AirtimeConverter({
 			reference,
 			bank_name,
@@ -369,7 +369,6 @@ export const addConversion = async (req, res) => {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
 		}
-
 
 		res.json({ msg: "Conversion submitted for processing", data: newConvert });
 	} catch (error) {

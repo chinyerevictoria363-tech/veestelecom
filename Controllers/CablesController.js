@@ -1326,17 +1326,18 @@ export const buyCablesPlan = async (req, res) => {
 				});
 			}
 
-			if (Number(data?.balance) < Number(factorPrice))
-				return ErrorResponse(res, 400, null, null, [
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "biller",
-						details:
-							req?.userAuth === "api"
-								? ""
-								: "Insufficient fund on honourworld account",
-					},
-				]);
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
 		}
 
 		if (nameType === "vtpass") {

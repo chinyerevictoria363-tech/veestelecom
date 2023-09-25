@@ -263,6 +263,7 @@ export const buyElectricity = async (req, res) => {
 				});
 			}
 
+		if (data?.balance)
 			if (Number(data?.balance) < Number(factorPrice))
 				return ErrorResponse(res, 400, null, null, [
 					{
