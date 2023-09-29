@@ -1369,7 +1369,7 @@ export const buyDataBundle = async (req, res) => {
 							message: resBuy?.data?.data?.msg,
 						};
 					else {
-						let message = resBuy?.data?.api_response?.split(".");
+						let message = resBuy?.data?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resBuy?.data?.Status?.toLowerCase() === "successful"
@@ -1518,7 +1518,7 @@ export const buyDataBundle = async (req, res) => {
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "data", nameType);
 					if (["rpi", "husmo", "datastation"]?.includes(nameType)) {
-						let message = resErr?.api_response?.split(".");
+						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
