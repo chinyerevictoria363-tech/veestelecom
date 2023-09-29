@@ -100,7 +100,7 @@ export const getNormalDataBundles = async (req, res) => {
 		newData = newData?.filter(i => i);
 
 		for (let d = 0; d < newData.length; d++) {
-			if (req?.userAuth === "api" || req?.userAuth === "auth") {
+			if (req?.userAuth === "api") {
 				let datum = {
 					planId: newData?.[d]?.planId,
 					network: newData?.[d]?.network,
