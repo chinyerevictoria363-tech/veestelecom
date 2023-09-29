@@ -1015,7 +1015,7 @@ export const generateEducationPin = async (req, res) => {
 							message: resBuy?.data?.data?.msg,
 						};
 					else {
-						let message = resBuy?.data?.api_response?.split(".");
+						let message = resBuy?.data?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resBuy?.data?.Status?.toLowerCase() === "successful"
@@ -1120,7 +1120,7 @@ export const generateEducationPin = async (req, res) => {
 					console.log({ errorAPI: resErr }, "education", nameType);
 
 					if (["rpi", "husmo"]?.includes(nameType)) {
-						let message = resErr?.api_response?.split(".");
+						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,

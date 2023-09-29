@@ -519,7 +519,7 @@ export const buyAirtime = async (req, res) => {
 							message: resBuy?.data?.data?.msg,
 						};
 					else {
-						let message = resBuy?.data?.api_response?.split(".");
+						let message = resBuy?.data?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resBuy?.data?.Status?.toLowerCase() === "successful"
@@ -623,7 +623,7 @@ export const buyAirtime = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					if (["rpi", "husmo", "datastation"]?.includes(nameType)) {
-						let message = resErr?.api_response?.split(".");
+						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
@@ -2115,7 +2115,7 @@ export const generateAirtimePin = async (req, res) => {
 					);
 					console.log({ resBuy: resBuy?.data });
 
-					let message = resBuy?.data?.api_response?.split(".");
+					let message = resBuy?.data?.api_response?.split(". ");
 					dataRes = {
 						code:
 							resBuy?.data?.Status?.toLowerCase() === "successful"
@@ -2221,7 +2221,7 @@ export const generateAirtimePin = async (req, res) => {
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					if (["husmo", "datastation"]?.includes(nameType)) {
-						let message = resErr?.api_response?.split(".");
+						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
