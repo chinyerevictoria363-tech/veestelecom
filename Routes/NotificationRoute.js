@@ -13,8 +13,27 @@ import {
 	markAsRead,
 } from "../Controllers/NotificationController.js";
 import { UserActive, UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 const router = express.Router();
+
+export const NotificationPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "notificationdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
@@ -35,6 +54,7 @@ router
 		UserAuth,
 		UserActive,
 		UserAdminAuth,
+		NotificationPermission,
 		[check("message", "Notification message required").notEmpty()],
 		createNotify
 	);

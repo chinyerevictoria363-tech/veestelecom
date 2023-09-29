@@ -12,8 +12,27 @@ import {
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import ContentModel from "../Models/ContentModel.js";
 import SliderModel from "../Models/SliderModel.js";
+import PermissionModel from "../Models/PermissionModel.js";
 
 const router = express.Router();
+
+export const SliderPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "sliderdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
@@ -36,7 +55,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		SliderPermission,
 		[
 			check("title", "Title required").notEmpty(),
 			check("image", "Image required").isObject(),
@@ -103,7 +122,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		SliderPermission,
 		[query("enabler", "Enabler option required").notEmpty()],
 		async (req, res) => {
 			try {
@@ -153,7 +172,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		SliderPermission,
 		[
 			param("slider", "Slider id is required").isMongoId(),
 			check("title", "Title required").notEmpty(),

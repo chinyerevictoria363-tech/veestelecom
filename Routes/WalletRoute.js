@@ -41,8 +41,46 @@ import {
 	UserAuth,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
+
+export const WalletGiveBonusPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "walletgivebonus",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const WalletDebitCreditPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "walletdebitcredit",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router.route("/").get(
 	UserAuth,
@@ -150,6 +188,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		WalletGiveBonusPermission,
 		[check("amount", "Amount required").isNumeric()],
 		giveBonus
 	)
@@ -169,6 +208,7 @@ router
 	.post(
 		UserAuth,
 		UserAdminAuth,
+		WalletDebitCreditPermission,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -207,6 +247,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		WalletDebitCreditPermission,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),

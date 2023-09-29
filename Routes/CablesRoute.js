@@ -16,18 +16,39 @@ import {
 	getCablesType,
 	validateCablesIUC,
 } from "../Controllers/CablesController.js";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
 
+export const CablesPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "cablesdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
 router
 	.route("/")
-	.get(UserAuth,  getCablesPlan)
+	.get(UserAuth, getCablesPlan)
 	.post(
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		CablesPermission,
 		[
 			check("name", "Name required").notEmpty(),
 			check("image", "Image required").isObject(),
@@ -72,6 +93,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		CablesPermission,
 		[
 			param("cables", "Cables id is required").isMongoId(),
 			check("name", "Name required").notEmpty(),
@@ -87,6 +109,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		CablesPermission,
 		[param("cables", "Cables id is required").isMongoId()],
 		deleteCablesTypes
 	);

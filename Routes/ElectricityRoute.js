@@ -16,15 +16,37 @@ import {
 	toggleAllDiscoPlan,
 	validateELectricityMeterNo,
 } from "../Controllers/ElectricityController.js";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
+
+export const ElectricityPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "electricitydetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
 router
 	.route("/")
-	.get(UserAuth,  getELectricityDisco)
+	.get(UserAuth, getELectricityDisco)
 	.post(
 		UserAuth,
 		UserActive,
 		UserAdminAuth,
+		ElectricityPermission,
 		[
 			check("disco", "Disco conventional name is required").notEmpty(),
 			check("fullname", "Disco full name is required").notEmpty(),
@@ -39,6 +61,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		ElectricityPermission,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllDiscoPlan
 	);
@@ -48,6 +71,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		ElectricityPermission,
 		[
 			check("type", "Meter Type is required").notEmpty(),
 			check("disco", "Disco type is required").notEmpty(),
@@ -63,6 +87,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		ElectricityPermission,
 		[
 			check("meterNo", "Meter number is required").isNumeric(),
 			check("disco", "Disco is required").notEmpty(),
@@ -71,16 +96,14 @@ router
 		validateELectricityMeterNo
 	);
 
-router
-	.route("/direct-electricity")
-	.get(
-		UserAuth,
-		UserActive,
-		UserNonApiAuth,
-		UserAdminAuth,
-		
-		getELectricityDisco
-	);
+router.route("/direct-electricity").get(
+	UserAuth,
+	UserActive,
+	UserNonApiAuth,
+	UserAdminAuth,
+
+	getELectricityDisco
+);
 
 router
 	.route("/:electricity")
@@ -90,6 +113,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		ElectricityPermission,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		editDiscoType
 	)
@@ -99,6 +123,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		ElectricityPermission,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		deleteELectricityPlan
 	);

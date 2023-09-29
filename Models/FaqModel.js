@@ -12,6 +12,10 @@ const FaqSchema = new mongoose.Schema(
 			required: true,
 			trim: true,
 		},
+		type: {
+			type: String,
+			default: "faq",
+		},
 	},
 	{ timestamps: true }
 );

@@ -4,8 +4,28 @@ import FaqModel from "../Models/FaqModel.js";
 import express from "express";
 import { check, query, validationResult } from "express-validator";
 import { UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
+import PermissionModel from "../Models/PermissionModel.js";
 
-let router = express.Router();
+let router = express.Router(),
+	typeArr = ["faq", "terms", "privacy"];
+
+export const FaqPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "faqdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 export const addFaqs = async (req, res) => {
 	try {
@@ -21,16 +41,24 @@ export const addFaqs = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { details, summary } = req?.body;
+		let { details, summary, type } = req?.body;
 
 		var newFaq = new FaqModel({
 			summary,
 			details,
 		});
 
+		if (type && typeArr?.includes(type?.toLowerCase()))
+			newFaq.type = type?.toLowerCase();
+
 		await newFaq?.save();
 
-		res.json({ msg: "Faq added successfully", data: newFaq });
+		res.json({
+			msg: `${
+				type && typeArr?.includes(type?.toLowerCase()) ? type : "Faq"
+			} added successfully`,
+			data: newFaq,
+		});
 	} catch (error) {
 		if (newFaq) {
 			await FaqModel.findByIdAndDelete(newFaq?._id);
@@ -94,9 +122,24 @@ export const getFaqs = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let data = await FaqModel?.find();
+		let { type } = req?.query,
+			find = {};
 
-		res.json({ msg: `Faq deleted successfully`, data });
+		if (type) {
+			if (!typeArr?.includes(type?.toLowerCase()))
+				return ErrorResponse(res, 400, "", "", [
+					{
+						msg: "Invalid type",
+						param: "type",
+						suggesstions: typeArr,
+					},
+				]);
+			find = { ...find, type: type?.toLowerCase() };
+		}
+
+		let data = await FaqModel?.find(find);
+
+		res.json({ msg: `${type || "faq"} retrieved successfully`, data });
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -141,7 +184,10 @@ export const updateFaqs = async (req, res) => {
 
 		let newUpdate = await FaqModel.findById(id);
 
-		res.json({ msg: "Faq updated successfully", data: newUpdate });
+		res.json({
+			msg: `${newUpdate?.type} updated successfully`,
+			data: newUpdate,
+		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -156,6 +202,7 @@ router
 	.post(
 		UserAuth,
 		UserAdminAuth,
+		FaqPermission,
 		[
 			check("details", "Details required").notEmpty(),
 			check("summary", "Summary is required").notEmpty(),
@@ -165,6 +212,7 @@ router
 	.put(
 		UserAuth,
 		UserAdminAuth,
+		FaqPermission,
 		[
 			query("id", "Valid id is required").isMongoId(),
 			check("details", "Details required").notEmpty(),
@@ -175,6 +223,7 @@ router
 	.delete(
 		UserAuth,
 		UserAdminAuth,
+		FaqPermission,
 		[query("id", "Valid id is required").isMongoId()],
 		deleteFaqs
 	);

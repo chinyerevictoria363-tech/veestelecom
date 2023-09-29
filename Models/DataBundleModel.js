@@ -8,6 +8,7 @@ const DataBundleSchema = new mongoose.Schema(
 		providerPlanId: { type: String, required: true },
 		providerNetworkId: { type: String, required: true },
 		network: { type: String, required: true },
+		size: { type: String, default: "" },
 		price: { type: String, required: true },
 		provider_price: { type: String, required: true },
 		resellerPrice: { type: String, default: "" },

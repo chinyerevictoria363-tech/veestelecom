@@ -37,14 +37,104 @@ import {
 } from "../Middlewares/Auth.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import JwtToken from "../Models/JwtToken.js";
-import { apiLimiter, apiLimiterTen } from "../Middlewares/RateLimiter.js";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 const router = express.Router();
+
+export const UserEditPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "editprofiledetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserSwitchPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "switchprofiledetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserSuspendPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "suspendprofiledetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserAddAdminPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "addadminprofiledetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserAddBankPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "addbankprofiledetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
 	.post(
-		apiLimiter,
 		UserAuthNonNecessary,
 		[
 			check("email", "Email is required").isEmail(),
@@ -60,14 +150,14 @@ router
 		],
 		RegisterUser
 	)
-	.get(UserAuth, apiLimiterTen, getUserDetails)
-	.put(UserAuth, UserNonApiAuth, apiLimiter, updateUserProfile);
+	.get(UserAuth, getUserDetails)
+	.put(UserAuth, UserNonApiAuth, updateUserProfile);
 
 router.put(
 	"/update-avatar",
 	UserAuth,
 	UserNonApiAuth,
-	apiLimiter,
+
 	[
 		check("avatar.url", "Valid Image url is required").isURL(),
 		check("avatar.id", "Image ID required").notEmpty(),
@@ -81,7 +171,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiter,
+		UserAddBankPermission,
 		[
 			check("bank_code", "Account bank name/code is required").isNumeric(),
 			check("bank_name", "Account bank name/code is required").notEmpty(),
@@ -93,17 +183,17 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiter,
+		UserAddBankPermission,
 		[query("id", "Valid id is required").isMongoId()],
 		deleteBankManual
 	)
-	.get(UserAuth, UserNonApiAuth, apiLimiter, getBankManual);
+	.get(UserAuth, UserNonApiAuth, getBankManual);
 
 router.put(
 	"/update-password",
 	UserAuth,
 	UserNonApiAuth,
-	apiLimiter,
+
 	[
 		check("oldPassword", "Old password required").notEmpty(),
 		check("newPassword", "New password required").notEmpty(),
@@ -115,12 +205,11 @@ router
 	.route("/reset-password")
 	.put(
 		UserLoginTimer,
-		apiLimiter,
+
 		[check("email", "Email required").isEmail()],
 		resetPasswordUser
 	)
 	.post(
-		apiLimiter,
 		[
 			check("otp", "Otp token required").notEmpty(),
 			check(
@@ -134,7 +223,6 @@ router
 	);
 
 router.route("/login").post(
-	apiLimiter,
 	UserAuthNonNecessary,
 	[
 		check("email", "Email/Telephone detail is required").notEmpty(),
@@ -174,19 +262,19 @@ router.route("/logout").post(UserAuth, async (req, res) => {
 
 router.post(
 	"/otp",
-	apiLimiter,
+
 	[check("otp", "Otp required").notEmpty()],
 	confirmEmail2
 );
 
 router
 	.route("/resend-otp")
-	.patch(apiLimiter, [check("email", "Email required").isEmail()], resendOtp);
+	.patch([check("email", "Email required").isEmail()], resendOtp);
 
 router.post(
 	"/register-agent",
 	DevAuth,
-	apiLimiterTen,
+
 	[
 		check("email", "Email is required").isEmail(),
 		check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -196,9 +284,7 @@ router.post(
 	RegisterAdmin
 );
 
-router
-	.route("/manage-referral")
-	.get(UserAuth, UserNonApiAuth, apiLimiterTen, getReferrals);
+router.route("/manage-referral").get(UserAuth, UserNonApiAuth, getReferrals);
 
 router
 	.route("/manage-users")
@@ -206,7 +292,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiterTen,
+
 		[query("type", "User privilege case required").notEmpty()],
 		getUsers
 	)
@@ -216,7 +302,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
-		apiLimiterTen,
+		UserAddAdminPermission,
 		[
 			check("email", "Email is required").isEmail(),
 			check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -229,12 +315,12 @@ router
 
 router
 	.route("/manage-users/all-users")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth, apiLimiterTen, getAllUsers)
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getAllUsers)
 	.put(
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiterTen,
+
 		[query("type", "User privilege case required").notEmpty()],
 		getUserTotalAmount
 	);
@@ -245,7 +331,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-		apiLimiterTen,
+
 		[
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -259,7 +345,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
-		apiLimiterTen,
+		UserSuspendPermission,
 		[
 			query("type", "Action type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -272,7 +358,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
-		apiLimiterTen,
+		UserSwitchPermission,
 		[
 			query("type", "Privilege type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -285,7 +371,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
-		apiLimiterTen,
+		UserEditPermission,
 		[
 			query("type", "Privilege type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -297,8 +383,8 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
-		apiLimiterTen,[param("user", "Valid user id is required").isMongoId()],
+		UserEditPermission,
+		[param("user", "Valid user id is required").isMongoId()],
 		deleteUser
 	);
 

@@ -23,6 +23,8 @@ const TransactionSchema = new mongoose.Schema(
 		balance: { type: Number, default: 0 },
 		case: { type: String, default: "auto" },
 		transactionType: { type: String, default: "" },
+		walletType: { type: String, default: "MAIN_WALLET" },
+		volume: { type: Number, default: 0 },
 		code: { type: Number, default: 200 },
 	},
 	{ timestamps: true }

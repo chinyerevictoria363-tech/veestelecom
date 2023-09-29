@@ -12,12 +12,31 @@ import {
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import ContentModel from "../Models/ContentModel.js";
 import NetworkModel from "../Models/NetworkModel.js";
+import PermissionModel from "../Models/PermissionModel.js";
 
 let router = express.Router();
 
+export const NetworkPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "networkdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
 router
 	.route("/")
-	.get(UserAuth,  async (req, res) => {
+	.get(UserAuth, async (req, res) => {
 		try {
 			let networks = await NetworkModel.find();
 
@@ -34,7 +53,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		NetworkPermission,
 		[
 			check("name", "Name required").notEmpty(),
 			check("image", "Image required").isObject(),
@@ -113,7 +132,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		NetworkPermission,
 		[
 			param("network", "Network id is required").isMongoId(),
 			check("name", "Name required").notEmpty(),
@@ -219,7 +238,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		NetworkPermission,
 		[param("network", "Network id is required").isMongoId()],
 		async (req, res) => {
 			try {

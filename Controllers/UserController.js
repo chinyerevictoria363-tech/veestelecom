@@ -24,6 +24,7 @@ import ReferralModel from "../Models/ReferralModel.js";
 import ManualAccountModel from "../Models/ManualAccountModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import { client } from "../Server.js";
+import CgBalanceModel from "../Models/CgBalanceModel.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -1384,6 +1385,7 @@ export const getUsers = async (req, res) => {
 			"topuser",
 			"user",
 			"marketer",
+			"customer-care",
 		];
 
 		if (!typeArr?.includes(type))
@@ -1422,8 +1424,38 @@ export const getUsers = async (req, res) => {
 			.sorting();
 
 		let data = await features.query
-			.select("-password -token")
-			.populate("wallet");
+				.select("-password -token")
+				.populate("wallet"),
+			returnData = [];
+
+		for (let d = 0; d < data.length; d++) {
+			let cgBalance = [];
+
+			if (["reseller"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
+				let cgWallet = await CgBalanceModel.find({
+					user: data?.[d]?._id,
+				});
+
+				if (cgWallet?.length > 0) {
+					for (let c = 0; c < cgWallet.length; c++) {
+						let datum = {
+							[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+						};
+						cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+					}
+				}
+			}
+
+			let datum = {
+				...data?.[d]?._doc,
+				wallet: {
+					...data?.[d]?._doc?.wallet?._doc,
+					cgBalance,
+					wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+				},
+			};
+			returnData?.push(datum);
+		}
 
 		let totalData = await UserModel.find(find).populate("wallet");
 
@@ -1435,7 +1467,7 @@ export const getUsers = async (req, res) => {
 		);
 
 		let main = {
-			data,
+			data: returnData,
 			paginate,
 			search,
 		};
@@ -1487,6 +1519,7 @@ export const getUserTotalAmount = async (req, res) => {
 			"topuser",
 			"user",
 			"marketer",
+			"customer-care",
 		];
 
 		if (!typeArr?.includes(type))
@@ -1652,6 +1685,7 @@ export const RegisterAdmin = async (req, res) => {
 			// "topuser",
 			// "user",
 			"marketer",
+			"customer-care",
 		];
 
 		if (!typeArr?.includes(privilege))
@@ -2133,14 +2167,44 @@ export const getAllUsers = async (req, res) => {
 			};
 		}
 
-		let totalData = await UserModel.find(find)
-			.select("-password -token")
-			.populate("wallet")
-			.sort("-createdAt");
+		let data = await UserModel.find(find)
+				.select("-password -token")
+				.populate("wallet")
+				.sort("-createdAt"),
+			returnData = [];
+
+		for (let d = 0; d < data.length; d++) {
+			let cgBalance = [];
+
+			if (["reseller"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
+				let cgWallet = await CgBalanceModel.find({
+					user: data?.[d]?._id,
+				});
+
+				if (cgWallet?.length > 0) {
+					for (let c = 0; c < cgWallet.length; c++) {
+						let datum = {
+							[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+						};
+						cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+					}
+				}
+			}
+
+			let datum = {
+				...data?.[d]?._doc,
+				wallet: {
+					...data?.[d]?._doc?.wallet?._doc,
+					cgBalance,
+					wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+				},
+			};
+			returnData?.push(datum);
+		}
 
 		let main = {
-			result: totalData?.length,
-			data: totalData,
+			result: data?.length,
+			data: returnData,
 			search,
 		};
 

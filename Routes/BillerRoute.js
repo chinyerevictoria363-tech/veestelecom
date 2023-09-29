@@ -35,8 +35,28 @@ import {
 	UserAdminManagerAuth,
 } from "../Middlewares/Auth.js";
 import { check, param } from "express-validator";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
+
+export const BillerPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "billerdetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
@@ -47,6 +67,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminDevAuth,
+		BillerPermission,
 		[check("name", "Biller name is required").notEmpty()],
 		addBiller
 	);
@@ -105,7 +126,7 @@ router
 
 router
 	.route("/rpi")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,  getRPIPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getRPIPlans);
 
 router
 	.route("/rpi/balance")
@@ -113,7 +134,7 @@ router
 
 router
 	.route("/ogdams")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,  getOgdamsDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getOgdamsDataPlans);
 
 router
 	.route("/ogdams/balance")
@@ -121,23 +142,20 @@ router
 
 router
 	.route("/vtpass")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth,
-		  getVtpassDataPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassDataPlans);
 
 router
 	.route("/vtpass/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassBalance);
 
-router
-	.route("/honourworld")
-	.get(
-		UserAuth,
-		UserActive,
-		UserNonApiAuth,
-		UserAdminAuth,
-		
-		getHonourworldDataPlans
-	);
+router.route("/honourworld").get(
+	UserAuth,
+	UserActive,
+	UserNonApiAuth,
+	UserAdminAuth,
+
+	getHonourworldDataPlans
+);
 
 router
 	.route("/honourworld/balance")
@@ -155,8 +173,7 @@ router
 
 router
 	.route("/uzobest")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, 
-		getUzoBestPlans);
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getUzoBestPlans);
 
 router
 	.route("/manage-biller-funding")
@@ -180,6 +197,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		BillerPermission,
 		[param("biller", "Biller valid id is required").isMongoId()],
 		updateBiller
 	)
@@ -188,6 +206,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		BillerPermission,
 		[param("biller", "Biller valid id is required").isMongoId()],
 		deleteBiller
 	);

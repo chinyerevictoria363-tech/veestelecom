@@ -20,8 +20,45 @@ import {
 	UserAuth,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
+
+export const DeleteTransPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "deletetransaction",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const MarkAsFailSuccessPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "failsuccesstransaction",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
@@ -56,6 +93,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		DeleteTransPermission,
 		[body("id", "Transaction id(s) is required").isArray()],
 		deleteMultipleTransaction
 	);
@@ -93,9 +131,20 @@ router
 
 router
 	.route("/manage-transactions")
-	.get(UserAuth, UserNonApiAuth, UserAdminAuth,
-		 getTransactionsStat)
-	.post(UserAuth, UserNonApiAuth, UserAdminAuth,  findTransactionsStat);
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		MarkAsFailSuccessPermission,
+		getTransactionsStat
+	)
+	.post(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		MarkAsFailSuccessPermission,
+		findTransactionsStat
+	);
 
 router
 	.route("/:id")
@@ -103,14 +152,35 @@ router
 
 router
 	.route("/:id/mark-delete")
-	.put(UserAuth, UserAdminAuth, UserActive, UserNonApiAuth, deleteTransaction);
+	.put(
+		UserAuth,
+		UserAdminAuth,
+		UserActive,
+		UserNonApiAuth,
+		DeleteTransPermission,
+		deleteTransaction
+	);
 
 router
 	.route("/:id/mark-success")
-	.put(UserAuth, UserAdminAuth, UserActive, UserNonApiAuth, successTransaction);
+	.put(
+		UserAuth,
+		UserAdminAuth,
+		UserActive,
+		UserNonApiAuth,
+		MarkAsFailSuccessPermission,
+		successTransaction
+	);
 
 router
 	.route("/:id/mark-fail")
-	.put(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, failTransaction);
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		MarkAsFailSuccessPermission,
+		failTransaction
+	);
 
 export default router;

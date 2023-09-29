@@ -16,8 +16,46 @@ import {
 	switchBillerCategory,
 	toggleAllCategory,
 } from "../Controllers/CategoryController.js";
+import PermissionModel from "../Models/PermissionModel.js";
+import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
 let router = express.Router();
+
+
+export const CategoryPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "categorydetails",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+export const SwitchBillerPermission = async (req, res, next) => {
+	try {
+		if (req?.user?.privilege !== "superadmin") {
+			let findOne = await PermissionModel.findOne({
+				user: { $in: [req?.user?._id] },
+				slug: "switchbillercategory",
+			});
+			if (!findOne)
+				return ErrorResponse(res, 400, "Permission denied", "permission");
+		}
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
 
 router
 	.route("/")
@@ -27,6 +65,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		CategoryPermission,
 		[
 			check("name", "Category name is required").notEmpty(),
 			check("product", "Product valid id is required").isMongoId(),
@@ -38,6 +77,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		CategoryPermission,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllCategory
 	);
@@ -49,6 +89,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		SwitchBillerPermission,
 		[
 			check("biller", "Biller valid id is required").isMongoId(),
 			check("category", "Category valid id is required").isMongoId(),
@@ -64,6 +105,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		SwitchBillerPermission,
 		[
 			param("category", "Category valid id is required").isMongoId(),
 			check("biller", "Biller valid id is required").isMongoId(),
@@ -79,6 +121,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserAdminManagerAuth,
+		CategoryPermission,
 		[param("category", "Category valid id is required").isMongoId()],
 		editCategory
 	)
@@ -87,6 +130,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		CategoryPermission,
 		[param("category", "Category valid id is required").isMongoId()],
 		deleteCategory
 	);

@@ -28,6 +28,7 @@ import BillerModel from "../Models/BillerModel.js";
 import bcrypt from "bcryptjs";
 import { referralSystem } from "./ElectricityController.js";
 import { client } from "../Server.js";
+import CgBalanceModel from "../Models/CgBalanceModel.js";
 
 
 export const getWalletHistory = async (req, res) => {
@@ -1143,7 +1144,24 @@ export const transferFund = async (req, res) => {
 
 export const getWalletBalance = async (req, res) => {
 	try {
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await WalletModel.findOne({ user: req?.user?._id }),
+		cgBalance = []
+
+		if (
+			["reseller"]?.includes(req?.user?.privilege) ||
+			req?.user?.isAdmin
+		) {
+			let cgWallet = await CgBalanceModel.find({ user: req?.user?._id });
+
+			if (cgWallet?.length > 0) {
+				for (let c = 0; c < cgWallet.length; c++) {
+					let datum = {
+						[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+					};
+					cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+				}
+			}
+		}
 
 		res.json({
 			msg: "Wallet details successfully retrieved",
@@ -1164,8 +1182,9 @@ export const getWalletBalance = async (req, res) => {
 								req?.userDomain === "test"
 									? wallet?.test_referral
 									: wallet?.referral,
+									cgBalance
 					  }
-					: { ...wallet?._doc, wallet_pin: wallet?.wallet_pin ? true : false },
+					: { ...wallet?._doc, wallet_pin: wallet?.wallet_pin ? true : false, cgBalance },
 		});
 	} catch (error) {
 		console.log(error.message);
