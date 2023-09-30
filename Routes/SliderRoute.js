@@ -278,7 +278,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
+		SliderPermission
 		[param("slider", "Slider id is required").isMongoId()],
 		async (req, res) => {
 			try {

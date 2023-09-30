@@ -127,7 +127,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		DataPermission,
 		[
 			check("price", "Data price is required").isNumeric(),
@@ -147,7 +146,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		DataPermission,
 		[param("id", "Data Plan Id required").isMongoId()],
 		editDataBundle
@@ -157,7 +155,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		DataPermission,
 		[param("id", "Data Plan Id required").isMongoId()],
 		deleteDataBundle
@@ -170,7 +167,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		DataPermission,
 		[param("id", "Data price Id required").isMongoId()],
 		editDataBundlePrice

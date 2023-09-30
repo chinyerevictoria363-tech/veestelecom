@@ -48,7 +48,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		EducationPermission,
 		[
 			check("type", "Type required").notEmpty(),
@@ -122,7 +121,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		EducationPermission,
 		[
 			param("id", "Valid mongo id required").isMongoId(),
@@ -136,7 +134,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		EducationPermission,
 		[param("id", "Valid mongo id required").isMongoId()],
 		deleteEducationPlan

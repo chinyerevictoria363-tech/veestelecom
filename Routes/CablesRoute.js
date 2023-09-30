@@ -47,7 +47,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		CablesPermission,
 		[
 			check("name", "Name required").notEmpty(),
@@ -92,7 +91,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		CablesPermission,
 		[
 			param("cables", "Cables id is required").isMongoId(),
@@ -108,7 +106,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		CablesPermission,
 		[param("cables", "Cables id is required").isMongoId()],
 		deleteCablesTypes

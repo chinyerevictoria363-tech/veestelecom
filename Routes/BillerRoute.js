@@ -196,7 +196,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		BillerPermission,
 		[param("biller", "Biller valid id is required").isMongoId()],
 		updateBiller

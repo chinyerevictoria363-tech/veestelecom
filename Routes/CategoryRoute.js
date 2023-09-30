@@ -104,7 +104,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		SwitchBillerPermission,
 		[
 			param("category", "Category valid id is required").isMongoId(),
@@ -120,7 +119,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		CategoryPermission,
 		[param("category", "Category valid id is required").isMongoId()],
 		editCategory

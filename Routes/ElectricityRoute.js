@@ -71,7 +71,6 @@ router
 	.post(
 		UserAuth,
 		UserActive,
-		ElectricityPermission,
 		[
 			check("type", "Meter Type is required").notEmpty(),
 			check("disco", "Disco type is required").notEmpty(),
@@ -87,7 +86,6 @@ router
 	.post(
 		UserAuth,
 		UserActive,
-		ElectricityPermission,
 		[
 			check("meterNo", "Meter number is required").isNumeric(),
 			check("disco", "Disco is required").notEmpty(),
@@ -96,14 +94,15 @@ router
 		validateELectricityMeterNo
 	);
 
-router.route("/direct-electricity").get(
-	UserAuth,
-	UserActive,
-	UserNonApiAuth,
-	UserAdminAuth,
-
-	getELectricityDisco
-);
+router
+	.route("/direct-electricity")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getELectricityDisco
+	);
 
 router
 	.route("/:electricity")
@@ -112,7 +111,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		ElectricityPermission,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		editDiscoType
@@ -122,7 +120,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		ElectricityPermission,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		deleteELectricityPlan

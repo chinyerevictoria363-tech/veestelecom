@@ -29,7 +29,6 @@ import {
 	DevAuth,
 	UserActive,
 	UserAdminAuth,
-	UserAdminManagerAuth,
 	UserAuth,
 	UserAuthNonNecessary,
 	UserLoginTimer,
@@ -301,7 +300,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		UserAddAdminPermission,
 		[
 			check("email", "Email is required").isEmail(),
@@ -344,7 +342,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		UserSuspendPermission,
 		[
 			query("type", "Action type is required").notEmpty(),
@@ -357,7 +354,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		UserSwitchPermission,
 		[
 			query("type", "Privilege type is required").notEmpty(),
@@ -370,7 +366,6 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
-		UserAdminManagerAuth,
 		UserEditPermission,
 		[
 			query("type", "Privilege type is required").notEmpty(),
