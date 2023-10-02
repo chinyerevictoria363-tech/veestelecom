@@ -1346,7 +1346,7 @@ export const getWalletUser = async (req, res) => {
 			general,
 			totalGeneral;
 		let today = moment();
-		let date = today.startOf("day").subtract(1, "hour").toISOString(),
+		let date = today.startOf("day").subtract(1, "hours").toISOString(),
 			todayCount = await TransactionModel.find(
 				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? {
@@ -1529,7 +1529,7 @@ export const getWalletStat = async (req, res) => {
 		let dash3 = await TransactionModel.aggregate(find1F);
 		let dash4 = await TransactionModel.aggregate(find2F);
 		let today = moment();
-		let date = today.startOf("day").subtract(1, "hour").toISOString(),
+		let date = today.startOf("day").subtract(1, "hours").toISOString(),
 			todayCount = await TransactionModel.find(
 				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? {

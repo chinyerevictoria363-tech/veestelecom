@@ -2,8 +2,47 @@ import express from "express";
 import { UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
 import { APIfeatures, pagination } from "../Middlewares/ClassExports.cjs";
 import ActivityModel from "../Models/ActivityModel.js";
+// import TransactionModel from "../Models/TransactionModel.js";
+// import WalletHistory from "../Models/WalletHistory.js";
+// import moment from "moment";
 
 let router = express.Router();
+
+// let deleteAllFunc = async () => {
+// 	try {
+// 		let today = moment(moment().subtract(32, "days"));
+// 		let date = today.toISOString();
+
+// 		let find = {
+// 				createdAt: {
+// 					$lte: date,
+// 				},
+// 			},
+// 			find2 = {
+// 				...find,
+// 				code: 300,
+// 			},
+// 			find3 = {
+// 				...find,
+// 				title: { $in: ["commission", "bonus"] },
+// 			};
+// 		let findTrans = await TransactionModel.find(find2);
+// 		let findNotWallet = await WalletHistory.find(find3);
+
+// 		await TransactionModel.deleteMany(find2);
+// 		await WalletHistory.deleteMany(find3);
+
+// 		console.log(
+// 			"Done",
+// 			{ wallet: findNotWallet?.length },
+// 			{ transactions: findTrans?.length }
+// 		);
+// 	} catch (error) {
+// 		console.log({ error: error?.message });
+// 	}
+// };
+
+// deleteAllFunc();
 
 router.route("/").get(UserAuth, async (req, res) => {
 	try {
