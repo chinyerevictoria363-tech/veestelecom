@@ -1374,7 +1374,7 @@ export const getUsers = async (req, res) => {
 			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
-		let { search, type } = req?.query;
+		let { search, type, nocgbalance } = req?.query;
 
 		let typeArr = [
 			"superadmin",
@@ -1428,34 +1428,38 @@ export const getUsers = async (req, res) => {
 				.populate("wallet"),
 			returnData = [];
 
-		for (let d = 0; d < data.length; d++) {
-			let cgBalance = [];
+		if (!nocgbalance)
+			for (let d = 0; d < data.length; d++) {
+				let cgBalance = [];
 
-			if (["reseller"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
-				let cgWallet = await CgBalanceModel.find({
-					user: data?.[d]?._id,
-				});
+				if (
+					["reseller"]?.includes(data?.[d]?.privilege) ||
+					data?.[d]?.isAdmin
+				) {
+					let cgWallet = await CgBalanceModel.find({
+						user: data?.[d]?._id,
+					});
 
-				if (cgWallet?.length > 0) {
-					for (let c = 0; c < cgWallet.length; c++) {
-						let datum = {
-							[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
-						};
-						cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+					if (cgWallet?.length > 0) {
+						for (let c = 0; c < cgWallet.length; c++) {
+							let datum = {
+								[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+							};
+							cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+						}
 					}
 				}
-			}
 
-			let datum = {
-				...data?.[d]?._doc,
-				wallet: {
-					...data?.[d]?._doc?.wallet?._doc,
-					cgBalance,
-					wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
-				},
-			};
-			returnData?.push(datum);
-		}
+				let datum = {
+					...data?.[d]?._doc,
+					wallet: {
+						...data?.[d]?._doc?.wallet?._doc,
+						cgBalance,
+						wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+					},
+				};
+				returnData?.push(datum);
+			}
 
 		let totalData = await UserModel.find(find).populate("wallet");
 
@@ -1467,7 +1471,7 @@ export const getUsers = async (req, res) => {
 		);
 
 		let main = {
-			data: returnData,
+			data: !nocgbalance ? returnData : data,
 			paginate,
 			search,
 		};
@@ -2147,7 +2151,7 @@ export const getAllUsers = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { search } = req?.query;
+		let { search, nocgbalance } = req?.query;
 
 		let find = {};
 
@@ -2173,38 +2177,42 @@ export const getAllUsers = async (req, res) => {
 				.sort("-createdAt"),
 			returnData = [];
 
-		for (let d = 0; d < data.length; d++) {
-			let cgBalance = [];
+		if (!nocgbalance)
+			for (let d = 0; d < data.length; d++) {
+				let cgBalance = [];
 
-			if (["reseller"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
-				let cgWallet = await CgBalanceModel.find({
-					user: data?.[d]?._id,
-				});
+				if (
+					["reseller"]?.includes(data?.[d]?.privilege) ||
+					data?.[d]?.isAdmin
+				) {
+					let cgWallet = await CgBalanceModel.find({
+						user: data?.[d]?._id,
+					});
 
-				if (cgWallet?.length > 0) {
-					for (let c = 0; c < cgWallet.length; c++) {
-						let datum = {
-							[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
-						};
-						cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+					if (cgWallet?.length > 0) {
+						for (let c = 0; c < cgWallet.length; c++) {
+							let datum = {
+								[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+							};
+							cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+						}
 					}
 				}
-			}
 
-			let datum = {
-				...data?.[d]?._doc,
-				wallet: {
-					...data?.[d]?._doc?.wallet?._doc,
-					cgBalance,
-					wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
-				},
-			};
-			returnData?.push(datum);
-		}
+				let datum = {
+					...data?.[d]?._doc,
+					wallet: {
+						...data?.[d]?._doc?.wallet?._doc,
+						cgBalance,
+						wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+					},
+				};
+				returnData?.push(datum);
+			}
 
 		let main = {
 			result: data?.length,
-			data: returnData,
+			data: !nocgbalance ? returnData : data,
 			search,
 		};
 
