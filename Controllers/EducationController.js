@@ -433,6 +433,9 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
 			nameType = "husmo";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
+			nameType = "datastation";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("inhouse")) {
 			nameType = "inhouse";
 		}
@@ -549,6 +552,42 @@ export const generateEducationPin = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datastation", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datastation.com.ng/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
 		if (nameType === "honourworld") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "honourworld", $options: "i" },
@@ -575,18 +614,18 @@ export const generateEducationPin = async (req, res) => {
 				});
 			}
 
-		if (data?.balance)
-			if (Number(data?.balance) < Number(factorPrice))
-				return ErrorResponse(res, 400, null, null, [
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "biller",
-						details:
-							req?.userAuth === "api"
-								? ""
-								: "Insufficient fund on honourworld account",
-					},
-				]);
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
 		}
 
 		if (nameType === "vtpass") {
@@ -968,14 +1007,16 @@ export const generateEducationPin = async (req, res) => {
 				}
 			}
 
-			if (["husmo"]?.includes(nameType)) {
+			if (["husmo", "datastation"]?.includes(nameType)) {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
-							? `https://thechosendata.com/api/data/`
+							? `https://thechosendata.com/api/epin/`
 							: nameType === "husmo"
-							? `https://husmodataapi.com/api/data/`
-							: `https://www.rpidatang.com/api/data/`,
+							? `https://husmodataapi.com/api/epin/`
+							: nameType === "datastation"
+							? `https://datastation.com.ng/api/epin/`
+							: `https://www.rpidatang.com/api/epin/`,
 						{
 							exam_name: findPlanId?.categoryId?.split("_")[0],
 							quantity: numberOfPin,
@@ -994,6 +1035,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.HUSMODATA_KEY
+										  }`
+										: nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
