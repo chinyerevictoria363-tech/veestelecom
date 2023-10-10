@@ -2,45 +2,48 @@ import express from "express";
 import { UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
 import { APIfeatures, pagination } from "../Middlewares/ClassExports.cjs";
 import ActivityModel from "../Models/ActivityModel.js";
-// import TransactionModel from "../Models/TransactionModel.js";
-// import WalletHistory from "../Models/WalletHistory.js";
-// import moment from "moment";
+import TransactionModel from "../Models/TransactionModel.js";
+import WalletHistory from "../Models/WalletHistory.js";
+import moment from "moment";
+import NotificationModel from "../Models/NotificationModel.js";
 
 let router = express.Router();
 
-// let deleteAllFunc = async () => {
-// 	try {
-// 		let today = moment(moment().subtract(32, "days"));
-// 		let date = today.toISOString();
+export let deleteAllFunc = async () => {
+	try {
+		let today = moment(moment().subtract(32, "days"));
+		let date = today.toISOString();
 
-// 		let find = {
-// 				createdAt: {
-// 					$lte: date,
-// 				},
-// 			},
-// 			find2 = {
-// 				...find,
-// 				code: 300,
-// 			},
-// 			find3 = {
-// 				...find,
-// 				title: { $in: ["commission", "bonus"] },
-// 			};
-// 		let findTrans = await TransactionModel.find(find2);
-// 		let findNotWallet = await WalletHistory.find(find3);
+		let find = {
+				createdAt: {
+					$lte: date,
+				},
+			},
+			find2 = {
+				...find,
+				code: 300,
+			};
+		let findTrans = await TransactionModel.find(find2);
+		let findNotWallet = await WalletHistory.find(find);
+		let findActivity = await ActivityModel.find(find);
+		let findNotifications = await NotificationModel.find(find);
 
-// 		await TransactionModel.deleteMany(find2);
-// 		await WalletHistory.deleteMany(find3);
+		await TransactionModel.deleteMany(find2);
+		await WalletHistory.deleteMany(find);
+		await ActivityModel.deleteMany(find);
+		await NotificationModel.deleteMany(find);
 
-// 		console.log(
-// 			"Done",
-// 			{ wallet: findNotWallet?.length },
-// 			{ transactions: findTrans?.length }
-// 		);
-// 	} catch (error) {
-// 		console.log({ error: error?.message });
-// 	}
-// };
+		console.log(
+			"Done",
+			{ wallet: findNotWallet?.length },
+			{ activity: findActivity?.length },
+			{ notifications: findNotifications?.length },
+			{ transactions: findTrans?.length }
+		);
+	} catch (error) {
+		console.log({ error: error?.message });
+	}
+};
 
 // deleteAllFunc();
 
@@ -86,10 +89,10 @@ router.route("/").get(UserAuth, async (req, res) => {
 			.populate("user", "firstName lastName email telephone")
 			.populate({ path: "reference" });
 
-		let totalData = await ActivityModel.find();
+		let totalData = await ActivityModel.find()?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length

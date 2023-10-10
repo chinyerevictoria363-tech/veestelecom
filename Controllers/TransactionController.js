@@ -125,8 +125,11 @@ export const getTransactions = async (req, res) => {
 			if (
 				req?.user?.isAdmin &&
 				!admin &&
-				!["webuser", "webadmin"]?.includes(req?.userAuth)
+				!["webadmin"]?.includes(req?.userAuth)
 			) {
+				find = { ...find, user: req?.user?._id };
+			}
+			if (!req?.user?.isAdmin) {
 				find = { ...find, user: req?.user?._id };
 			}
 		} else {
@@ -213,10 +216,10 @@ export const getTransactions = async (req, res) => {
 			.populate("user", "firstName lastName email telephone")
 			.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
 
-		let totalData = await TransactionModel.find(find);
+		let totalData = await TransactionModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -318,10 +321,10 @@ export const getDataTransactions = async (req, res) => {
 			.populate("user", "firstName lastName email telephone")
 			.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
 
-		let totalData = await TransactionModel.find(find);
+		let totalData = await TransactionModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length

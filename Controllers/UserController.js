@@ -520,10 +520,10 @@ export const getReferrals = async (req, res) => {
 			"firstName lastName email telephone"
 		);
 
-		let totalData = await ReferralModel.find(find);
+		let totalData = await ReferralModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data.length
@@ -1461,10 +1461,10 @@ export const getUsers = async (req, res) => {
 				returnData?.push(datum);
 			}
 
-		let totalData = await UserModel.find(find).populate("wallet");
+		let totalData = await UserModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data.length

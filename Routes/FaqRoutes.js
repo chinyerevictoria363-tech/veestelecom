@@ -135,6 +135,8 @@ export const getFaqs = async (req, res) => {
 					},
 				]);
 			find = { ...find, type: type?.toLowerCase() };
+		} else {
+			find = { ...find, type: "faq" };
 		}
 
 		let data = await FaqModel?.find(find);

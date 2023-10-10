@@ -136,10 +136,10 @@ export const getWalletHistory = async (req, res) => {
 			},
 		});
 
-		let totalData = await WalletHistory.find(find);
+		let totalData = await WalletHistory.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -258,10 +258,10 @@ export const getManualApproval = async (req, res) => {
 				},
 			});
 
-		let totalData = await PendingHistoryModel.find(find);
+		let totalData = await PendingHistoryModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -1145,12 +1145,9 @@ export const transferFund = async (req, res) => {
 export const getWalletBalance = async (req, res) => {
 	try {
 		let wallet = await WalletModel.findOne({ user: req?.user?._id }),
-		cgBalance = []
+			cgBalance = [];
 
-		if (
-			["reseller"]?.includes(req?.user?.privilege) ||
-			req?.user?.isAdmin
-		) {
+		if (["reseller"]?.includes(req?.user?.privilege) || req?.user?.isAdmin) {
 			let cgWallet = await CgBalanceModel.find({ user: req?.user?._id });
 
 			if (cgWallet?.length > 0) {
@@ -1182,9 +1179,13 @@ export const getWalletBalance = async (req, res) => {
 								req?.userDomain === "test"
 									? wallet?.test_referral
 									: wallet?.referral,
-									cgBalance
+							cgBalance,
 					  }
-					: { ...wallet?._doc, wallet_pin: wallet?.wallet_pin ? true : false, cgBalance },
+					: {
+							...wallet?._doc,
+							wallet_pin: wallet?.wallet_pin ? true : false,
+							cgBalance,
+					  },
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -1988,10 +1989,10 @@ export const getWalletManualHistory = async (req, res) => {
 			},
 		});
 
-		let totalData = await WalletHistory.find(find);
+		let totalData = await WalletHistory.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -2041,10 +2042,10 @@ export const getWalletBonusHistory = async (req, res) => {
 			"fistName lastName wallet avatar email telephone isAdmin privilege"
 		);
 
-		let totalData = await BonusModel.find(find);
+		let totalData = await BonusModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -2686,8 +2687,8 @@ export const WebhookMonnify = async (req, res) => {
 
 		if (!findPender && walletId) {
 			try {
-			let today = moment(moment().subtract(24, "hours"));
-			let date = today.toISOString();
+				let today = moment(moment().subtract(24, "hours"));
+				let date = today.toISOString();
 				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 					user: walletId?.user,
 					title: "wallet",
@@ -5627,10 +5628,10 @@ export const getWalletFundingHistory = async (req, res) => {
 			)
 			.select("-data");
 
-		let totalData = await PendingHistoryModel.find(find);
+		let totalData = await PendingHistoryModel.find(find)?.countDocuments();
 
 		let paginate = pagination(
-			totalData?.length,
+			totalData,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
