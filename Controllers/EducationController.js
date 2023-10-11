@@ -1534,6 +1534,10 @@ export const generateEducationPin = async (req, res) => {
 					? resBuy?.data?.cards
 					: resBuy?.data?.tokens
 					? resBuy?.data?.tokens
+					: resBuy?.data?.pins
+					? resBuy?.data?.pins
+					: resBuy?.data?.purchased_code
+					? resBuy?.data?.purchased_code
 					: null,
 			},
 			amount: factorPrice,
@@ -1658,7 +1662,9 @@ export const generateEducationPin = async (req, res) => {
 				req?.userAuth === "api"
 					? {
 							...dataRes,
-							data_pin: newTransaction?.properties?.data_pin,
+							data_pin:
+								newTransaction?.properties?.data_pin ||
+								newTransaction?.properties?.purchased_code,
 							reference: item_id,
 							description: newTransaction?.description,
 							type: newTransaction?.type,
