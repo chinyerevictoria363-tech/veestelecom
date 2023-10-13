@@ -4905,10 +4905,12 @@ export const initiateBudpayFunding = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"fundWalletBudpay"
 			);
-		var tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: "budpay", $options: "i" },
-			}),
-			billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
+		var 
+			billerKey = process.env?.BUDPAY_SECRET_KEY;
+		// var tokenBiller = await GatewayModel.findOne({
+		// 		billerId: { $regex: "budpay", $options: "i" },
+		// 	}),
+		// 	billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -4977,7 +4979,7 @@ export const initiateBudpayFunding = async (req, res) => {
 		}
 
 		let data = {
-			amount,
+			amount: amount?.toString(),
 			email: req?.user?.email,
 			reference: wallet_item_id,
 			first_name: req?.user?.firstName,
@@ -4985,7 +4987,7 @@ export const initiateBudpayFunding = async (req, res) => {
 			user_id: req?.user?._id,
 			phone: req?.user?.telephone,
 		};
-
+		console.log({ datum: data });
 		try {
 			var resp = await axios.post(
 				`https://api.budpay.com/api/v2/transaction/initialize`,
@@ -4998,7 +5000,13 @@ export const initiateBudpayFunding = async (req, res) => {
 			);
 			console.log({ resp: resp?.data });
 		} catch (error) {
-			console.log({ error: error.response?.data }, "two");
+			console.log(
+				{
+					error: error.response?.data,
+					data: error?.response?.data?.error?.amount,
+				},
+				"two"
+			);
 			return ErrorResponse(
 				res,
 				400,
@@ -5651,6 +5659,172 @@ export const getWalletFundingHistory = async (req, res) => {
 		);
 
 		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const initiateMonnifyFunding = async (req, res) => {
+	try {
+		var usecase = await UseCaseModel.find();
+
+		if (usecase?.[0]?.fundWallet !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWallet"
+			);
+
+		if (usecase?.[0]?.fundWalletMonnifyCard !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"fundWalletMonnifyCard"
+			);
+		// var tokenBiller = await GatewayModel.findOne({
+		// 		billerId: { $regex: "budpay", $options: "i" },
+		// 	}),
+		// 	billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_API_KEY;
+		var billerKey = process.env?.MONNIFY_API_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"budpay"
+			);
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var { amount } = req.body;
+
+		if (Number(amount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Invalid amount, kindly double check",
+				"amount"
+			);
+
+		if (usecase?.[0]?.cardFundingMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
+				)}`,
+				"cardFundingMini"
+			);
+		if (usecase?.[0]?.cardFundingMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
+				)}`,
+				"cardFundingMax"
+			);
+
+		try {
+			let today = moment(moment().subtract(24, "hours"));
+			let date = today.toISOString();
+			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
+				user: req?.user?._id,
+				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
+
+		let data = {
+			amount: Number(amount),
+			customerName: `${req?.user?.lastName || ""} ${
+				req?.user?.firstName || ""
+			}`,
+			customerEmail: req?.user?.email,
+			paymentReference: wallet_item_id,
+			// "paymentDescription": "Trial transaction",
+			currencyCode: "NGN",
+			contractCode: process.env.MONNIFY_CONTRACT_CODE,
+			// "redirectUrl": "https://my-merchants-page.com/transaction/confirm",
+			// "paymentMethods":["CARD","ACCOUNT_TRANSFER"]
+		};
+		console.log({ datum: data });
+		try {
+			var resAuth = await axios.post(
+				`/api/v1/auth/login`,
+				{},
+				{
+					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					auth: {
+						username: process?.env?.MONNIFY_API_KEY,
+						password: process?.env?.MONNIFY_SECRET_KEY,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ error: error.message });
+			console.log({ errorAPIMonnify: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.error_description
+					? error?.response?.data?.error_description
+					: error?.message
+			);
+		}
+		if (resAuth?.data?.responseBody?.accessToken) {
+			try {
+				var resp = await axios.post(
+					`/api/v1/merchant/transactions/init-transaction`,
+					data,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						auth: {
+							username: process?.env?.MONNIFY_API_KEY,
+							password: process?.env?.MONNIFY_SECRET_KEY,
+						},
+					}
+				);
+				console.log({ resp: resp?.data });
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.error_description
+						? error?.response?.data?.error_description
+						: error?.message
+				);
+			}
+		}
+		res.json({
+			msg: resp?.data?.responseMessage,
+			data: resp?.data?.responseBody,
+		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

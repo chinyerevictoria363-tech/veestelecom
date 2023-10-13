@@ -23,6 +23,7 @@ import {
 	getWalletUser,
 	giveBonus,
 	initiateBudpayFunding,
+	initiateMonnifyFunding,
 	moveBonus,
 	moveCommission,
 	moveReferral,
@@ -148,6 +149,12 @@ router
 		UserActive,
 		[check("transactionReference", "Payment reference required").notEmpty()],
 		fundWalletMonnify
+	)
+	.put(
+		UserAuth,
+		UserActive,
+		[check("amount", "Amount required").isNumeric()],
+		initiateMonnifyFunding
 	);
 
 router
