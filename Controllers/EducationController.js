@@ -1628,7 +1628,7 @@ export const generateEducationPin = async (req, res) => {
 						{ errorAPI: resErr, message: error?.message },
 						"education"
 					);
-					let er = resErr?.message ? resErr?.message : error?.message;
+					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,

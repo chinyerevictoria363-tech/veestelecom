@@ -2154,27 +2154,27 @@ export const getTeetopBalance = async (req, res) => {
 			billerId: { $regex: "teetop", $options: "i" },
 		});
 		try {
-			var resp = await axios.get("/wallet/manage-wallet", {
+			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
 					Authorization: `Bearer ${
 						tokenBiller?.apiKey
 							? tokenBiller?.apiKey
-							: process.env.TETOP_API_KEY
+							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TETOP_API_ENDPOINT,
+				baseURL: process.env.TEETOP_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log(error.message);
+			console.log({ err: error.message });
 			return res.status(400).json({
 				msg: error.message,
 			});
 		}
 
 		res.json({
-			msg: "Honourworld balance retrieved successfully",
+			msg: "Teetop balance retrieved successfully",
 			data,
 		});
 	} catch (error) {
@@ -2197,10 +2197,10 @@ export const getTeetopDataPlans = async (req, res) => {
 					Authorization: `Bearer ${
 						tokenBiller?.apiKey
 							? tokenBiller?.apiKey
-							: process.env.TETOP_API_KEY
+							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TETOP_API_ENDPOINT,
+				baseURL: process.env.TEETOP_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -2223,10 +2223,10 @@ export const getTeetopDataPlans = async (req, res) => {
 					Authorization: `Bearer ${
 						tokenBiller?.apiKey
 							? tokenBiller?.apiKey
-							: process.env.TETOP_API_KEY
+							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TETOP_API_ENDPOINT,
+				baseURL: process.env.TEETOP_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -2239,12 +2239,12 @@ export const getTeetopDataPlans = async (req, res) => {
 				er === "Server Error" || er?.includes("getaddrinfo")
 					? "Service currently unavailable, try again later"
 					: er,
-				"honourworld"
+				"teetop"
 			);
 		}
-
+		console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
-			msg: "Honourworld data retrieved successfully",
+			msg: "Teetop data retrieved successfully",
 			data: {
 				cables: {
 					packages: {
@@ -2255,7 +2255,7 @@ export const getTeetopDataPlans = async (req, res) => {
 				},
 				data: [
 					...resData?.data?.data?.map(item => {
-						return { ...item, networkId: item?.name };
+						return { ...item, networkId: item?.network };
 					}),
 				],
 			},

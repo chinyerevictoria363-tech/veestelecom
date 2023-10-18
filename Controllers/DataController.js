@@ -2746,6 +2746,7 @@ export const buyDataBundle = async (req, res) => {
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "data");
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
+						console.log({ er });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -2843,7 +2844,8 @@ export const buyDataBundle = async (req, res) => {
 					newTransactionFailed?.save();
 
 					console.log({ errorAPI: resErr, message: error?.message }, "data");
-					let er = resErr?.message || resErr?.error?.[0]?.msg | error?.message;
+					let er = resErr?.error?.[0]?.msg || resErr?.message  || error?.message;
+					console.log({er});
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,

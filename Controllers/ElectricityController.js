@@ -1166,7 +1166,7 @@ export const buyElectricity = async (req, res) => {
 						{ errorAPI: resErr, message: error?.message },
 						"electricity"
 					);
-					let er = resErr?.message || resErr?.error?.[0]?.msg || error?.message;
+					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
