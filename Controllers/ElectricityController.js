@@ -141,6 +141,9 @@ export const buyElectricity = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
+			nameType = "teetop";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -979,6 +982,210 @@ export const buyElectricity = async (req, res) => {
 					});
 				}
 			}
+			
+			if (["teetop"]?.includes(nameType)) {
+				try {
+					let resOne = await axios.post(
+						`/electricity/buy`,
+						{
+							type,
+							disco,
+							phoneNumber: phoneNumber?.split(" ")?.join(""),
+							amount,
+							meterNo,
+						},
+						{
+							headers: {
+								Authorization:
+									nameType === "teetop"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.TEETOP_API_KEY
+										  }`
+										: `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HONOURWORLD_API_KEY
+										  }`,
+							},
+							baseURL:
+								nameType === "teetop" ? process.env.TEETOP_API_ENDPOINT : "",
+						}
+					);
+					resBuy = resOne?.data
+					console.log(
+						{
+							electricity: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.code?.toString() === "200"
+								? 200
+								: resBuy?.data?.code?.toString() === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference
+							? resBuy?.data?.reference
+							: item_id,
+						msg: resBuy?.data?.message || resBuy?.data?.msg,
+					};
+
+					if (resBuy?.data?.code?.toString() !== "200") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference
+								? resBuy?.data?.reference
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+
+						newTransactionFailed?.save();
+						console.log({ errorAPI: resBuy?.data }, "electricity");
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									param: nameType,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(amount),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(amount),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						transactionType: findPlanId?.categoryId,
+						provider: nameType,
+						item_id,
+						user: req?.user?._id,
+						deviceProperties: req?.deviceInfo,
+						type: "electricity",
+						properties: {
+							disco,
+							type,
+							meterNo,
+							phoneNumber,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						status: false,
+						code: resErr?.code ? resErr?.code : 300,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.error?.[0]?.msg
+							? Array.isArray(resErr?.error?.[0]?.msg)
+								? resErr?.error?.[0]?.msg?.[0]
+								: resErr?.error?.[0]?.msg?.toString()
+							: "failed",
+						amount,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+					});
+					newTransactionFailed?.save();
+
+					console.log(
+						{ errorAPI: resErr, message: error?.message },
+						"electricity"
+					);
+					let er = resErr?.message || resErr?.error?.[0]?.msg || error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `electricity-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
 
 			if (nameType === "vtpass") {
 				try {
@@ -1232,12 +1439,10 @@ export const buyElectricity = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
-				token: resBuy?.data?.Token ? resBuy?.data?.Token : resBuy?.data?.token,
+				token: resBuy?.data?.Token || resBuy?.data?.token,
 				unit: resBuy?.data?.Units
-					? resBuy?.data?.Units
-					: resBuy?.data?.units
-					? resBuy?.data?.units
-					: resBuy?.data?.unit,
+					|| resBuy?.data?.units
+					|| resBuy?.data?.unit,
 			},
 			amount: factorPrice,
 			actualAmount,
@@ -1357,13 +1562,10 @@ export const buyElectricity = async (req, res) => {
 							reference: item_id,
 							description: newTransaction?.description,
 							token: resBuy?.data?.Token
-								? resBuy?.data?.Token
-								: resBuy?.data?.token,
+								|| resBuy?.data?.token,
 							unit: resBuy?.data?.Units
-								? resBuy?.data?.Units
-								: resBuy?.data?.units
-								? resBuy?.data?.units
-								: resBuy?.data?.unit,
+							|| resBuy?.data?.units
+								|| resBuy?.data?.unit,
 							message: newTransaction?.statusText,
 							type: newTransaction?.type,
 					  }

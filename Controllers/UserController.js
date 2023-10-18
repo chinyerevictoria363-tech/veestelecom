@@ -47,6 +47,8 @@ export const RegisterUser = async (req, res) => {
 		let { firstName, lastName, email, telephone, password, referral } =
 			req.body;
 
+console.log({ body: req?.body });
+
 		let errArr = [];
 
 		if (!validateEmail(email))

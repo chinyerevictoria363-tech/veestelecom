@@ -83,7 +83,7 @@ app.get("/", async (req, res) => {
 });
 
 if (
-	["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+	["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
 		process.env.AGENT_ACCOUNT_NAME
 	)
 ) {

@@ -21,6 +21,8 @@ import {
 	getRPIBalance,
 	getRPIPlans,
 	getSMEPlugPlans,
+	getTeetopBalance,
+	getTeetopDataPlans,
 	getUzoBestPlans,
 	getVtpassBalance,
 	getVtpassDataPlans,
@@ -148,14 +150,15 @@ router
 	.route("/vtpass/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassBalance);
 
-router.route("/honourworld").get(
-	UserAuth,
-	UserActive,
-	UserNonApiAuth,
-	UserAdminAuth,
-
-	getHonourworldDataPlans
-);
+router
+	.route("/honourworld")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getHonourworldDataPlans
+	);
 
 router
 	.route("/honourworld/balance")
@@ -166,6 +169,14 @@ router
 		UserAdminAuth,
 		getHonourworldBalance
 	);
+
+router
+	.route("/teetop")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getTeetopDataPlans);
+
+router
+	.route("/teetop/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getTeetopBalance);
 
 router
 	.route("/mcd/balance")

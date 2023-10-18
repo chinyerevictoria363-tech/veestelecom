@@ -28,7 +28,11 @@ export const getNormalDataBundles = async (req, res) => {
 		let find = {},
 			res1;
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
-		if (process?.env?.AGENT_ACCOUNT_NAME !== "Spike Mobile")
+		if (
+			!["Spike Mobile", "Moavox Pay", "Vickybest Telecom"]?.includes(
+				process?.env?.AGENT_ACCOUNT_NAME
+			)
+		)
 			try {
 				let tokenBiller = await BillerModel.findOne({
 					billerId: { $regex: "honourworld", $options: "i" },
@@ -261,6 +265,9 @@ export const addDataBundle = async (req, res) => {
 		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
+			nameType = "teetop";
 		}
 
 		if (!nameType)
@@ -956,6 +963,9 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
+			nameType = "teetop";
 		}
 
 		if (!nameType)
@@ -2599,6 +2609,260 @@ export const buyDataBundle = async (req, res) => {
 					});
 				}
 			}
+
+			if (["teetop"]?.includes(nameType)) {
+				try {
+					let resOne = await axios.post(
+						`/data/buy`,
+						{
+							phone: phone?.split(" ")?.join(""),
+							network: findPlanId?.providerNetworkId,
+							planId: Number(findPlanId?.providerPlanId),
+						},
+						{
+							headers: {
+								Authorization:
+									nameType === "teetop"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.TEETOP_API_KEY
+										  }`
+										: `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HONOURWORLD_API_KEY
+										  }`,
+							},
+							baseURL:
+								nameType === "teetop" ? process.env.TEETOP_API_ENDPOINT : "",
+						}
+					);
+
+					resBuy = resOne?.data;
+					console.log(
+						{
+							data: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.code?.toString() === "200"
+								? 200
+								: resBuy?.data?.code?.toString() === "300"
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference
+							? resBuy?.data?.reference
+							: item_id,
+						msg: resBuy?.data?.message || resBuy?.data?.msg,
+					};
+
+					if (resBuy?.data?.code?.toString() !== "200") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								volume: Number(findCgWallet?.volume) + Number(volume),
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference
+								? resBuy?.data?.reference
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${
+								findPlanId?.network
+							} Data purchase of NGN ${factorPrice} for ${phone
+								?.split(" ")
+								?.join("")} | ${findPlanId?.validity} | ${
+								findPlanId?.allowance
+							}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+						});
+
+						newTransactionFailed?.save();
+						console.log({ errorAPI: resBuy?.data }, "data");
+						let er = resBuy?.data?.message || resBuy?.data?.msg;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									param: nameType,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+						findCgWallet = await CgBalanceModel.findOne({
+							user: req?.user?._id,
+							category: findPlanId?.category?._id,
+							// network: findPlanId?.network?._id,
+						});
+						let update1 = {
+							volume: Number(findCgWallet?.volume) + Number(volume),
+						};
+						await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
+							new: true,
+						});
+					} else {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+					}
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						transactionType: findPlanId?.category?.categoryId,
+						provider: nameType,
+						item_id,
+						user: req?.user?._id,
+						deviceProperties: req?.deviceInfo,
+						type: "data",
+						properties: {
+							phone: phone?.split(" ")?.join(""),
+							network: findPlanId?.category?.categoryId?.includes("_")
+								? findPlanId?.category?.categoryId?.slice(
+										0,
+										findPlanId?.category?.categoryId?.indexOf("_")
+								  )
+								: findPlanId?.category?.categoryId,
+							planId: findPlanId?.providerPlanId,
+							amount: factorPrice,
+							resData: resErr,
+						},
+						status: false,
+						code: resErr?.code ? resErr?.code : 300,
+						reference: resErr?.reference
+							? resErr?.reference
+							: getUniquePasscode(10),
+						statusText: resErr?.error?.[0]?.msg
+							? Array.isArray(resErr?.error?.[0]?.msg)
+								? resErr?.error?.[0]?.msg?.[0]
+								: resErr?.error?.[0]?.msg?.toString()
+							: "failed",
+						description: `${
+							findPlanId?.network
+						} Data purchase of NGN ${factorPrice} for ${phone
+							?.split(" ")
+							?.join("")} | ${findPlanId?.validity} | ${findPlanId?.allowance}`,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+					});
+					newTransactionFailed?.save();
+
+					console.log({ errorAPI: resErr, message: error?.message }, "data");
+					let er = resErr?.message || resErr?.error?.[0]?.msg | error?.message;
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code,
+						reference: item_id,
+						error: [
+							{
+								param: `data-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
 		}
 
 		if (req?.userDomain === "live")
@@ -2961,6 +3225,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
+			nameType = "teetop";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -3126,7 +3393,8 @@ export const scheduledUpdateProviderPrice = async () => {
 	try {
 		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
 			returnedDataVtpass = [],
-			returnedDataHonour = [];
+			returnedDataHonour = [],
+			returnedDataTeetop = [];
 
 		let tokenBillerVtpass = await BillerModel.findOne({
 			billerId: { $regex: "vtpass", $options: "i" },
@@ -3206,6 +3474,37 @@ export const scheduledUpdateProviderPrice = async () => {
 				er,
 			});
 		}
+
+		if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+			try {
+				let tokenBillerTeetop = await BillerModel.findOne({
+					billerId: { $regex: "honourworld", $options: "i" },
+				});
+				var resData = await axios.get(`/data`, {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBillerTeetop?.apiKey
+								? tokenBillerTeetop?.apiKey
+								: process.env.TEETOP_API_KEY
+						}`,
+					},
+					baseURL: process?.env?.TEETOP_API_ENDPOINT,
+				});
+				returnedDataTeetop = [
+					...resData?.data?.map(item => {
+						return { ...item, networkId: item?.name };
+					}),
+				];
+			} catch (error) {
+				let er = error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message;
+				console.log({
+					errorAPI: error.response?.data,
+					message: error?.message,
+					er,
+				});
+			}
 
 		let tokenBillerHusmo = await BillerModel.findOne({
 			billerId: { $regex: "husmo", $options: "i" },
@@ -3295,7 +3594,7 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
-		
+
 		let tokenBillerDataStation = await BillerModel.findOne({
 			billerId: { $regex: "datastation", $options: "i" },
 		});
@@ -3527,6 +3826,43 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.price,
 							platform: "honourworld",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price: findPlan2?.price || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.price || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("teetop")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataTeetop?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.price,
+							platform: "teetop",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===
