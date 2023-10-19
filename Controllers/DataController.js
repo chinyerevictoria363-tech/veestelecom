@@ -166,7 +166,7 @@ export const addDataBundle = async (req, res) => {
 			provider_price,
 			size,
 		} = req?.body;
-
+		console.log({ body: req?.body });
 		let errArr = [];
 
 		let checkIdBiller = isValidObjectId(biller);
@@ -321,7 +321,8 @@ export const addDataBundle = async (req, res) => {
 		let finder = {
 			category,
 			network: findData?.network,
-			allowance: allowance?.toUpperCase(),
+			allowance:
+				typeof allowance === "string" ? allowance?.toUpperCase() : allowance,
 			validity: validity?.toUpperCase(),
 		};
 		if (size) {
@@ -395,7 +396,8 @@ export const addDataBundle = async (req, res) => {
 			category,
 			biller,
 			available: biller === findCategory?.biller?.toString() ? true : false,
-			allowance: allowance?.toUpperCase(),
+			allowance:
+				typeof allowance === "string" ? allowance?.toUpperCase() : allowance,
 			validity: validity?.toUpperCase(),
 			billerList: [{ biller, price: newDataPrice?._id }],
 			provider_price,
@@ -438,19 +440,19 @@ export const addDataBundle = async (req, res) => {
 				},
 			});
 
-		let newActivity = new ActivityModel({
-			user: req?.user?._id,
-			message: `created data plan ${allowance || ""}${size || ""} ${
-				validity || ""
-			} ${findCategory?.name} by ${findBiller?.name} `,
-			domain: req?.userDomain,
-			reference: newData?._id,
-			IdPath: "DataBundle",
-			data: newData,
-			deviceProperties: req?.deviceInfo,
-		});
+		// let newActivity = new ActivityModel({
+		// 	user: req?.user?._id,
+		// 	message: `created data plan ${allowance || ""}${size || ""} ${
+		// 		validity || ""
+		// 	} ${findCategory?.name} by ${findBiller?.name} `,
+		// 	domain: req?.userDomain,
+		// 	reference: newData?._id,
+		// 	IdPath: "DataBundle",
+		// 	data: newData,
+		// 	deviceProperties: req?.deviceInfo,
+		// });
 
-		await newActivity?.save();
+		// await newActivity?.save();
 
 		res.json({
 			msg: `Data plan ${allowance || ""}${size || ""} ${validity || ""} ${

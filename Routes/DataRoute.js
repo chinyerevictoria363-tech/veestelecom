@@ -20,6 +20,8 @@ import { check, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import CategoryModel from "../Models/CategoryModel.js";
+import axios from "axios";
 
 let router = express.Router();
 
@@ -50,7 +52,11 @@ let checker = [
 	check("biller", "Data Plan biller Id required").isMongoId(),
 ];
 
-if (["TEETOP DIGITALS"]?.includes(process.env?.AGENT_ACCOUNT_NAME)) {
+if (
+	["TEETOP DIGITALS", "Vickybest Telecom", "Houseaid", "Moavox Pay"]?.includes(
+		process.env?.AGENT_ACCOUNT_NAME
+	)
+) {
 	checker = [
 		...checker,
 		check("size", "Size [MB,GB,TB] required").notEmpty(),
@@ -75,6 +81,65 @@ if (["TEETOP DIGITALS"]?.includes(process.env?.AGENT_ACCOUNT_NAME)) {
 // 	}
 // };
 // doData();
+
+// router.post("/data", async (req, res) => {
+// 	try {
+// 		let { data } = req?.body,
+// 			newData = [];
+
+// 		for (let i = 0; i < data.length; i++) {
+// 			let element = data?.[i],
+// 				d = {
+// 					biller: "64c8d05b8bcce176936449ea",
+// 				};
+// 			let allowance = element?.allowance,
+// 				value = parseFloat(allowance),
+// 				size = allowance?.replace(/[\d.]/g, "")?.trim();
+// 			d.size = element?.size || size;
+// 			d.allowance = value;
+// 			d.validity = element?.validity;
+// 			d.price = element?.price;
+// 			d.provider_price = element?.provider_price;
+// 			d.networkId = element?.network;
+// 			d.network = element?.network;
+// 			d.planId = element?.planId;
+// 			d.resellerPrice = element?.reseller_price;
+// 			d.topuserPrice = element?.topuser_price;
+// 			let cateFind = await CategoryModel.findOne({ categoryId: element?.name });
+// 			if (cateFind) d.category = cateFind?._id;
+// 			newData?.push(d);
+
+// 			try {
+// 				let res = await axios.post(
+// 					`http://localhost:9092/api/v1/data`,
+// 					{
+// 						...d,
+// 					},
+// 					{
+// 						headers: {
+// 							Authorization: req.header("Authorization"),
+// 						},
+// 					}
+// 				);
+// 				console.log({ done: res?.data?.msg }, { number: i });
+// 			} catch (error) {
+// 				console.log({
+// 					error: error?.response?.data,
+// 					number: i,
+// 					main: error?.response?.data?.error,
+// 				});
+// 			}
+// 		}
+
+// 		res.json({
+// 			newLength: newData?.length,
+// 			length: data?.length,
+// 			data: newData,
+// 		});
+// 	} catch (error) {
+// 		return res.status(500).json({ msg: error?.message });
+// 	}
+// });
 
 router
 	.route("/")
