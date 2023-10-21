@@ -88,6 +88,13 @@ if (
 	)
 ) {
 	schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
+	if (
+		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+			process.env.AGENT_ACCOUNT_NAME
+		)
+	) {
+		schedule.scheduleJob(`10 2 * * 0`, async () => deleteAllFunc());
+	}
 }
 
 
