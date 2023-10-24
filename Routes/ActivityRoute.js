@@ -6,6 +6,7 @@ import TransactionModel from "../Models/TransactionModel.js";
 import WalletHistory from "../Models/WalletHistory.js";
 import moment from "moment";
 import NotificationModel from "../Models/NotificationModel.js";
+import LoginModel from "../Models/LoginModel.js";
 
 let router = express.Router();
 
@@ -39,6 +40,49 @@ export let deleteAllFunc = async () => {
 			{ activity: findActivity?.length },
 			{ notifications: findNotifications?.length },
 			{ transactions: findTrans?.length }
+		);
+	} catch (error) {
+		console.log({ error: error?.message });
+	}
+};
+
+export let deleteAllFuncWeekly = async () => {
+	try {
+		let today = moment(moment().subtract(7, "days"));
+		let date = today.toISOString();
+
+		let find = {
+				createdAt: {
+					$lte: date,
+				},
+			},
+			find2 = {
+				...find,
+				code: 300,
+			},
+			find3 = {
+				...find,
+				message: { $in: ["Successful Login", "Successful Logout"] },
+			};
+		let findTrans = await TransactionModel.find(find2);
+		let findNotWallet = await WalletHistory.find(find);
+		let findActivity = await ActivityModel.find(find3);
+		let findNotifications = await NotificationModel.find(find);
+		let findLogin = await LoginModel.find(find);
+
+		await TransactionModel.deleteMany(find2);
+		await WalletHistory.deleteMany(find);
+		await ActivityModel.deleteMany(find3);
+		await NotificationModel.deleteMany(find);
+		await LoginModel.deleteMany(find);
+
+		console.log(
+			"Done",
+			{ wallet: findNotWallet?.length },
+			{ activity: findActivity?.length },
+			{ notifications: findNotifications?.length },
+			{ transactions: findTrans?.length },
+			{ login: findLogin?.length }
 		);
 	} catch (error) {
 		console.log({ error: error?.message });

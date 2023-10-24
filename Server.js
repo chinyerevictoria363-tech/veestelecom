@@ -40,7 +40,10 @@ import TransactionsRoute from "./Routes/TransactionRoute.js";
 import SliderRoute from "./Routes/SliderRoute.js";
 import BizVerification from "./Routes/BizVerificationRoute.js";
 import NotificationRoute from "./Routes/NotificationRoute.js";
-import ActivityRoute, { deleteAllFunc } from "./Routes/ActivityRoute.js";
+import ActivityRoute, {
+	deleteAllFunc,
+	deleteAllFuncWeekly,
+} from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
 import { scheduledUpdateProviderPrice } from "./Controllers/DataController.js";
@@ -93,7 +96,7 @@ if (
 			process.env.AGENT_ACCOUNT_NAME
 		)
 	) {
-		schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFunc());
+		schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
 	}
 }
 
