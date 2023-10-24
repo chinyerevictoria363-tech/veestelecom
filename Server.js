@@ -93,7 +93,7 @@ if (
 			process.env.AGENT_ACCOUNT_NAME
 		)
 	) {
-		schedule.scheduleJob(`10 2 * * 0`, async () => deleteAllFunc());
+		schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFunc());
 	}
 }
 
