@@ -28,33 +28,6 @@ export const getNormalDataBundles = async (req, res) => {
 		let find = {},
 			res1;
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
-		if (
-			!["Spike Mobile", "Moavox Pay", "Vickybest Telecom"]?.includes(
-				process?.env?.AGENT_ACCOUNT_NAME
-			)
-		)
-			try {
-				let tokenBiller = await BillerModel.findOne({
-					billerId: { $regex: "honourworld", $options: "i" },
-				});
-				res1 = await axios.get(
-					`https://api.honourworld.com/api/v1/get/data/plans`,
-					{
-						headers: {
-							Authorization: `Bearer ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.HONOURWORLD_API_KEY
-							}`,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({
-					errorAPI: error.response?.data,
-					message: error?.message,
-				});
-			}
 
 		let data = await DataBundleModel?.find(find)
 				.populate(`category biller`, "name categoryId billerId")
@@ -80,43 +53,22 @@ export const getNormalDataBundles = async (req, res) => {
 						: null
 				)
 				.sort("network biller -price"),
-			returnedData = [],
-			newData = [];
-		for (let i = 0; i < data?.length; i++) {
-			let datum = data?.[i];
+			returnedData = [];
 
-			if (data?.[i]?.biller?.billerId?.includes("honourworld")) {
-				let findThis = res1?.data?.find(
-					item =>
-						item?.network === data?.[i]?.network &&
-						Number(item?.planId) === Number(data?.[i]?.providerPlanId)
-				);
-				if (findThis) {
-					datum = {
-						...findThis,
-						...data?.[i]?._doc,
-					};
-				} else datum = null;
-			}
-			newData?.push(datum);
-		}
-
-		newData = newData?.filter(i => i);
-
-		for (let d = 0; d < newData.length; d++) {
+		for (let d = 0; d < data.length; d++) {
 			if (req?.userAuth === "api") {
 				let datum = {
-					planId: newData?.[d]?.planId,
-					network: newData?.[d]?.network,
-					price: newData?.[d]?.resellerPrice || newData?.[d]?.price,
-					validity: newData?.[d]?.validity,
-					allowance: `${newData?.[d]?.allowance} ${newData?.[d]?.size || ""}`,
-					name: newData?.[d]?.category?.categoryId,
-					size: newData?.[d]?.size,
+					planId: data?.[d]?.planId,
+					network: data?.[d]?.network,
+					price: data?.[d]?.resellerPrice || data?.[d]?.price,
+					validity: data?.[d]?.validity,
+					allowance: `${data?.[d]?.allowance} ${data?.[d]?.size || ""}`,
+					name: data?.[d]?.category?.categoryId,
+					size: data?.[d]?.size,
 				};
 				returnedData?.push(datum);
 			} else {
-				returnedData?.push(newData?.[d]);
+				returnedData?.push(data?.[d]);
 			}
 		}
 
