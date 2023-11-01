@@ -52,16 +52,21 @@ export const createNotify = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		if (
-			type?.toLowerCase() === typeArr?.[3] ||
-			type?.toLowerCase() === typeArr?.[1]
-		)
+		if (type?.toLowerCase() === typeArr?.[1])
 			return ErrorResponse(
 				res,
 				400,
 				`${type} notification is currently unavailable`,
 				type
 			);
+		if (type?.toLowerCase() === typeArr?.[3])
+			if (!process.env.ONESIGNAL_APP_ID)
+				return ErrorResponse(
+					res,
+					400,
+					`${type} notification is currently unavailable`,
+					type
+				);
 
 		let users = await UserModel.find(
 				user === "all"
