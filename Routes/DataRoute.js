@@ -18,10 +18,11 @@ import {
 } from "../Middlewares/Auth.js";
 import { check, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
-import DataBundleModel from "../Models/DataBundleModel.js";
+// import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
-import CategoryModel from "../Models/CategoryModel.js";
-import axios from "axios";
+// import CategoryModel from "../Models/CategoryModel.js";
+// import axios from "axios";
+// import DataPriceModel from "../Models/DataPriceModel.js";
 
 let router = express.Router();
 
@@ -53,7 +54,7 @@ let checker = [
 ];
 
 if (
-	["TEETOP DIGITALS", "Vickybest Telecom", "Houseaid", "Moavox Pay"]?.includes(
+	["TEETOP DIGITALS", "Vickybest Telecom", "Houseaid", "Moavox Pay", "Kemtech Enterprises"]?.includes(
 		process.env?.AGENT_ACCOUNT_NAME
 	)
 ) {
@@ -81,6 +82,28 @@ if (
 // 	}
 // };
 // doData();
+
+// let doPrices = async () => {
+// 	let allPrices = await DataBundleModel.find().populate("biller billerList"),
+// 		newPlans = [];
+
+// 	for (let q = 0; q < allPrices.length; q++) {
+// 		const element = allPrices[q];
+// 		if (element?.biller?.billerId === "honourworld") {
+// 			newPlans?.push(element);
+// 			console.log({ biller: element?.biller, list: element.billerList });
+// 			await DataBundleModel.findByIdAndUpdate(element?._id, {
+// 				biller: null,
+// 			});
+// 		}
+// 		await DataBundleModel.findByIdAndUpdate(element?._id, {
+// 			billerList: { $pull: { biller: "643facfb0b83963feae805cb" } },
+// 		});
+// 	}
+
+// 	console.log({ newPlans, length: newPlans?.length });
+// };
+// doPrices();
 
 // router.post("/data", async (req, res) => {
 // 	try {

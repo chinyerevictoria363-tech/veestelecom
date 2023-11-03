@@ -518,227 +518,227 @@ export const getVtpassBalance = async (req, res) => {
 	}
 };
 
-export const getHonourworldBalance = async (req, res) => {
-	try {
-		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "honourworld", $options: "i" },
-		});
-		try {
-			var resp = await axios.get(
-				"https://api.honourworld.com/api/v1/fetch/balance",
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
+// export const getHonourworldBalance = async (req, res) => {
+// 	try {
+// 		let tokenBiller = await BillerModel.findOne({
+// 			billerId: { $regex: "honourworld", $options: "i" },
+// 		});
+// 		try {
+// 			var resp = await axios.get(
+// 				"https://api.honourworld.com/api/v1/fetch/balance",
+// 				{
+// 					headers: {
+// 						Authorization: `Bearer ${
+// 							tokenBiller?.apiKey
+// 								? tokenBiller?.apiKey
+// 								: process.env.HONOURWORLD_API_KEY
+// 						}`,
+// 					},
+// 				}
+// 			);
 
-			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-		} catch (error) {
-			console.log(error.message);
-			return res.status(400).json({
-				msg: error.message,
-			});
-		}
+// 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+// 		} catch (error) {
+// 			console.log(error.message);
+// 			return res.status(400).json({
+// 				msg: error.message,
+// 			});
+// 		}
 
-		res.json({
-			msg: "Honourworld balance retrieved successfully",
-			data,
-		});
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			msg: error.message,
-		});
-	}
-};
+// 		res.json({
+// 			msg: "Honourworld balance retrieved successfully",
+// 			data,
+// 		});
+// 	} catch (error) {
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			msg: error.message,
+// 		});
+// 	}
+// };
 
-export const getHonourworldDataPlans = async (req, res) => {
-	try {
-		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "honourworld", $options: "i" },
-		});
+// export const getHonourworldDataPlans = async (req, res) => {
+// 	try {
+// 		let tokenBiller = await BillerModel.findOne({
+// 			billerId: { $regex: "honourworld", $options: "i" },
+// 		});
 
-		try {
-			var resPackage = await axios.get(
-				`https://api.honourworld.com/api/v1/fetch/packages`,
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ errorAPI: error.response?.data, message: error?.message });
-			let er = error?.response?.data?.message
-				? error?.response?.data?.message
-				: error?.message;
-			return ErrorResponse(
-				res,
-				400,
-				er === "Server Error" || er?.includes("getaddrinfo")
-					? "Service currently unavailable, try again later"
-					: er,
-				"honourworld"
-			);
-		}
+// 		try {
+// 			var resPackage = await axios.get(
+// 				`https://api.honourworld.com/api/v1/fetch/packages`,
+// 				{
+// 					headers: {
+// 						Authorization: `Bearer ${
+// 							tokenBiller?.apiKey
+// 								? tokenBiller?.apiKey
+// 								: process.env.HONOURWORLD_API_KEY
+// 						}`,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ errorAPI: error.response?.data, message: error?.message });
+// 			let er = error?.response?.data?.message
+// 				? error?.response?.data?.message
+// 				: error?.message;
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				er === "Server Error" || er?.includes("getaddrinfo")
+// 					? "Service currently unavailable, try again later"
+// 					: er,
+// 				"honourworld"
+// 			);
+// 		}
 
-		try {
-			var resTypes = await axios.get(
-				`https://api.honourworld.com/api/v1/tv/types`,
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ errorAPI: error.response?.data, message: error?.message });
-			let er = error?.response?.data?.message
-				? error?.response?.data?.message
-				: error?.message;
-			return ErrorResponse(
-				res,
-				400,
-				er === "Server Error" || er?.includes("getaddrinfo")
-					? "Service currently unavailable, try again later"
-					: er,
-				"honourworld"
-			);
-		}
+// 		try {
+// 			var resTypes = await axios.get(
+// 				`https://api.honourworld.com/api/v1/tv/types`,
+// 				{
+// 					headers: {
+// 						Authorization: `Bearer ${
+// 							tokenBiller?.apiKey
+// 								? tokenBiller?.apiKey
+// 								: process.env.HONOURWORLD_API_KEY
+// 						}`,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ errorAPI: error.response?.data, message: error?.message });
+// 			let er = error?.response?.data?.message
+// 				? error?.response?.data?.message
+// 				: error?.message;
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				er === "Server Error" || er?.includes("getaddrinfo")
+// 					? "Service currently unavailable, try again later"
+// 					: er,
+// 				"honourworld"
+// 			);
+// 		}
 
-		try {
-			var resDisco = await axios.get(
-				`https://api.honourworld.com/api/v1/disco/types`,
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ errorAPI: error.response?.data, message: error?.message });
-			let er = error?.response?.data?.message
-				? error?.response?.data?.message
-				: error?.message;
-			return ErrorResponse(
-				res,
-				400,
-				er === "Server Error" || er?.includes("getaddrinfo")
-					? "Service currently unavailable, try again later"
-					: er,
-				"honourworld"
-			);
-		}
+// 		try {
+// 			var resDisco = await axios.get(
+// 				`https://api.honourworld.com/api/v1/disco/types`,
+// 				{
+// 					headers: {
+// 						Authorization: `Bearer ${
+// 							tokenBiller?.apiKey
+// 								? tokenBiller?.apiKey
+// 								: process.env.HONOURWORLD_API_KEY
+// 						}`,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ errorAPI: error.response?.data, message: error?.message });
+// 			let er = error?.response?.data?.message
+// 				? error?.response?.data?.message
+// 				: error?.message;
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				er === "Server Error" || er?.includes("getaddrinfo")
+// 					? "Service currently unavailable, try again later"
+// 					: er,
+// 				"honourworld"
+// 			);
+// 		}
 
-		try {
-			var resData = await axios.get(
-				`https://api.honourworld.com/api/v1/get/data/plans`,
-				{
-					headers: {
-						Authorization: `Bearer ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HONOURWORLD_API_KEY
-						}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ errorAPI: error.response?.data, message: error?.message });
-			let er = error?.response?.data?.message
-				? error?.response?.data?.message
-				: error?.message;
-			return ErrorResponse(
-				res,
-				400,
-				er === "Server Error" || er?.includes("getaddrinfo")
-					? "Service currently unavailable, try again later"
-					: er,
-				"honourworld"
-			);
-		}
+// 		try {
+// 			var resData = await axios.get(
+// 				`https://api.honourworld.com/api/v1/get/data/plans`,
+// 				{
+// 					headers: {
+// 						Authorization: `Bearer ${
+// 							tokenBiller?.apiKey
+// 								? tokenBiller?.apiKey
+// 								: process.env.HONOURWORLD_API_KEY
+// 						}`,
+// 					},
+// 				}
+// 			);
+// 		} catch (error) {
+// 			console.log({ errorAPI: error.response?.data, message: error?.message });
+// 			let er = error?.response?.data?.message
+// 				? error?.response?.data?.message
+// 				: error?.message;
+// 			return ErrorResponse(
+// 				res,
+// 				400,
+// 				er === "Server Error" || er?.includes("getaddrinfo")
+// 					? "Service currently unavailable, try again later"
+// 					: er,
+// 				"honourworld"
+// 			);
+// 		}
 
-		// console.log({ data: resPackage?.data });
-		let dstv, gotv, startimes;
-		for (let i = 0; i < resPackage?.data?.length; i++) {
-			if (
-				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
-					?.toLowerCase()
-					?.includes("dstv") ||
-				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("dstv")
-			) {
-				dstv = resPackage?.data?.[i];
-			}
-			if (
-				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
-					?.toLowerCase()
-					?.includes("gotv") ||
-				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("gotv")
-			) {
-				gotv = resPackage?.data?.[i];
-			}
-			if (
-				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
-					?.toLowerCase()
-					?.includes("star") ||
-				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("star")
-			) {
-				startimes = resPackage?.data?.[i];
-			}
-			// console.log({ i: resPackage?.data?.[i] }, i);
-		}
+// 		// console.log({ data: resPackage?.data });
+// 		let dstv, gotv, startimes;
+// 		for (let i = 0; i < resPackage?.data?.length; i++) {
+// 			if (
+// 				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+// 					?.toLowerCase()
+// 					?.includes("dstv") ||
+// 				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("dstv")
+// 			) {
+// 				dstv = resPackage?.data?.[i];
+// 			}
+// 			if (
+// 				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+// 					?.toLowerCase()
+// 					?.includes("gotv") ||
+// 				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("gotv")
+// 			) {
+// 				gotv = resPackage?.data?.[i];
+// 			}
+// 			if (
+// 				resPackage?.data?.[i]?.[resPackage?.data?.[i]?.length - 1]?.name
+// 					?.toLowerCase()
+// 					?.includes("star") ||
+// 				resPackage?.data?.[i]?.[0]?.name?.toLowerCase()?.includes("star")
+// 			) {
+// 				startimes = resPackage?.data?.[i];
+// 			}
+// 			// console.log({ i: resPackage?.data?.[i] }, i);
+// 		}
 
-		let main = {
-			msg: "Honourworld data retrieved successfully",
-			data: {
-				cables: {
-					packages: { dstv, gotv, startimes },
-					types: [
-						...resTypes.data?.map(item => item?.slice(0, item?.indexOf("["))),
-					],
-				},
-				electricity: [
-					...resDisco.data?.map(item => item?.slice(0, item?.indexOf("["))),
-				],
-				data: [
-					...resData?.data?.map(item => {
-						return { ...item, networkId: item?.name };
-					}),
-				],
-			},
-		};
+// 		let main = {
+// 			msg: "Honourworld data retrieved successfully",
+// 			data: {
+// 				cables: {
+// 					packages: { dstv, gotv, startimes },
+// 					types: [
+// 						...resTypes.data?.map(item => item?.slice(0, item?.indexOf("["))),
+// 					],
+// 				},
+// 				electricity: [
+// 					...resDisco.data?.map(item => item?.slice(0, item?.indexOf("["))),
+// 				],
+// 				data: [
+// 					...resData?.data?.map(item => {
+// 						return { ...item, networkId: item?.name };
+// 					}),
+// 				],
+// 			},
+// 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+// 		let success = client.set(
+// 			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+// 			main,
+// 			60 * 60 * 60
+// 		);
 
-		res.json(main);
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			msg: error.message,
-		});
-	}
-};
+// 		res.json(main);
+// 	} catch (error) {
+// 		console.log(error.message);
+// 		return res.status(500).json({
+// 			msg: error.message,
+// 		});
+// 	}
+// };
 
 export const getChosenPlans = async (req, res) => {
 	try {
@@ -2245,6 +2245,134 @@ export const getTeetopDataPlans = async (req, res) => {
 		console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Teetop data retrieved successfully",
+			data: {
+				cables: {
+					packages: {
+						dstv: resPackage?.data?.data?.dstv,
+						gotv: resPackage?.data?.data?.gotv,
+						startimes: resPackage?.data?.data?.startimes,
+					},
+				},
+				data: [
+					...resData?.data?.data?.map(item => {
+						return { ...item, networkId: item?.network };
+					}),
+				],
+			},
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHonourworldBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "honourworld", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("/wallet/manage-wallet-balance", {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.HONOURWORLD_API_KEY
+					}`,
+				},
+				baseURL: process.env.HONOURWORLD_API_ENDPOINT,
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Honourworld balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getHonourworldDataPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "honourworld", $options: "i" },
+		});
+
+		try {
+			var resPackage = await axios.get(`/cables`, {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.HONOURWORLD_API_KEY
+					}`,
+				},
+				baseURL: process.env.HONOURWORLD_API_ENDPOINT,
+			});
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+
+		try {
+			var resData = await axios.get(`/data`, {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.HONOURWORLD_API_KEY
+					}`,
+				},
+				baseURL: process.env.HONOURWORLD_API_ENDPOINT,
+			});
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"honourworld"
+			);
+		}
+		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		let main = {
+			msg: "Honourworld data retrieved successfully",
 			data: {
 				cables: {
 					packages: {
