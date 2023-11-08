@@ -7,6 +7,8 @@ import {
 	getBillerFunding,
 	getChosenBalance,
 	getChosenPlans,
+	getDataMeSolutionBalance,
+	getDataMeSolutionPlans,
 	getDataStationBalance,
 	getDataStationPlans,
 	getHonourworldBalance,
@@ -105,6 +107,26 @@ router
 router
 	.route("/husmo/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getHusmoBalance);
+
+router
+	.route("/datamesolution")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getDataMeSolutionPlans
+	);
+
+router
+	.route("/datamesolution/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getDataMeSolutionBalance
+	);
 
 router
 	.route("/datastation")

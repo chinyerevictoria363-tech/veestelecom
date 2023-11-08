@@ -76,6 +76,25 @@ export const buyAirtime = async (req, res) => {
 				"amount"
 			);
 
+			if (usecase?.[0]?.airtimeMini > Number(amount))
+				return ErrorResponse(
+					res,
+					400,
+					`Minimum amount that can be initiated is NGN ${numberWithCommas(
+						Number(usecase?.[0]?.airtimeMini).toFixed(2)
+					)}`,
+					"airtimeMini"
+				);
+			if (usecase?.[0]?.airtimeMax < Number(amount))
+				return ErrorResponse(
+					res,
+					400,
+					`Maximum amount that can be initiated is NGN ${numberWithCommas(
+						Number(usecase?.[0]?.airtimeMax).toFixed(2)
+					)}`,
+					"airtimeMax"
+				);
+
 		let nameType = "",
 			resBuy,
 			dataRes;
@@ -99,6 +118,9 @@ export const buyAirtime = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+			nameType = "datamesolution";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
@@ -201,7 +223,43 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on husmo account",
+								: "Insufficient fund on datastation account",
+					},
+				]);
+		}
+		
+		if (nameType === "datamesolution") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATAMESOLUTION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
 					},
 				]);
 		}
@@ -237,7 +295,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on datastation account",
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -457,7 +515,11 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
-			if (["chosen", "rpi", "husmo", "datastation"]?.includes(nameType)) {
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					nameType
+				)
+			) {
 				try {
 					let product_id = 1;
 					newType = type === "share&sell" ? "Share and Sell" : type;
@@ -472,6 +534,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://husmodataapi.com/api/topup/`
 							: nameType === "datastation"
 							? `https://datastation.com.ng/api/topup/`
+							: nameType === "datamesolution"
+							? `https://datamesolution.com/api/topup/`
 							: `https://www.rpidatang.com/api/topup/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
@@ -500,6 +564,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "datamesolution"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATAMESOLUTION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -625,7 +695,11 @@ export const buyAirtime = async (req, res) => {
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
-					if (["rpi", "husmo", "datastation"]?.includes(nameType)) {
+					if (
+						["rpi", "husmo", "datastation", "datamesolution"]?.includes(
+							nameType
+						)
+					) {
 						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:
@@ -1992,6 +2066,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+			nameType = "datamesolution";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -2050,6 +2127,43 @@ export const generateAirtimePin = async (req, res) => {
 						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 							req?.headers.host
 						}/api/v1/biller/datastation`,
+						{
+							headers: {
+								Authorization: req.header("Authorization"),
+								InApp: req?.header("Authorization"),
+							},
+						}
+					),
+					dataPin = resp?.data?.data?.recharge,
+					returnedData = [
+						...dataPin
+							?.filter(
+								item =>
+									item?.network_name?.toUpperCase() === network?.toUpperCase()
+							)
+							?.map?.(item => item?.amount),
+					];
+				if (!returnedData?.includes(Number(amount)))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Recharge pin amount invalid",
+							param: "amount",
+							suggesstions: returnedData,
+						},
+					]);
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+		if (nameType === "datamesolution") {
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/datamesolution`,
 						{
 							headers: {
 								Authorization: req.header("Authorization"),
@@ -2177,7 +2291,43 @@ export const generateAirtimePin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on husmo account",
+								: "Insufficient fund on datastation account",
+					},
+				]);
+		}
+		
+		if (nameType === "datastation") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATAMESOLUTION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
 					},
 				]);
 		}
@@ -2279,7 +2429,7 @@ export const generateAirtimePin = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
-			if (["husmo", "datastation"]?.includes(nameType)) {
+			if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
 
@@ -2289,6 +2439,8 @@ export const generateAirtimePin = async (req, res) => {
 					resBuy = await axios.post(
 						nameType === "datastation"
 							? `https://datastation.com.ng/api/rechargepin/`
+							: nameType === "datamesolution"
+							? `https://datamesolution.com/api/rechargepin/`
 							: `https://husmodataapi.com/api/rechargepin/`,
 						{
 							network: product_id,
@@ -2309,6 +2461,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "datamesolution"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATAMESOLUTION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -2425,7 +2583,7 @@ export const generateAirtimePin = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
-					if (["husmo", "datastation"]?.includes(nameType)) {
+					if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
 						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:

@@ -257,6 +257,27 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
+			if (
+				checkDSTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+			) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/datamesolution`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
+				} catch (error) {
+					console.log({ error });
+				}
+			}
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 				try {
 					var resp = await axios.get(
@@ -462,6 +483,27 @@ export const getCablesPlan = async (req, res) => {
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
 							}://${req?.headers.host}/api/v1/biller/rpi`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+			if (
+				checkGOTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+			) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/datamesolution`,
 							{
 								headers: {
 									Authorization: req.header("Authorization"),
@@ -739,6 +781,30 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
+			if (
+				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+			) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${req?.headers.host}/api/v1/biller/datamesolution`,
+							{
+								headers: {
+									Authorization: req.header("Authorization"),
+									InApp: req?.header("Authorization"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						startimes: data?.data?.cables?.startimes,
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
 			if (
 				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("datastation")
 			) {
@@ -1473,6 +1539,41 @@ export const buyCablesPlan = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "datamesolution") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
+					},
+				]);
+		}
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datastation", $options: "i" },

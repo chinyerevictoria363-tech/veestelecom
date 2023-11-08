@@ -168,6 +168,42 @@ export const buyElectricity = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		if (nameType === "datamesolution") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
+					},
+				]);
+		}
+
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datastation", $options: "i" },
@@ -203,7 +239,7 @@ export const buyElectricity = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "husmo", $options: "i" },
@@ -266,18 +302,18 @@ export const buyElectricity = async (req, res) => {
 				});
 			}
 
-		if (data?.balance)
-			if (Number(data?.balance) < Number(factorPrice))
-				return ErrorResponse(res, 400, null, null, [
-					{
-						msg: "Service is not available at the moment, kindly check back later",
-						param: "biller",
-						details:
-							req?.userAuth === "api"
-								? ""
-								: "Insufficient fund on honourworld account",
-					},
-				]);
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
 		}
 
 		if (nameType === "vtpass") {
@@ -366,6 +402,8 @@ export const buyElectricity = async (req, res) => {
 							? `https://husmodataapi.com/api/billpayment/`
 							: nameType === "datastation"
 							? `https://datastation.com.ng/api/billpayment/`
+							: nameType === "datamesolution"
+							? `https://datamesolution.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
 						{
 							disco_name: disco,
@@ -387,6 +425,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "datamesolution"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATAMESOLUTION_KEY
 										  }`
 										: nameType === "husmo"
 										? `Token ${
@@ -982,7 +1026,7 @@ export const buyElectricity = async (req, res) => {
 			// 		});
 			// 	}
 			// }
-			
+
 			if (["teetop", "honourworld"]?.includes(nameType)) {
 				try {
 					let resOne = await axios.post(
@@ -1003,19 +1047,23 @@ export const buyElectricity = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.TEETOP_API_KEY
 										  }`
-										: nameType === 'honourworld'? `Bearer ${
+										: nameType === "honourworld"
+										? `Bearer ${
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.HONOURWORLD_API_KEY
-										  }`:"",
+										  }`
+										: "",
 							},
 							baseURL:
-								nameType === "teetop" ? process.env.TEETOP_API_ENDPOINT :
-								nameType === "honourworld" ? process.env.HONOURWORLD_API_ENDPOINT :
-								 "",
+								nameType === "teetop"
+									? process.env.TEETOP_API_ENDPOINT
+									: nameType === "honourworld"
+									? process.env.HONOURWORLD_API_ENDPOINT
+									: "",
 						}
 					);
-					resBuy = resOne?.data
+					resBuy = resOne?.data;
 					console.log(
 						{
 							electricity: resBuy?.data,

@@ -1143,6 +1143,7 @@ export const addBiller = async (req, res) => {
 				"datastation",
 				"vtpass",
 				"teetop",
+				"datamesolution",
 			],
 			checked = [],
 			checkedName = [];
@@ -2125,6 +2126,241 @@ export const getDataStationPlans = async (req, res) => {
 
 		let main = {
 			msg: "Data Station data retrieved successfully",
+			data: {
+				data: returnedData,
+				exam: returnedExam,
+				cables: returnedCables,
+				recharge: returnedRecharge,
+			},
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			main,
+			60 * 60 * 60
+		);
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getDataMeSolutionBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "datamesolution", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://datamesolution.com/api/user", {
+				headers: {
+					Authorization: `Token ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.DATAMESOLUTION_KEY
+					}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Datame Solution balance retrieved successfully",
+			data: data?.user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getDataMeSolutionPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "datamesolution", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATAMESOLUTION_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = {},
+				returnedExam = [],
+				returnedRecharge = [],
+				returnedCables = {},
+				dataPLan = data?.Dataplans,
+				rechargePLan = data?.recharge,
+				cablePLan = data?.Cableplan,
+				examPLan = data?.Exam;
+
+			// Exam Sorting
+			if (Array?.isArray(examPLan)) {
+				examPLan?.map(item =>
+					returnedExam?.push({ name: item?.exam_name, amount: item.amount })
+				);
+			}
+
+			// Cables sorting
+			if (cablePLan?.GOTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					gotv: [
+						...cablePLan?.GOTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 1,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.DSTVPLAN) {
+				returnedCables = {
+					...returnedCables,
+					dstv: [
+						...cablePLan?.DSTVPLAN?.map(item => {
+							return {
+								...item,
+								cablenameId: 2,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+			if (cablePLan?.STARTIME) {
+				returnedCables = {
+					...returnedCables,
+					startimes: [
+						...cablePLan?.STARTIME?.map(item => {
+							return {
+								...item,
+								cablenameId: 3,
+								code: item?.cableplan_id,
+								price: item?.plan_amount,
+								name: item?.package,
+							};
+						}),
+					],
+				};
+			}
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedData = {
+					...returnedData,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedData = {
+					...returnedData,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedData = {
+					...returnedData,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedData = {
+					...returnedData,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (rechargePLan?.mtn_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.mtn_pin];
+			}
+			if (rechargePLan?.glo_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.glo_pin];
+			}
+			if (rechargePLan?.airtel_pin) {
+				returnedRecharge = [...returnedRecharge, ...rechargePLan?.airtel_pin];
+			}
+			if (rechargePLan?.["9mobile_pin"]) {
+				returnedRecharge = [
+					...returnedRecharge,
+					...rechargePLan?.["9mobile_pin"],
+				];
+			}
+			returnedData = {
+				...returnedData,
+				all: [
+					...returnedData?.mtn,
+					...returnedData?.glo,
+					...returnedData?.airtel,
+					...returnedData?.["9mobile"],
+				],
+			};
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		let main = {
+			msg: "Datame Solution data retrieved successfully",
 			data: {
 				data: returnedData,
 				exam: returnedExam,

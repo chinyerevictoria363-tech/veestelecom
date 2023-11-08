@@ -76,9 +76,12 @@ export const UserAuth = async (req, res, next) => {
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 				if (
-					!["Spike Mobile", "TEETOP DIGITALS", "Kemtech Enterprises"]?.includes(
-						process.env.AGENT_ACCOUNT_NAME
-					)
+					![
+						"Spike Mobile",
+						"TEETOP DIGITALS",
+						"Kemtech Enterprises",
+						"Vickybest Telecom",
+					]?.includes(process.env.AGENT_ACCOUNT_NAME)
 				)
 					if (
 						req?.method?.toUpperCase() !== "GET" &&

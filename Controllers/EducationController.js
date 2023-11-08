@@ -436,6 +436,9 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+			nameType = "datamesolution";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("inhouse")) {
 			nameType = "inhouse";
 		}
@@ -555,6 +558,41 @@ export const generateEducationPin = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "datamesolution") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
+					},
+				]);
+		}
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datastation", $options: "i" },
@@ -586,7 +624,7 @@ export const generateEducationPin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on husmo account",
+								: "Insufficient fund on datastation account",
 					},
 				]);
 		}
@@ -1010,7 +1048,7 @@ export const generateEducationPin = async (req, res) => {
 				}
 			}
 
-			if (["husmo", "datastation"]?.includes(nameType)) {
+			if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
@@ -1019,6 +1057,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://husmodataapi.com/api/epin/`
 							: nameType === "datastation"
 							? `https://datastation.com.ng/api/epin/`
+							: nameType === "datamesolution"
+							? `https://datamesolution.com/api/epin/`
 							: `https://www.rpidatang.com/api/epin/`,
 						{
 							exam_name: findPlanId?.categoryId?.split("_")[0],
@@ -1044,6 +1084,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "datamesolution"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATAMESOLUTION_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
