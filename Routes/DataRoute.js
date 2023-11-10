@@ -20,6 +20,8 @@ import { check, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 // import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import DataBundleModel from "../Models/DataBundleModel.js";
+import DataPriceModel from "../Models/DataPriceModel.js";
 // import CategoryModel from "../Models/CategoryModel.js";
 // import axios from "axios";
 // import DataPriceModel from "../Models/DataPriceModel.js";
@@ -54,9 +56,13 @@ let checker = [
 ];
 
 if (
-	["TEETOP DIGITALS", "Vickybest Telecom", "Houseaid", "Moavox Pay", "Kemtech Enterprises"]?.includes(
-		process.env?.AGENT_ACCOUNT_NAME
-	)
+	[
+		"TEETOP DIGITALS",
+		"Vickybest Telecom",
+		"Houseaid",
+		"Moavox Pay",
+		"Kemtech Enterprises",
+	]?.includes(process.env?.AGENT_ACCOUNT_NAME)
 ) {
 	checker = [
 		...checker,
@@ -184,7 +190,26 @@ router
 		DataPermission,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllDataPlan
-	);
+	)
+	// .patch(async (req, res) => {
+	// 	let allData = await DataBundleModel.find().populate("biller"),
+	// 		newData = [];
+
+	// 	for (let b = 0; b < allData.length; b++) {
+	// 		let allowance = allData?.[b];
+	// 		if (!allowance?.biller) {
+	// 			await DataBundleModel.findByIdAndDelete(allowance?._id);
+	// 			await DataPriceModel.deleteMany({ dataplan: allowance?._id });
+	// 		}
+	// 	}
+	// 	allData = await DataBundleModel.find();
+	// 	for (let b = 0; b < allData.length; b++) {
+	// 		let allowance = allData?.[b];
+	// 		newData?.push(allowance?.billerList);
+	// 	}
+
+	// 	res.json({ newData });
+	// });
 
 router
 	.route("/direct-bundles")
