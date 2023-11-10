@@ -343,7 +343,9 @@ export const getAdminNotifications = async (req, res) => {
 						priority: true,
 				  }
 				: {
-						toAdmin: true,
+						recipients: {
+							$in: [req?.user?._id?.toString()],
+						},
 				  };
 
 		let features = new APIfeatures(
