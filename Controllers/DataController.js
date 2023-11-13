@@ -3023,7 +3023,9 @@ export const buyDataBundle = async (req, res) => {
 				prevBalance: debitWallet,
 				balance: debitWallet - Number(factorPrice),
 				amount: factorPrice,
-				description: `${findPlanId?.network} ${findPlanId?.allowance} Data purchase`,
+				description: `${findPlanId?.network} ${findPlanId?.allowance} ${
+					findPlanId?.size || ""
+				} Data purchase`,
 				item_id: wallet_item_id,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
