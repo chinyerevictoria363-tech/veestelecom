@@ -60,7 +60,8 @@ export const getNormalDataBundles = async (req, res) => {
 				let datum = {
 					planId: data?.[d]?.planId,
 					network: data?.[d]?.network,
-					price: data?.[d]?.resellerPrice || data?.[d]?.price,
+					price:
+						data?.[d]?.apiPrice || data?.[d]?.resellerPrice || data?.[d]?.price,
 					validity: data?.[d]?.validity,
 					allowance: `${data?.[d]?.allowance} ${data?.[d]?.size || ""}`,
 					name: data?.[d]?.category?.categoryId,
@@ -117,6 +118,7 @@ export const addDataBundle = async (req, res) => {
 			allowance,
 			provider_price,
 			size,
+			apiPrice,
 		} = req?.body;
 		console.log({ body: req?.body });
 		let errArr = [];
@@ -163,6 +165,12 @@ export const addDataBundle = async (req, res) => {
 				msg: "Invalid provider_price, kindly double check",
 				param: "provider_price",
 			});
+		if (apiPrice)
+			if (Number(apiPrice) <= 0)
+				errArr.push({
+					msg: "Invalid api' price, kindly double check",
+					param: "apiPrice",
+				});
 		if (resellerPrice)
 			if (Number(resellerPrice) <= 0)
 				errArr.push({
@@ -340,6 +348,7 @@ export const addDataBundle = async (req, res) => {
 			topuserPrice,
 			biller,
 			provider_price,
+			apiPrice,
 		});
 
 		await newDataPrice?.save();
@@ -361,6 +370,7 @@ export const addDataBundle = async (req, res) => {
 			billerList: [{ biller, price: newDataPrice?._id }],
 			provider_price,
 			size: size?.toUpperCase(),
+			apiPrice,
 		});
 
 		let categoryBiller = [...findCategory?.billerList, biller];
@@ -532,7 +542,8 @@ export const editDataBundlePrice = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { price, topuserPrice, resellerPrice, provider_price } = req?.body,
+		let { price, topuserPrice, resellerPrice, provider_price, apiPrice } =
+				req?.body,
 			{ id } = req?.params;
 
 		let errArr = [];
@@ -563,6 +574,12 @@ export const editDataBundlePrice = async (req, res) => {
 				msg: "Invalid provider_price, kindly double check",
 				param: "provider_price",
 			});
+		if (apiPrice)
+			if (Number(apiPrice) <= 0)
+				errArr.push({
+					msg: "Invalid api' price, kindly double check",
+					param: "apiPrice",
+				});
 		if (resellerPrice)
 			if (Number(resellerPrice) <= 0)
 				errArr.push({
@@ -588,6 +605,7 @@ export const editDataBundlePrice = async (req, res) => {
 					resellerPrice: resellerPrice
 						? resellerPrice
 						: dataPlan?.resellerPrice,
+					apiPrice: apiPrice ? apiPrice : dataPlan?.apiPrice,
 					topuserPrice: topuserPrice ? topuserPrice : dataPlan?.topuserPrice,
 					provider_price: provider_price
 						? provider_price
@@ -602,6 +620,7 @@ export const editDataBundlePrice = async (req, res) => {
 			{
 				price: price ? price : findId?.price,
 				resellerPrice: resellerPrice ? resellerPrice : findId?.resellerPrice,
+				apiPrice: apiPrice ? apiPrice : findId?.apiPrice,
 				topuserPrice: topuserPrice ? topuserPrice : findId?.topuserPrice,
 				provider_price: provider_price
 					? provider_price
@@ -882,6 +901,9 @@ export const buyDataBundle = async (req, res) => {
 			Number(findPlanId?.resellerPrice) > 0
 		)
 			factorPrice = Number(findPlanId?.resellerPrice);
+		if (req?.user?.privilege === "reseller")
+			if (req?.userAuth === "api" && findPlanId?.apiPrice)
+				factorPrice = Number(findPlanId?.apiPrice);
 		if (
 			req?.user?.privilege === "topuser" &&
 			Number(findPlanId?.topuserPrice) > 0
@@ -3149,6 +3171,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			biller,
 			dataplan,
 			provider_price,
+			apiPrice,
 		} = req?.body;
 
 		let errArr = [];
@@ -3206,6 +3229,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				msg: "Invalid provider_price, kindly double check",
 				param: "provider_price",
 			});
+		if (apiPrice)
+			if (Number(apiPrice) <= 0)
+				errArr.push({
+					msg: "Invalid api' price, kindly double check",
+					param: "apiPrice",
+				});
 		if (resellerPrice)
 			if (Number(resellerPrice) <= 0)
 				errArr.push({
@@ -3333,6 +3362,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			biller,
 			dataplan,
 			provider_price,
+			apiPrice,
 		});
 
 		await newDataPrice?.save();
@@ -3374,6 +3404,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 						providerPlanId: findData?.planId,
 						providerNetworkId: findData?.networkId,
 						provider_price,
+						apiPrice,
 				  }
 				: saveData,
 			{ new: true }

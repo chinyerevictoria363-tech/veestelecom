@@ -8,6 +8,7 @@ const DataPriceSchema = new mongoose.Schema(
 		providerNetworkId: { type: String, required: true },
 		price: { type: String, required: true },
 		provider_price: { type: String, required: true },
+		apiPrice: { type: String, default: "" },
 		resellerPrice: { type: String, default: "" },
 		topuserPrice: { type: String, default: "" },
 		biller: { type: ObjectId, ref: "Biller" },

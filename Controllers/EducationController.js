@@ -32,8 +32,15 @@ export const createEducationPlan = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { type, price, resellerPrice, topuserPrice, category, image } =
-			req.body;
+		let {
+			type,
+			price,
+			resellerPrice,
+			topuserPrice,
+			category,
+			image,
+			apiPrice,
+		} = req.body;
 
 		var finalData = [],
 			savedData = [],
@@ -46,6 +53,12 @@ export const createEducationPlan = async (req, res) => {
 				"Invalid price, kindly double check",
 				"price"
 			);
+		if (apiPrice)
+			if (Number(apiPrice) <= 0)
+				errArr.push({
+					msg: "Invalid api' price, kindly double check",
+					param: "apiPrice",
+				});
 		if (resellerPrice)
 			if (Number(resellerPrice) <= 0)
 				errArr.push({
@@ -102,6 +115,7 @@ export const createEducationPlan = async (req, res) => {
 			topuserPrice,
 			category,
 			image: savedData?.[0],
+			apiPrice,
 		});
 
 		await newEducation?.save();
@@ -146,7 +160,8 @@ export const updateEducationPlan = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { price, enabler, resellerPrice, topuserPrice, image } = req.body,
+		let { price, enabler, resellerPrice, topuserPrice, image, apiPrice } =
+				req.body,
 			{ id } = req?.params;
 
 		var finalData = [],
@@ -160,6 +175,12 @@ export const updateEducationPlan = async (req, res) => {
 				"Invalid price, kindly double check",
 				"price"
 			);
+		if (apiPrice)
+			if (Number(apiPrice) <= 0)
+				errArr.push({
+					msg: "Invalid api' price, kindly double check",
+					param: "apiPrice",
+				});
 		if (resellerPrice)
 			if (Number(resellerPrice) <= 0)
 				errArr.push({
@@ -215,6 +236,9 @@ export const updateEducationPlan = async (req, res) => {
 				resellerPrice: Number(resellerPrice)
 					? Number(resellerPrice)
 					: Number(findThisIn?.resellerPrice),
+				apiPrice: Number(apiPrice)
+					? Number(apiPrice)
+					: Number(findThisIn?.apiPrice),
 				topuserPrice: Number(topuserPrice)
 					? Number(topuserPrice)
 					: Number(findThisIn?.topuserPrice),
@@ -300,7 +324,7 @@ export const getEducationPlans = async (req, res) => {
 			.populate("category")
 			.select(
 				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image"
+					? "topuserPrice type price resellerPrice image apiPrice"
 					: ""
 			);
 
@@ -309,9 +333,10 @@ export const getEducationPlans = async (req, res) => {
 		for (let d = 0; d < totalEducation.length; d++) {
 			if (req?.userAuth === "api") {
 				let datum = {
-					price: totalEducation?.[d]?.resellerPrice
-						? totalEducation?.[d]?.resellerPrice
-						: totalEducation?.[d]?.price,
+					price:
+						totalEducation?.[d]?.apiPrice ||
+						totalEducation?.[d]?.resellerPrice ||
+						totalEducation?.[d]?.price,
 					image: totalEducation?.[d]?.image,
 					type: totalEducation?.[d]?.type,
 				};
@@ -436,7 +461,9 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+		) {
 			nameType = "datamesolution";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("inhouse")) {
@@ -464,8 +491,13 @@ export const generateEducationPin = async (req, res) => {
 		if (
 			req?.user?.privilege === "reseller" &&
 			Number(findType?.resellerPrice) > 0
-		)
+		) {
 			amount = Number(findType?.resellerPrice);
+		}
+		if (req?.user?.privilege === "reseller") {
+			if (req?.userAuth === "api" && findType?.apiPrice)
+				amount = Number(findType?.apiPrice);
+		}
 		if (
 			req?.user?.privilege === "topuser" &&
 			Number(findType?.topuserPrice) > 0

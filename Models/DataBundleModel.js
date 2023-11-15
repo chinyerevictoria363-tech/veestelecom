@@ -12,6 +12,7 @@ const DataBundleSchema = new mongoose.Schema(
 		price: { type: String, required: true },
 		provider_price: { type: String, required: true },
 		resellerPrice: { type: String, default: "" },
+		apiPrice: { type: String, default: "" },
 		topuserPrice: { type: String, default: "" },
 		validity: { type: String, default: "" },
 		allowance: { type: String, default: "" },
