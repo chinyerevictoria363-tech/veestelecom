@@ -50,7 +50,6 @@ export let deleteAllFuncWeekly = async () => {
 	try {
 		let today = moment(moment().subtract(7, "days"));
 		let date = today.toISOString();
-
 		let find = {
 				createdAt: {
 					$lte: date,
