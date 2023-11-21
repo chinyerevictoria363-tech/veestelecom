@@ -85,24 +85,26 @@ app.get("/", async (req, res) => {
 	});
 });
 
-if (
-	["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
-		process.env.AGENT_ACCOUNT_NAME
-	)
-) {
-	schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
+if (!process.env.MY_ENV_SKIPPED) {
 	if (
-		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+		["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
 			process.env.AGENT_ACCOUNT_NAME
 		)
 	) {
-		schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
+		schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
+		if (
+			["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		) {
+			schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
+		}
 	}
+
+	schedule.scheduleJob("0 */1 * * *", async () =>
+		scheduledUpdateProviderPrice()
+	);
 }
-
-
-
-schedule.scheduleJob("0 */1 * * *", async () => scheduledUpdateProviderPrice());
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
 app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);

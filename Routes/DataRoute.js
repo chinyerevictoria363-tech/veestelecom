@@ -20,8 +20,8 @@ import { check, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 // import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
-import DataBundleModel from "../Models/DataBundleModel.js";
-import DataPriceModel from "../Models/DataPriceModel.js";
+// import DataBundleModel from "../Models/DataBundleModel.js";
+// import DataPriceModel from "../Models/DataPriceModel.js";
 // import CategoryModel from "../Models/CategoryModel.js";
 // import axios from "axios";
 // import DataPriceModel from "../Models/DataPriceModel.js";
@@ -165,6 +165,22 @@ if (
 // 			length: data?.length,
 // 			data: newData,
 // 		});
+// 	} catch (error) {
+// 		return res.status(500).json({ msg: error?.message });
+// 	}
+// });
+
+// router.get("/data-list", async (req, res) => {
+// 	try {
+// 		console.log("hi");
+// 		let allPrices = await DataPriceModel.find().populate("dataplan");
+
+// 		let bundles = allPrices?.filter(item => !item?.dataplan);
+// 		for (let index = 0; index < bundles.length; index++) {
+// 			await DataPriceModel.findByIdAndDelete(bundles?.[index]?._id);
+// 		}
+// 		allPrices = await DataPriceModel.find().populate("dataplan");
+// 		res.json({ data: allPrices?.filter(item => !item?.dataplan) });
 // 	} catch (error) {
 // 		return res.status(500).json({ msg: error?.message });
 // 	}

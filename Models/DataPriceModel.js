@@ -12,7 +12,7 @@ const DataPriceSchema = new mongoose.Schema(
 		resellerPrice: { type: String, default: "" },
 		topuserPrice: { type: String, default: "" },
 		biller: { type: ObjectId, ref: "Biller" },
-		dataplan: { type: ObjectId, ref: "DataPlan" },
+		dataplan: { type: ObjectId, ref: "DataBundle" },
 	},
 	{ timestamps: true }
 );
