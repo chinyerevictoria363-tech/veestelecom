@@ -741,23 +741,25 @@ export const deleteDataBundle = async (req, res) => {
 
 export const getNewSerialNo = async (res, model, category, deepRoot, param) => {
 	try {
-		var userInit = await model.find(deepRoot ? deepRoot : {});
-		let maxSerial =
-			userInit.length > 0
-				? userInit.map(
-						item =>
-							category === item?.[`${param}`].substring(0, category.length) &&
-							Number(
-								item?.[`${param}`].slice(
-									category.length + 1,
-									item?.[`${param}`]?.lastIndexOf("|")
-								)
-							)
-				  )
-				: [];
-		let initSerial =
-			maxSerial.length === 0 ? 0 : Math.max(...maxSerial.map(item => item));
-		let finalSerial = initSerial + 1;
+		// var userInit = await model.find(deepRoot ? deepRoot : {})?.countDocuments();
+		// let maxSerial =
+		// 	userInit.length > 0
+		// 		? userInit.map(
+		// 				item =>
+		// 					category === item?.[`${param}`].substring(0, category.length) &&
+		// 					Number(
+		// 						item?.[`${param}`].slice(
+		// 							category.length + 1,
+		// 							item?.[`${param}`]?.lastIndexOf("|")
+		// 						)
+		// 					)
+		// 		  )
+		// 		: [];
+		// let initSerial =
+		// 	maxSerial.length === 0 ? 0 : Math.max(...maxSerial.map(item => item));
+		// let finalSerial = initSerial + 1;
+		// let finalSerial = userInit + 1;
+		let finalSerial = getUniquePasscode(4);
 
 		if (finalSerial <= 9) {
 			return `${category}|0${finalSerial}|${moment().format(
@@ -771,30 +773,32 @@ export const getNewSerialNo = async (res, model, category, deepRoot, param) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+			error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
 		});
 	}
 };
 
 export const getSerialNo = async (res, model, category, deepRoot) => {
 	try {
-		var userInit = await model.find(deepRoot ? deepRoot : {});
-		let maxSerial =
-			userInit.length > 0
-				? userInit.map(
-						item =>
-							category === item?.item_id?.substring(0, category?.length) &&
-							Number(
-								item?.item_id.slice(
-									category?.length + 1,
-									item?.item_id?.lastIndexOf("|")
-								)
-							)
-				  )
-				: [];
-		let initSerial =
-			maxSerial.length === 0 ? 0 : Math.max(...maxSerial.map(item => item));
-		let finalSerial = initSerial + 1;
+		// var userInit = await model.find(deepRoot ? deepRoot : {})?.countDocuments();
+		// let maxSerial =
+		// 	userInit.length > 0
+		// 		? userInit.map(
+		// 				item =>
+		// 					category === item?.item_id?.substring(0, category?.length) &&
+		// 					Number(
+		// 						item?.item_id.slice(
+		// 							category?.length + 1,
+		// 							item?.item_id?.lastIndexOf("|")
+		// 						)
+		// 					)
+		// 		  )
+		// 		: [];
+		// let initSerial =
+		// 	maxSerial.length === 0 ? 0 : Math.max(...maxSerial.map(item => item));
+		// let finalSerial = initSerial + 1;
+		// let finalSerial = userInit + 1;
+		let finalSerial = getUniquePasscode(4);
 
 		if (finalSerial <= 9) {
 			return `${category}|0${finalSerial}|${moment().format(
@@ -807,8 +811,8 @@ export const getSerialNo = async (res, model, category, deepRoot) => {
 		}
 	} catch (error) {
 		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		return res?.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
 		});
 	}
 };
