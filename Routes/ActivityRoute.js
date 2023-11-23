@@ -83,6 +83,22 @@ export let deleteAllFuncWeekly = async () => {
 			{ transactions: findTrans?.length },
 			{ login: findLogin?.length }
 		);
+		if (
+			["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		) {
+			let today = moment(moment().subtract(1.5, "months"));
+			let date = today.toISOString();
+			let find = {
+				createdAt: {
+					$lte: date,
+				},
+			};
+			let findTrans2 = await TransactionModel.find(find);
+			await TransactionModel.deleteMany(find);
+			console.log("Done", { transactions: findTrans2?.length });
+		}
 	} catch (error) {
 		console.log({ error: error?.message });
 	}
