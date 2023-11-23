@@ -81,6 +81,7 @@ export const UserAuth = async (req, res, next) => {
 						"TEETOP DIGITALS",
 						"Kemtech Enterprises",
 						"Vickybest Telecom",
+						"Houseaid",
 					]?.includes(process.env.AGENT_ACCOUNT_NAME)
 				)
 					if (
