@@ -99,7 +99,7 @@ export const UserAuth = async (req, res, next) => {
 								return ErrorResponse(
 									res,
 									400,
-									"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+									"Session timeout, please login again",
 									"token"
 								);
 							}
@@ -127,7 +127,7 @@ export const UserAuth = async (req, res, next) => {
 								return ErrorResponse(
 									res,
 									400,
-									"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+									"Session timeout, please login again",
 									"token"
 								);
 							}
