@@ -76,6 +76,35 @@ export const UserAuth = async (req, res, next) => {
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 				if (
+					[
+						"Spike Mobile",
+						"TEETOP DIGITALS",
+						"Kemtech Enterprises",
+						"Vickybest Telecom",
+						"Houseaid",
+					]?.includes(process.env.AGENT_ACCOUNT_NAME) &&
+					tokenAuth === "app"
+				)
+					if (
+						req?.method?.toUpperCase() !== "GET" &&
+						!req?.routes?.includes("wallet/manage")
+					) {
+						let userJwt = await JwtToken.findOne({
+							user: user?.id,
+							channel: tokenAuth,
+						});
+
+						if (userJwt)
+							if (userJwt?.token !== token) {
+								return ErrorResponse(
+									res,
+									400,
+									"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+									"token"
+								);
+							}
+					}
+				if (
 					![
 						"Spike Mobile",
 						"TEETOP DIGITALS",

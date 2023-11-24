@@ -152,11 +152,11 @@ export const getWalletHistory = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -274,11 +274,11 @@ export const getManualApproval = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1464,11 +1464,11 @@ export const getWalletUser = async (req, res) => {
 				totalGeneral,
 			},
 		};
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 10
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 10
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1585,11 +1585,11 @@ export const getWalletStat = async (req, res) => {
 					: null,
 			},
 		};
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 10
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 10
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2004,11 +2004,11 @@ export const getWalletManualHistory = async (req, res) => {
 			paginate,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2057,11 +2057,11 @@ export const getWalletBonusHistory = async (req, res) => {
 			paginate,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -4871,11 +4871,11 @@ export const getWalletProviderStat = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -5652,11 +5652,11 @@ export const getWalletFundingHistory = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {

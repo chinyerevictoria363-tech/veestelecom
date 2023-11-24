@@ -1478,11 +1478,11 @@ export const getUsers = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1582,11 +1582,11 @@ export const getUserTotalAmount = async (req, res) => {
 			referral,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1658,11 +1658,11 @@ export const getUsersWalletPurchase = async (req, res) => {
 			data: type === "wallet" ? walletHistory : purchaseHistory,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2218,11 +2218,11 @@ export const getAllUsers = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {

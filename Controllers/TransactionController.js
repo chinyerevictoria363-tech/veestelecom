@@ -232,11 +232,11 @@ export const getTransactions = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -339,11 +339,11 @@ export const getDataTransactions = async (req, res) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2201,11 +2201,11 @@ export const getTransactionsStat = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2348,11 +2348,11 @@ export const findTransactionsStat = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2495,11 +2495,11 @@ export const getDataTransactionsStat = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {

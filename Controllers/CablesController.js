@@ -1027,11 +1027,11 @@ export const getCablesPlan = async (req, res) => {
 			data: type ? typeRes : returnData,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {

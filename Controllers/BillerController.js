@@ -67,11 +67,11 @@ export const getRingoDataPlans = async (req, res) => {
 			data: returnedData,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -160,11 +160,11 @@ export const getOgdamsDataPlans = async (req, res) => {
 			data: returnedData,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -256,11 +256,11 @@ export const getSMEPlugPlans = async (req, res) => {
 			data: returnedData,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -343,11 +343,11 @@ export const getUzoBestPlans = async (req, res) => {
 			cables: returnedCables,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -461,11 +461,11 @@ export const getVtpassDataPlans = async (req, res) => {
 			data: { data: returnedData, cables: returnedCables },
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -915,11 +915,11 @@ export const getChosenPlans = async (req, res) => {
 			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1105,11 +1105,11 @@ export const getRPIPlans = async (req, res) => {
 			data: { data: returnedData, exam: returnedExam, cables: returnedCables },
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -1899,11 +1899,11 @@ export const getHusmoPlans = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2134,11 +2134,11 @@ export const getDataStationPlans = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2369,11 +2369,11 @@ export const getDataMeSolutionPlans = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2497,11 +2497,11 @@ export const getTeetopDataPlans = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
@@ -2629,11 +2629,11 @@ export const getHonourworldDataPlans = async (req, res) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 60
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 60 * 60
+		// );
 
 		res.json(main);
 	} catch (error) {
