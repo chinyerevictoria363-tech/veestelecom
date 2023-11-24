@@ -1316,6 +1316,31 @@ export const buyCablesPlan = async (req, res) => {
 				"enabler"
 			);
 
+		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+		let todayInit = moment(moment().subtract(timer, "minutes"));
+		let dateInit = todayInit.toISOString();
+
+		let findTransInit = await TransactionModel.find({
+			"user": req?.user?._id,
+			"type": "cables",
+			"createdAt": {
+				$gte: dateInit,
+			},
+			"properties.smartCardNo": smartCardNo?.split(" ")?.join(""),
+			"properties.type": type,
+			"channel": req?.userAuth,
+		});
+
+		if (findTransInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timer}-${
+					timer + 1
+				} mins`,
+				"timer"
+			);
+
 		let nameType = "",
 			dataRes;
 		if (type?.toUpperCase() === "SHOWMAX") {

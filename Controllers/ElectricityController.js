@@ -102,6 +102,33 @@ export const buyElectricity = async (req, res) => {
 				"amount"
 			);
 
+		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+		let todayInit = moment(moment().subtract(timer, "minutes"));
+		let dateInit = todayInit.toISOString();
+
+		let findTransInit = await TransactionModel.find({
+			"user": req?.user?._id,
+			"type": "electricity",
+			"createdAt": {
+				$gte: dateInit,
+			},
+			"properties.meterNo": meterNo?.split(" ")?.join(""),
+			"properties.disco": disco,
+			"properties.amount": amount,
+			"properties.type": type,
+			"channel": req?.userAuth,
+		});
+
+		if (findTransInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timer}-${
+					timer + 1
+				} mins`,
+				"timer"
+			);
+
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);
 

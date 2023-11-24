@@ -520,3 +520,20 @@ export const UserAuthNonNecessary = async (req, res, next) => {
 		});
 	}
 };
+
+export const UserAuthSouceNecessary = async (req, res, next) => {
+	try {
+		let sourceArr = ["web admin", "web user", "app", "api"];
+
+		if (!sourceArr?.includes(req?.userAuth))
+			return ErrorResponse(res, 400, null, null, [
+				{ msg: `Invalid source header`, path: "frontend-source" },
+			]);
+
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};

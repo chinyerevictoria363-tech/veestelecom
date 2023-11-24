@@ -882,6 +882,32 @@ export const buyDataBundle = async (req, res) => {
 				"category"
 			);
 
+			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+			let todayInit = moment(moment().subtract(timer, "minutes"));
+			let dateInit = todayInit.toISOString();
+
+			let findTransInit = await TransactionModel.find({
+				"user": req?.user?._id,
+				"type": "data",
+				"createdAt": {
+					$gte: dateInit,
+				},
+				"properties.phone": phone?.split(" ")?.join(""),
+				"properties.network": network,
+				"properties.planId": findPlanId?.providerPlanId,
+				"channel": req?.userAuth,
+			});
+
+			if (findTransInit?.length > 0)
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate transaction, please try again in ${timer}-${
+						timer + 1
+					} mins`,
+					"timer"
+				);
+
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = findPlanId?.price;
 

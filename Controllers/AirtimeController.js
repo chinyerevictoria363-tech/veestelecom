@@ -76,24 +76,50 @@ export const buyAirtime = async (req, res) => {
 				"amount"
 			);
 
-			if (usecase?.[0]?.airtimeMini > Number(amount))
-				return ErrorResponse(
-					res,
-					400,
-					`Minimum amount that can be initiated is NGN ${numberWithCommas(
-						Number(usecase?.[0]?.airtimeMini).toFixed(2)
-					)}`,
-					"airtimeMini"
-				);
-			if (usecase?.[0]?.airtimeMax < Number(amount))
-				return ErrorResponse(
-					res,
-					400,
-					`Maximum amount that can be initiated is NGN ${numberWithCommas(
-						Number(usecase?.[0]?.airtimeMax).toFixed(2)
-					)}`,
-					"airtimeMax"
-				);
+		if (usecase?.[0]?.airtimeMini > Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Minimum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.airtimeMini).toFixed(2)
+				)}`,
+				"airtimeMini"
+			);
+		if (usecase?.[0]?.airtimeMax < Number(amount))
+			return ErrorResponse(
+				res,
+				400,
+				`Maximum amount that can be initiated is NGN ${numberWithCommas(
+					Number(usecase?.[0]?.airtimeMax).toFixed(2)
+				)}`,
+				"airtimeMax"
+			);
+
+		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+		let todayInit = moment(moment().subtract(timer, "minutes"));
+		let dateInit = todayInit.toISOString();
+
+		let findTransInit = await TransactionModel.find({
+			"user": req?.user?._id,
+			"type": "airtime",
+			"createdAt": {
+				$gte: dateInit,
+			},
+			"properties.phone": phone?.split(" ")?.join(""),
+			"properties.network": network,
+			"properties.amount": amount,
+			"channel": req?.userAuth,
+		});
+
+		if (findTransInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timer}-${
+					timer + 1
+				} mins`,
+				"timer"
+			);
 
 		let nameType = "",
 			resBuy,
@@ -119,7 +145,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+		) {
 			nameType = "datamesolution";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
@@ -227,7 +255,7 @@ export const buyAirtime = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
