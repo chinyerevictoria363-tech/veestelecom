@@ -16,6 +16,7 @@ import { getSerialNo } from "./DataController.js";
 import bcrypt from "bcryptjs";
 import UseCaseModel from "../Models/UseCaseModel.js";
 import moment from 'moment'
+import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
 export const buyAirtime = async (req, res) => {
 	try {
@@ -99,7 +100,7 @@ export const buyAirtime = async (req, res) => {
 		let todayInit = moment(moment().subtract(timer, "minutes"));
 		let dateInit = todayInit.toISOString();
 
-		let findTransInit = await TransactionModel.find({
+		let checker = {
 			"user": req?.user?._id,
 			"type": "airtime",
 			"createdAt": {
@@ -109,7 +110,9 @@ export const buyAirtime = async (req, res) => {
 			"properties.network": network,
 			"properties.amount": amount,
 			"channel": req?.userAuth,
-		});
+		};
+
+		let findTransInit = await TransactionModel.find(checker);
 
 		if (findTransInit?.length > 0)
 			return ErrorResponse(
@@ -412,15 +415,67 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+			channel: req?.userAuth,
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timerP}-${
+					timerP + 1
+				} mins`,
+				"timer"
+			);
+		
+		var debitWallet =
+			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "airtime",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				phone: phone?.split(" ")?.join(""),
+				network,
+				amount: factorPrice,
+				type,
+			},
+			amount: factorPrice,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `${network} Airtime purchase of NGN ${numberWithCommas(
+				Number(factorPrice).toFixed(2)
+			)} for ${phone?.split(" ")?.join("")}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			transactionType: findPlanId?.categoryId,
+		});
+		newPendingTransaction?.save();
+
 		let update1 =
 			req?.userDomain === "test"
 				? {
-						test_available: Number(wallet?.test_available) - Number(amount),
+						test_available:
+							Number(wallet?.test_available) - Number(factorPrice),
 				  }
 				: {
-						available: Number(wallet?.available) - Number(amount),
+						available: Number(wallet?.available) - Number(factorPrice),
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+
 
 		if (req?.userDomain === "live") {
 			let newType = "vtu";
@@ -473,10 +528,10 @@ export const buyAirtime = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -523,6 +578,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code === 424 ? 300 : 400,
 						reference: item_id,
@@ -690,6 +748,9 @@ export const buyAirtime = async (req, res) => {
 
 							console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 							let er = resBuy?.data?.api_response;
+							await PendingTransactionModel.deleteMany(
+								{user: req?.user?._id}
+							);
 							return ErrorResponse(res, 400, null, null, null, {
 								code: dataRes?.code,
 								reference: item_id,
@@ -801,6 +862,9 @@ export const buyAirtime = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -922,6 +986,9 @@ export const buyAirtime = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany(
+							{user: req?.user?._id}
+						);
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -991,6 +1058,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1059,10 +1129,10 @@ export const buyAirtime = async (req, res) => {
 							req?.userDomain === "test"
 								? {
 										test_available:
-											Number(wallet2?.test_available) + Number(amount),
+											Number(wallet2?.test_available) + Number(factorPrice),
 								  }
 								: {
-										available: Number(wallet2?.available) + Number(amount),
+										available: Number(wallet2?.available) + Number(factorPrice),
 								  };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -1105,6 +1175,9 @@ export const buyAirtime = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = dataRes?.msg;
+						await PendingTransactionModel.deleteMany(
+							{user: req?.user?._id}
+						);
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1129,10 +1202,10 @@ export const buyAirtime = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -1172,6 +1245,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1282,7 +1358,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
-
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.current_status === "pending" ? 400 : 300,
 						reference: item_id,
@@ -1403,6 +1481,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -1664,10 +1745,10 @@ export const buyAirtime = async (req, res) => {
 							req?.userDomain === "test"
 								? {
 										test_available:
-											Number(wallet2?.test_available) + Number(amount),
+											Number(wallet2?.test_available) + Number(factorPrice),
 								  }
 								: {
-										available: Number(wallet2?.available) + Number(amount),
+										available: Number(wallet2?.available) + Number(factorPrice),
 								  };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -1714,6 +1795,9 @@ export const buyAirtime = async (req, res) => {
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "airtime");
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
+						await PendingTransactionModel.deleteMany(
+							{user: req?.user?._id}
+						);
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -1738,10 +1822,10 @@ export const buyAirtime = async (req, res) => {
 						req?.userDomain === "test"
 							? {
 									test_available:
-										Number(wallet2?.test_available) + Number(amount),
+										Number(wallet2?.test_available) + Number(factorPrice),
 							  }
 							: {
-									available: Number(wallet2?.available) + Number(amount),
+									available: Number(wallet2?.available) + Number(factorPrice),
 							  };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -1787,6 +1871,9 @@ export const buyAirtime = async (req, res) => {
 
 					console.log({ errorAPI: resErr, message: error?.message }, "airtime");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -1966,7 +2053,7 @@ export const buyAirtime = async (req, res) => {
 						commission: Number(wallet?.commission) + Number(returnValue),
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
-
+await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 		res.json({
 			msg: `${network} Airtime purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -2094,7 +2181,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+		) {
 			nameType = "datamesolution";
 		}
 
@@ -2323,7 +2412,7 @@ export const generateAirtimePin = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -2577,6 +2666,9 @@ export const generateAirtimePin = async (req, res) => {
 						newTransactionFailed?.save();
 
 						let er = resBuy?.data?.api_response;
+						await PendingTransactionModel.deleteMany(
+							{user: req?.user?._id}
+						);
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2687,6 +2779,9 @@ export const generateAirtimePin = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error;
+					await PendingTransactionModel.deleteMany(
+						{user: req?.user?._id}
+					);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -2716,9 +2811,6 @@ export const generateAirtimePin = async (req, res) => {
 					"Transaction could not be completed, please try again later",
 					`airtime_pin-${nameType}`
 				);
-
-		var debitWallet =
-			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
 		var newTransaction = new TransactionModel({
 			item_id,
@@ -2850,7 +2942,7 @@ export const generateAirtimePin = async (req, res) => {
 						commission: Number(wallet?.commission) + Number(returnValue),
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
-
+		await PendingTransactionModel.deleteMany({user: req?.user?._id});
 		res.json({
 			msg: `${network} Airtime pin purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)

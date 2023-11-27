@@ -22,6 +22,7 @@ import { client } from "../Server.js";
 import { sizes } from "../Routes/CgWalletRoute.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
 import CgHistoryModel from "../Models/CgHistoryModel.js";
+import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
@@ -883,10 +884,10 @@ export const buyDataBundle = async (req, res) => {
 			);
 
 			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
-			let todayInit = moment(moment().subtract(timer, "minutes"));
-			let dateInit = todayInit.toISOString();
+		let todayInit = moment(moment().subtract(timer, "minutes"));
+		let dateInit = todayInit.toISOString();
 
-			let findTransInit = await TransactionModel.find({
+		let checker = {
 				"user": req?.user?._id,
 				"type": "data",
 				"createdAt": {
@@ -896,7 +897,9 @@ export const buyDataBundle = async (req, res) => {
 				"properties.network": network,
 				"properties.planId": findPlanId?.providerPlanId,
 				"channel": req?.userAuth,
-			});
+			};
+
+			let findTransInit = await TransactionModel.find(checker);
 
 			if (findTransInit?.length > 0)
 				return ErrorResponse(
@@ -1218,7 +1221,56 @@ export const buyDataBundle = async (req, res) => {
 								: "Insufficient fund on vtpass account",
 					},
 				]);
-		}
+			}
+			
+			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+			let todayInitP = moment(moment().subtract(timerP, "minutes"));
+			let dateInitP = todayInitP.toISOString();
+			let checker2 = {
+				user: req?.user?._id,
+				createdAt: {
+					$gte: dateInitP,
+				},
+				channel: req?.userAuth,
+			};
+			let findTransPendingInit = await PendingTransactionModel.find(checker2);
+			if (findTransPendingInit?.length > 0)
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate transaction, please try again in ${timerP}-${
+						timerP + 1
+					} mins`,
+					"timer"
+				);
+			var debitWallet =
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+	
+			var newPendingTransaction = new PendingTransactionModel({
+				item_id,
+				user: req?.user?._id,
+				provider: nameType,
+				type: "data",
+				deviceProperties: req?.deviceInfo,
+				properties: {
+					phone: phone?.split(" ")?.join(""),
+					network,
+					amount: factorPrice,
+					type,
+				},
+				amount: factorPrice,
+				reference: getUniquePasscode(10),
+				statusText:  "pending",
+				description: `${network} Data purchase of NGN ${numberWithCommas(
+					Number(factorPrice).toFixed(2)
+				)} for ${phone?.split(" ")?.join("")}`,
+				domain: req?.userDomain,
+				channel: req?.userAuth,
+				prevBalance: Number(debitWallet),
+				balance: Number(debitWallet) - Number(factorPrice),
+				transactionType: findPlanId?.categoryId,
+			});
+			newPendingTransaction?.save();
 
 		if (walletType === "CG_WALLET" && req?.userDomain === "live") {
 			let update1 = {
@@ -1241,6 +1293,7 @@ export const buyDataBundle = async (req, res) => {
 				new: true,
 			});
 		}
+
 
 		if (req?.userDomain === "live") {
 			if (nameType === "ogdams") {
@@ -1355,6 +1408,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -1540,6 +1594,7 @@ export const buyDataBundle = async (req, res) => {
 
 							console.log({ errorAPI: resBuy?.data }, "data", nameType);
 							let er = resBuy?.data?.api_response || "Failed";
+							await PendingTransactionModel.deleteMany({user: req?.user?._id})
 							return ErrorResponse(res, 400, null, null, null, {
 								code: newTransactionFailed?.code,
 								reference: item_id,
@@ -1681,6 +1736,7 @@ export const buyDataBundle = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error || "failed";
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -1826,6 +1882,7 @@ export const buyDataBundle = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({user: req?.user?._id})
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -1921,6 +1978,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2062,6 +2120,7 @@ export const buyDataBundle = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = dataRes?.msg;
+						await PendingTransactionModel.deleteMany({user: req?.user?._id})
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2153,6 +2212,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -2284,6 +2344,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2420,6 +2481,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2822,6 +2884,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data");
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
 						console.log({ er });
+						await PendingTransactionModel.deleteMany({user: req?.user?._id})
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -2921,6 +2984,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr, message: error?.message }, "data");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					console.log({ er });
+					await PendingTransactionModel.deleteMany({user: req?.user?._id})
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -3089,7 +3153,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
-
+await PendingTransactionModel.deleteMany({user: req?.user?._id})
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)

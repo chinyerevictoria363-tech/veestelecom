@@ -22,6 +22,7 @@ import ReferralModel from "../Models/ReferralModel.js";
 import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
 import moment from "moment";
+import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
 export const buyElectricity = async (req, res) => {
 	try {
@@ -106,7 +107,7 @@ export const buyElectricity = async (req, res) => {
 		let todayInit = moment(moment().subtract(timer, "minutes"));
 		let dateInit = todayInit.toISOString();
 
-		let findTransInit = await TransactionModel.find({
+		let checker = {
 			"user": req?.user?._id,
 			"type": "electricity",
 			"createdAt": {
@@ -117,7 +118,9 @@ export const buyElectricity = async (req, res) => {
 			"properties.amount": amount,
 			"properties.type": type,
 			"channel": req?.userAuth,
-		});
+		};
+
+		let findTransInit = await TransactionModel.find(checker);
 
 		if (findTransInit?.length > 0)
 			return ErrorResponse(
@@ -404,6 +407,53 @@ export const buyElectricity = async (req, res) => {
 			return ErrorResponse(res, 400, error.message);
 		}
 
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+			channel: req?.userAuth,
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timerP}-${
+					timerP + 1
+				} mins`,
+				"timer"
+			);
+
+		var debitWallet =
+			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "electricity",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				disco,
+				type,
+				meterNo,
+				phoneNumber,
+				amount: factorPrice,
+			},
+			amount: factorPrice,
+			description: `${type} ${findDiscoId?.disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			transactionType: findPlanId?.categoryId,
+		});
+		newPendingTransaction?.save();
+
 		let update1 =
 			req?.userDomain === "test"
 				? {
@@ -544,6 +594,7 @@ export const buyElectricity = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -663,6 +714,7 @@ export const buyElectricity = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -733,6 +785,7 @@ export const buyElectricity = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -844,6 +897,7 @@ export const buyElectricity = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -1168,6 +1222,7 @@ export const buyElectricity = async (req, res) => {
 						newTransactionFailed?.save();
 						console.log({ errorAPI: resBuy?.data }, "electricity");
 						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -1244,6 +1299,7 @@ export const buyElectricity = async (req, res) => {
 						"electricity"
 					);
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -1391,6 +1447,7 @@ export const buyElectricity = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = dataRes?.msg;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1458,6 +1515,7 @@ export const buyElectricity = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1626,7 +1684,7 @@ export const buyElectricity = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
-
+		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 		res.json({
 			msg: `${type} ${
 				findDiscoId?.disco
