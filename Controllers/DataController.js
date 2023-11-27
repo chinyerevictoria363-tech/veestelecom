@@ -1256,7 +1256,6 @@ export const buyDataBundle = async (req, res) => {
 					phone: phone?.split(" ")?.join(""),
 					network,
 					amount: factorPrice,
-					type,
 				},
 				amount: factorPrice,
 				reference: getUniquePasscode(10),
