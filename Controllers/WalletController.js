@@ -29,7 +29,7 @@ import bcrypt from "bcryptjs";
 import { referralSystem } from "./ElectricityController.js";
 import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
-
+import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
 export const getWalletHistory = async (req, res) => {
 	try {
@@ -982,15 +982,103 @@ export const transferFund = async (req, res) => {
 		}
 		if (req?.userDomain === "test") {
 			if (findWallet?.test_available === 0)
-				return ErrorResponse(res, 400, "Insuffient wallet balance");
+				return ErrorResponse(res, 400, "Insufficient wallet balance");
 			if (findWallet?.test_available <= Number(amount))
-				return ErrorResponse(res, 400, "Insuffient wallet balance");
+				return ErrorResponse(res, 400, "Insufficient wallet balance");
 		} else {
 			if (findWallet?.available === 0)
-				return ErrorResponse(res, 400, "Insuffient wallet balance");
+				return ErrorResponse(res, 400, "Insufficient wallet balance");
 			if (findWallet?.available <= Number(amount))
-				return ErrorResponse(res, 400, "Insuffient wallet balance");
+				return ErrorResponse(res, 400, "Insufficient wallet balance");
 		}
+
+		let todayT = moment();
+		let dateT = todayT.startOf("day").subtract(1, "hours").toISOString();
+
+		let findTransferCount = await PendingHistoryModel.find({
+				user: req?.user?._id,
+				type: "transfer",
+				createdAt: {
+					$gte: dateT,
+				},
+			}),
+			limitTransfer = usecase?.[0]?.transferFundLimit || 5;
+
+		if (findTransferCount?.length >= Number(limitTransfer))
+			return ErrorResponse(
+				res,
+				400,
+				"Tranfer limit reached",
+				"transferFundLimit"
+			);
+
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: { $in: [req?.user?._id, findWallet2?.user] },
+			createdAt: {
+				$gte: dateInitP,
+			},
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timerP}-${
+					timerP + 1
+				} mins`,
+				"timer"
+			);
+
+		var debitWallet =
+			req?.userDomain === "test"
+				? findWallet?.test_available
+				: findWallet?.available;
+
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id: getUniquePasscode(24, "a"),
+			user: req?.user?._id,
+			provider: "wallet",
+			type: "wallet",
+			deviceProperties: req?.deviceInfo,
+			properties: req?.body,
+			amount,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `Fund Transfer`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(amount),
+			transactionType: "transfer",
+		});
+		newPendingTransaction?.save();
+
+		var debitWallet2 =
+			req?.userDomain === "test"
+				? findWallet2?.test_available
+				: findWallet2?.available;
+
+		var newPendingTransaction2 = new PendingTransactionModel({
+			item_id: getUniquePasscode(24, "a"),
+			user: findWallet2?.user,
+			provider: "wallet",
+			type: "wallet",
+			deviceProperties: req?.deviceInfo,
+			properties: req?.body,
+			amount,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `Fund Transfer`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet2),
+			balance: Number(debitWallet2) + Number(amount),
+			transactionType: "transfer",
+		});
+		newPendingTransaction2?.save();
 
 		try {
 			let today = moment(moment().subtract(24, "hours"));
@@ -1104,7 +1192,8 @@ export const transferFund = async (req, res) => {
 					: { available: Number(findWallet?.available) - Number(amount) };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update2);
 		}
-
+		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+		await PendingTransactionModel.deleteMany({ user: findWallet2?.user });
 		res.json({
 			msg: `${findUser?.lastName} ${findUser?.firstName} wallet ${
 				usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded"

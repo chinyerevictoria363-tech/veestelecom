@@ -65,6 +65,7 @@ router
 					otpRegistration,
 					registration,
 					transferFund,
+					transferFundLimit,
 					fundWallet,
 					airtime,
 					electricity,
@@ -262,6 +263,16 @@ router
 								suggestions: valueArr,
 							},
 						]);
+				}
+				if (transferFundLimit) {
+					caseStudy = "Transfer Fund limit";
+					if (Number(transferFundLimit) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"transferFundLimit"
+						);
 				}
 				if (fundWallet) {
 					caseStudy = "Card funding";
@@ -486,6 +497,7 @@ router
 						transferFund: transferFund
 							? transferFund
 							: newUseCase?.transferFund,
+						transferFundLmit: transferFundLmit || newUseCase?.transferFundLmit,
 						fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
 						airtimeToCash: airtimeToCash
 							? airtimeToCash

@@ -38,6 +38,10 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
+		transferFundLimit: {
+			type: Number,
+			default: 2,
+		},
 		autoFund: {
 			type: String,
 			default: "enable",

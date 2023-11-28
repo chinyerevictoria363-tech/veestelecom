@@ -423,7 +423,6 @@ export const buyAirtime = async (req, res) => {
 			createdAt: {
 				$gte: dateInitP,
 			},
-			channel: req?.userAuth,
 		};
 		let findTransPendingInit = await PendingTransactionModel.find(checker2);
 		if (findTransPendingInit?.length > 0)
