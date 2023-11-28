@@ -1607,15 +1607,20 @@ export const buyCablesPlan = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.HUSMODATA_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {

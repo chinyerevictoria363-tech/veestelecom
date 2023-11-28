@@ -66,6 +66,7 @@ router
 					registration,
 					transferFund,
 					transferFundLimit,
+					duplicateTransactionTimer,
 					fundWallet,
 					airtime,
 					electricity,
@@ -272,6 +273,16 @@ router
 							400,
 							"Invalid amount, kindly double check",
 							"transferFundLimit"
+						);
+				}
+				if (duplicateTransactionTimer) {
+					caseStudy = "Possible Duplicate transaction timer";
+					if (Number(duplicateTransactionTimer) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"duplicateTransactionTimer"
 						);
 				}
 				if (fundWallet) {
@@ -497,7 +508,11 @@ router
 						transferFund: transferFund
 							? transferFund
 							: newUseCase?.transferFund,
-						transferFundLmit: transferFundLmit || newUseCase?.transferFundLmit,
+						transferFundLimit:
+							transferFundLimit || newUseCase?.transferFundLimit,
+						duplicateTransactionTimer:
+							duplicateTransactionTimer ||
+							newUseCase?.duplicateTransactionTimer,
 						fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
 						airtimeToCash: airtimeToCash
 							? airtimeToCash

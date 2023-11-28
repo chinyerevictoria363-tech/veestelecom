@@ -228,15 +228,20 @@ export const buyAirtime = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -618,7 +623,9 @@ export const buyAirtime = async (req, res) => {
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/topup/`
 							: nameType === "datastation"
-							? `https://datastation.com.ng/api/topup/`
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: `https://www.rpidatang.com/api/topup/`,
@@ -2381,15 +2388,20 @@ export const generateAirtimePin = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -2554,7 +2566,9 @@ export const generateAirtimePin = async (req, res) => {
 					if (network === networkArr[3]) product_id = 3;
 					resBuy = await axios.post(
 						nameType === "datastation"
-							? `https://datastation.com.ng/api/rechargepin/`
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/rechargepin/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/rechargepin/`
 							: `https://husmodataapi.com/api/rechargepin/`,

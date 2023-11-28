@@ -239,15 +239,20 @@ export const buyElectricity = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -477,7 +482,7 @@ export const buyElectricity = async (req, res) => {
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/billpayment/`
 							: nameType === "datastation"
-							? `https://datastation.com.ng/api/billpayment/`
+							? `${process.env.DATASTATION_URL || "https://datastation.com.ng"}/api/billpayment/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,

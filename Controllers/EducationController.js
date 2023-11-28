@@ -630,15 +630,20 @@ export const generateEducationPin = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -1088,7 +1093,9 @@ export const generateEducationPin = async (req, res) => {
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/epin/`
 							: nameType === "datastation"
-							? `https://datastation.com.ng/api/epin/`
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/epin/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/epin/`
 							: `https://www.rpidatang.com/api/epin/`,

@@ -883,33 +883,33 @@ export const buyDataBundle = async (req, res) => {
 				"category"
 			);
 
-			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 		let todayInit = moment(moment().subtract(timer, "minutes"));
 		let dateInit = todayInit.toISOString();
 
 		let checker = {
-				"user": req?.user?._id,
-				"type": "data",
-				"createdAt": {
-					$gte: dateInit,
-				},
-				"properties.phone": phone?.split(" ")?.join(""),
-				"properties.network": network,
-				"properties.planId": findPlanId?.providerPlanId,
-				"channel": req?.userAuth,
-			};
+			"user": req?.user?._id,
+			"type": "data",
+			"createdAt": {
+				$gte: dateInit,
+			},
+			"properties.phone": phone?.split(" ")?.join(""),
+			"properties.network": network,
+			"properties.planId": findPlanId?.providerPlanId,
+			"channel": req?.userAuth,
+		};
 
-			let findTransInit = await TransactionModel.find(checker);
+		let findTransInit = await TransactionModel.find(checker);
 
-			if (findTransInit?.length > 0)
-				return ErrorResponse(
-					res,
-					400,
-					`Possible duplicate transaction, please try again in ${timer}-${
-						timer + 1
-					} mins`,
-					"timer"
-				);
+		if (findTransInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timer}-${
+					timer + 1
+				} mins`,
+				"timer"
+			);
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = findPlanId?.price;
@@ -1107,15 +1107,21 @@ export const buyDataBundle = async (req, res) => {
 				billerId: { $regex: "datastation", $options: "i" },
 			});
 			try {
-				var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBiller?.apiKey
-								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				});
+				var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									:
+								process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				);
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -1221,54 +1227,54 @@ export const buyDataBundle = async (req, res) => {
 								: "Insufficient fund on vtpass account",
 					},
 				]);
-			}
-			
-			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-			let todayInitP = moment(moment().subtract(timerP, "minutes"));
-			let dateInitP = todayInitP.toISOString();
-			let checker2 = {
-				user: req?.user?._id,
-				createdAt: {
-					$gte: dateInitP,
-				},
-			};
-			let findTransPendingInit = await PendingTransactionModel.find(checker2);
-			if (findTransPendingInit?.length > 0)
-				return ErrorResponse(
-					res,
-					400,
-					`Possible duplicate transaction, please try again in ${timerP}-${
-						timerP + 1
-					} mins`,
-					"timer"
-				);
-			var debitWallet =
-				req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
-	
-			var newPendingTransaction = new PendingTransactionModel({
-				item_id,
-				user: req?.user?._id,
-				provider: nameType,
-				type: "data",
-				deviceProperties: req?.deviceInfo,
-				properties: {
-					phone: phone?.split(" ")?.join(""),
-					network,
-					amount: factorPrice,
-				},
+		}
+
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please try again in ${timerP}-${
+					timerP + 1
+				} mins`,
+				"timer"
+			);
+		var debitWallet =
+			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "data",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				phone: phone?.split(" ")?.join(""),
+				network,
 				amount: factorPrice,
-				reference: getUniquePasscode(10),
-				statusText:  "pending",
-				description: `${network} Data purchase of NGN ${numberWithCommas(
-					Number(factorPrice).toFixed(2)
-				)} for ${phone?.split(" ")?.join("")}`,
-				domain: req?.userDomain,
-				channel: req?.userAuth,
-				prevBalance: Number(debitWallet),
-				balance: Number(debitWallet) - Number(factorPrice),
-				transactionType: findPlanId?.categoryId,
-			});
-			newPendingTransaction?.save();
+			},
+			amount: factorPrice,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `${network} Data purchase of NGN ${numberWithCommas(
+				Number(factorPrice).toFixed(2)
+			)} for ${phone?.split(" ")?.join("")}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(debitWallet),
+			balance: Number(debitWallet) - Number(factorPrice),
+			transactionType: findPlanId?.categoryId,
+		});
+		newPendingTransaction?.save();
 
 		if (walletType === "CG_WALLET" && req?.userDomain === "live") {
 			let update1 = {
@@ -1291,7 +1297,6 @@ export const buyDataBundle = async (req, res) => {
 				new: true,
 			});
 		}
-
 
 		if (req?.userDomain === "live") {
 			if (nameType === "ogdams") {
@@ -1406,7 +1411,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -1439,7 +1444,9 @@ export const buyDataBundle = async (req, res) => {
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/data/`
 							: nameType === "datastation"
-							? `https://datastation.com.ng/api/data/`
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/data/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/data/`
 							: `https://www.rpidatang.com/api/data/`,
@@ -1468,7 +1475,8 @@ export const buyDataBundle = async (req, res) => {
 										? `Token ${
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
-													: process.env.DATASTATION_KEY
+													:
+												process.env.DATASTATION_KEY
 										  }`
 										: nameType === "datamesolution"
 										? `Token ${
@@ -1592,7 +1600,9 @@ export const buyDataBundle = async (req, res) => {
 
 							console.log({ errorAPI: resBuy?.data }, "data", nameType);
 							let er = resBuy?.data?.api_response || "Failed";
-							await PendingTransactionModel.deleteMany({user: req?.user?._id})
+							await PendingTransactionModel.deleteMany({
+								user: req?.user?._id,
+							});
 							return ErrorResponse(res, 400, null, null, null, {
 								code: newTransactionFailed?.code,
 								reference: item_id,
@@ -1734,7 +1744,7 @@ export const buyDataBundle = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error || "failed";
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -1880,7 +1890,7 @@ export const buyDataBundle = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = resBuy?.data?.message;
-						await PendingTransactionModel.deleteMany({user: req?.user?._id})
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -1976,7 +1986,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2118,7 +2128,7 @@ export const buyDataBundle = async (req, res) => {
 
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = dataRes?.msg;
-						await PendingTransactionModel.deleteMany({user: req?.user?._id})
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2210,7 +2220,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -2342,7 +2352,7 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2479,7 +2489,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2882,7 +2892,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data");
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
 						console.log({ er });
-						await PendingTransactionModel.deleteMany({user: req?.user?._id})
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -2982,7 +2992,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr, message: error?.message }, "data");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					console.log({ er });
-					await PendingTransactionModel.deleteMany({user: req?.user?._id})
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -3151,7 +3161,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
-await PendingTransactionModel.deleteMany({user: req?.user?._id})
+		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -3785,15 +3795,20 @@ export const scheduledUpdateProviderPrice = async () => {
 			billerId: { $regex: "datastation", $options: "i" },
 		});
 		try {
-			var resp = await axios.get("https://datastation.com.ng/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBillerDataStation?.apiKey
-								? tokenBillerDataStation?.apiKey
-								: process.env.DATASTATION_KEY
-						}`,
-					},
-				}),
+			var resp = await axios.get(
+					`${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+					}/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBillerDataStation?.apiKey
+									? tokenBillerDataStation?.apiKey
+									: process.env.DATASTATION_KEY
+							}`,
+						},
+					}
+				),
 				data = resp?.data?.data ? resp?.data?.data : resp?.data,
 				returnedDataStation = {},
 				dataPLan = data?.Dataplans;
@@ -3870,7 +3885,7 @@ export const scheduledUpdateProviderPrice = async () => {
 			console.log(error.message);
 		}
 
-		let tokenBillerDatameSolution = await BillerModel.findOne({
+		let tokenBillerDataMeSolution = await BillerModel.findOne({
 			billerId: { $regex: "datamesolution", $options: "i" },
 		});
 		try {
