@@ -182,8 +182,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/chosen`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -202,8 +203,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/uzobest`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -227,8 +229,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/rpi`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -246,8 +249,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/husmo`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -270,6 +274,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -289,6 +295,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -332,6 +340,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -355,6 +365,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -378,6 +390,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -442,6 +456,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -463,6 +479,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -488,6 +506,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -509,6 +529,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -528,6 +550,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -547,6 +571,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -566,6 +592,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -611,6 +639,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -633,6 +663,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -697,6 +729,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -721,6 +755,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -746,6 +782,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -769,6 +807,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -794,6 +834,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -818,6 +860,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -840,6 +884,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -889,6 +935,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -912,6 +960,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -977,6 +1027,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),
@@ -1001,6 +1053,8 @@ export const getCablesPlan = async (req, res) => {
 								headers: {
 									Authorization: req.header("Authorization"),
 									InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 								},
 							}
 						),

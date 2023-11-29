@@ -252,6 +252,8 @@ export const addDataBundle = async (req, res) => {
 						headers: {
 							Authorization: req.header("Authorization"),
 							InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 						},
 					}
 				),
@@ -3408,6 +3410,8 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 						headers: {
 							Authorization: req.header("Authorization"),
 							InApp: req?.header("Authorization"),
+						"frontend-source": req?.header("frontend-source")
+
 						},
 					}
 				),

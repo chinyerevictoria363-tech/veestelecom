@@ -2214,8 +2214,9 @@ export const generateAirtimePin = async (req, res) => {
 						}/api/v1/biller/husmo`,
 						{
 							headers: {
-								Authorization: req.header("Authorization"),
-								InApp: req?.header("Authorization"),
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
 							},
 						}
 					),
@@ -2252,8 +2253,9 @@ export const generateAirtimePin = async (req, res) => {
 						}/api/v1/biller/datastation`,
 						{
 							headers: {
-								Authorization: req.header("Authorization"),
-								InApp: req?.header("Authorization"),
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
 							},
 						}
 					),
@@ -2289,8 +2291,9 @@ export const generateAirtimePin = async (req, res) => {
 						}/api/v1/biller/datamesolution`,
 						{
 							headers: {
-								Authorization: req.header("Authorization"),
-								InApp: req?.header("Authorization"),
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
 							},
 						}
 					),
