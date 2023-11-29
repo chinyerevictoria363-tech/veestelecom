@@ -455,6 +455,7 @@ export const buyElectricity = async (req, res) => {
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
+			reference: getUniquePasscode(10),
 		});
 		newPendingTransaction?.save();
 
