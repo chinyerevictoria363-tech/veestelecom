@@ -2311,7 +2311,7 @@ export let referralSystem = async (
 						amount: Number(returnValue2),
 						domain: "live",
 						channel: "auth",
-						data: req?.body,
+						// data: req?.body,
 						status: true,
 						statusText: "funded",
 						title: "referral",

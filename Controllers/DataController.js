@@ -1515,7 +1515,7 @@ export const buyDataBundle = async (req, res) => {
 									? 400
 									: 300,
 							reference: resBuy?.data?.ident,
-							message: message?.[0] || message,
+							message: message ? message?.[0] : message || "failed",
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {

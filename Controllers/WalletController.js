@@ -2448,6 +2448,8 @@ export const WebhookFlutterwave = async (req, res) => {
 						{ new: true }
 					);
 				}
+				req.user = userFind;
+
 				await referralSystem(
 					req,
 					res,
@@ -2662,6 +2664,8 @@ export const WebhookLinkPaystack = async (req, res) => {
 						{ new: true }
 					);
 
+					req.user = userFind;
+
 					await referralSystem(
 						req,
 						res,
@@ -2757,14 +2761,15 @@ export const WebhookMonnify = async (req, res) => {
 		var usecase = await UseCaseModel.find(),
 			walletId;
 
+		let userId = await UserModel.findOne({
+			email: eventData?.customer?.email?.toLowerCase(),
+		});
+
 		if (eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT") {
 			walletId = await WalletModel.findOne({
 				wallet_id: eventData?.product?.reference,
 			});
 		} else {
-			let userId = await UserModel.findOne({
-				email: eventData?.customer?.email,
-			});
 			if (userId) {
 				walletId = await WalletModel.findOne({ user: userId?._id });
 			}
@@ -2824,6 +2829,9 @@ export const WebhookMonnify = async (req, res) => {
 					{ new: true }
 				);
 			}
+
+			req.user = userId;
+
 			await referralSystem(
 				req,
 				res,
@@ -2882,8 +2890,8 @@ export const WebhookBudpay = async (req, res) => {
 		);
 
 		let userFind = await UserModel.findOne({
-			email: data?.customer?.email,
-			telephone: data?.customer?.phone,
+			email: data?.customer?.email?.toLowerCase(),
+			// telephone: data?.customer?.phone,
 		});
 
 		var usecase = await UseCaseModel.find();
@@ -2922,6 +2930,8 @@ export const WebhookBudpay = async (req, res) => {
 					{ new: true }
 				);
 			}
+
+			req.user = userFind;
 
 			await referralSystem(
 				req,
