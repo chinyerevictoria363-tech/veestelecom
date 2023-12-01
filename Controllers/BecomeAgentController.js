@@ -44,7 +44,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 
 		let usecase = await UseCaseModel.find();
 		let wallet = await WalletModel.findOne({ user: req?.user?._id });
-		amount = 0;
+		var amount = 0;
 
 		if (!wallet)
 			return ErrorResponse(
