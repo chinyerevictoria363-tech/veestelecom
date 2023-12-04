@@ -2828,6 +2828,11 @@ export const generateAirtimePin = async (req, res) => {
 					`airtime_pin-${nameType}`
 				);
 
+				var debitWallet =
+					req?.userDomain === "test"
+						? wallet?.test_available
+						: wallet?.available;
+
 		var newTransaction = new TransactionModel({
 			item_id,
 			user: req?.user?._id,
