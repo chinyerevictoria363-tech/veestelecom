@@ -11,6 +11,7 @@ import {
 	markAllAsReadForMe,
 	markAsNotified,
 	markAsRead,
+	updateNotificationStatus,
 } from "../Controllers/NotificationController.js";
 import { UserActive, UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
@@ -81,6 +82,18 @@ router
 		UserAdminAuth,
 		param("id", "Valid notification _id is required").isMongoId(),
 		getUserNotificationAdmin
+	);
+
+router
+	.route("/manage-notifications/:id")
+	.put(
+		UserAuth,
+		UserAdminAuth,
+		[
+			param("id", "Valid notification _id is required").isMongoId(),
+			query("status", "Notification status is required").notEmpty(),
+		],
+		updateNotificationStatus
 	);
 
 export default router;

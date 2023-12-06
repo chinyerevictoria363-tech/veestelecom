@@ -41,6 +41,8 @@ const NotificationSchema = new mongoose.Schema(
 		title: { type: String, default: "notification" },
 		domain: { type: String, default: "live" },
 		channel: { type: String, default: "auth" },
+		status: { type: String, default: "" },
+		target: { type: String, default: "" },
 	},
 	{ timestamps: true }
 );

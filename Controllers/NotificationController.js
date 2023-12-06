@@ -120,15 +120,20 @@ export const createNotify = async (req, res) => {
 			]);
 
 		try {
-			var newNotification = new NotificationModel({
+			let dd = {
 				user: req?.user?._id,
 				recipients: sendTo,
 				message,
 				priority: true,
 				title,
 				type,
-			});
-			await newNotification.save();
+				target: recipients ? "single" : user || "all",
+			};
+
+			if (type?.toLowerCase() === typeArr?.[2]) dd.status = "play";
+
+			var newNotification = new NotificationModel(dd);
+			await newNotification?.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -254,7 +259,11 @@ export const getAllNotifications = async (req, res) => {
 						recipients: {
 							$in: [req?.user?._id?.toString()],
 						},
+						status: { $nin: ["play"] },
 					};
+					if (req?.query?.status === "play") {
+						find.status = "play";
+					}
 				}
 				if (req?.query?.type === "outgoing") {
 					find = {
@@ -269,6 +278,7 @@ export const getAllNotifications = async (req, res) => {
 				recipients: {
 					$in: [req?.user?._id?.toString()],
 				},
+				status: { $nin: ["play"] },
 			};
 		}
 
@@ -607,14 +617,14 @@ export const deleteNotifications = async (req, res) => {
 
 		if (!findThisIn)
 			return ErrorResponse(res, 404, "Notification not found", "id");
-if (!req?.user?.isAdmin)
-	if (findThisIn?.user?.toString() !== req?.user?._id?.toString())
-		return ErrorResponse(
-			res,
-			400,
-			"User not unauthorised to delete this notification",
-			"id"
-		);
+		if (!req?.user?.isAdmin)
+			if (findThisIn?.user?.toString() !== req?.user?._id?.toString())
+				return ErrorResponse(
+					res,
+					400,
+					"User not unauthorised to delete this notification",
+					"id"
+				);
 
 		await NotificationModel.findByIdAndDelete(findThisIn?._id, { new: true });
 
@@ -698,6 +708,44 @@ export const createNotifyUser = async (req, res) => {
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const updateNotificationStatus = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		let notification = await NotificationModel.findOne({
+			_id: req.params.id,
+			type: "notification",
+		});
+
+		if (!notification) return ErrorResponse(res, 404, "Notification not found");
+
+		if (notification) {
+			await NotificationModel.findByIdAndUpdate(notification?._id, {
+				status: req?.query?.status,
+			});
+		}
+
+		let reNotif = await NotificationModel.findById(req?.params?.id).populate(
+			"user",
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		);
+
+		return res.json({
+			msg: `Notification on ${req?.query?.status}`,
+			data: reNotif,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
 		});
 	}
 };
