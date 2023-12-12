@@ -1515,7 +1515,12 @@ export const buyDataBundle = async (req, res) => {
 									? 400
 									: 300,
 							reference: resBuy?.data?.ident,
-							message: message ? message?.[0] : message || "failed",
+							message: message
+								? message?.[0]
+								: message || resBuy?.data?.Status || "success",
+							msg: message
+								? message?.[0]
+								: message || resBuy?.data?.Status || "success",
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {
@@ -1669,7 +1674,7 @@ export const buyDataBundle = async (req, res) => {
 							reference: resErr?.data?.ident,
 							message: Array?.isArray(message)
 								? message?.[0] || message?.toString()
-								: resErr?.api_response || "failed",
+								: resErr?.api_response || resErr?.data?.Status || "failed",
 						};
 					}
 					var newTransactionFailed = new TransactionModel({

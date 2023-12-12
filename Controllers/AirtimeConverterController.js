@@ -419,7 +419,10 @@ export const addNumber = async (req, res) => {
 
 		await newConversion?.save();
 
-		res.json({ msg: "Mobile Number add successfully", data: newConversion });
+		res.json({
+			msg: "Conversion details added successfully",
+			data: newConversion,
+		});
 	} catch (error) {
 		if (newConversion) {
 			await AirtimeConverter.findByIdAndDelete(newConversion?._id);
@@ -464,10 +467,12 @@ export const updateNumber = async (req, res) => {
 			},
 			{ new: true }
 		);
-
 		let newUpdate = await ConversionNumber.findById(id);
 
-		res.json({ msg: "Mobile Number updated successfully", data: newUpdate });
+		res.json({
+			msg: "Conversion details updated successfully",
+			data: newUpdate,
+		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

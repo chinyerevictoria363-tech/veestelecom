@@ -122,13 +122,14 @@ export const becomeAnAgentTopUser = async (req, res) => {
 		let findRequest = await BecomeAgentModel.findOne({
 			status: false,
 			privilege,
+			user: req?.user?._id,
 		});
 
 		if (findRequest)
 			return ErrorResponse(
 				res,
 				400,
-				"You have a pending reqeust, please be patience for a response",
+				"You have a pending request, please be patience for a response",
 				"request"
 			);
 
