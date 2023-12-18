@@ -1306,9 +1306,28 @@ export const deleteCablesTypes = async (req, res) => {
 
 export const getCablesType = async (req, res) => {
 	try {
-		let cables = await CablesModel.find();
+		let cables = await CablesModel.find().populate("category", "name enabler");
 
-		res.json({ msg: "Cables retrieved successfully", data: cables });
+		let returnedData = [];
+
+		for (let d = 0; d < cables.length; d++) {
+			if (cables?.[d]?.category?.enabler !== "enable") {
+				if (req?.user?.privilege === "superadmin")
+					returnedData?.push(cables?.[d]);
+			} else {
+				returnedData?.push(cables?.[d]);
+			}
+		}
+
+		let main = { msg: "Cables retrieved successfully", data: returnedData };
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 30
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -1321,13 +1340,14 @@ export const buyCablesPlan = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.cables !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"cables"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.cables !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"cables"
+				);
 
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
@@ -1363,13 +1383,14 @@ export const buyCablesPlan = async (req, res) => {
 				"category"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"enabler"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"enabler"
+					);
 
 		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 		let todayInit = moment(moment().subtract(timer, "minutes"));

@@ -21,13 +21,14 @@ import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 export const buyAirtime = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
-		if (usecase?.[0]?.airtime !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"airtime"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.airtime !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"airtime"
+				);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -61,13 +62,14 @@ export const buyAirtime = async (req, res) => {
 				"planId"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"network"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"network"
+					);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -2105,13 +2107,14 @@ export const generateAirtimePin = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.airtimePin !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"airtimePin"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.airtimePin !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"airtimePin"
+				);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -2145,13 +2148,14 @@ export const generateAirtimePin = async (req, res) => {
 				"planId"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"network"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"network"
+					);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(

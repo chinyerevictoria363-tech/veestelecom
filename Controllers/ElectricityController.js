@@ -28,13 +28,14 @@ export const buyElectricity = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.electricity !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"electricity"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.electricity !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"electricity"
+				);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -66,11 +67,12 @@ export const buyElectricity = async (req, res) => {
 			});
 
 		if (findDiscoId) {
-			if (findDiscoId?.enabler !== "enable")
-				errArr?.push({
-					msg: "Service is not available at the moment, kindly check back later",
-					param: "disco",
-				});
+			if (req?.user?.privilege !== "superadmin")
+				if (findDiscoId?.enabler !== "enable")
+					errArr?.push({
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "disco",
+					});
 		}
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
@@ -87,13 +89,14 @@ export const buyElectricity = async (req, res) => {
 				"category"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"enabler"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"enabler"
+					);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -1889,7 +1892,7 @@ export const getELectricityDisco = async (req, res) => {
 			find = { enabler: "enable" };
 
 		let data = await ElectricityModel?.find(find)
-				.populate(`category`, "name")
+				.populate(`category`, "name enabler")
 				.sort("disco category"),
 			returnedData = [];
 
@@ -1900,13 +1903,33 @@ export const getELectricityDisco = async (req, res) => {
 					disco: data?.[d]?.disco,
 					fullname: data?.[d]?.fullname,
 				};
-				returnedData?.push(datum);
+				if (data?.[d]?.category?.enabler !== "enable") {
+					if (req?.user?.privilege === "superadmin") returnedData?.push(datum);
+				} else {
+					returnedData?.push(datum);
+				}
 			} else {
-				returnedData?.push(data?.[d]);
+				if (data?.[d]?.category?.enabler !== "enable") {
+					if (req?.user?.privilege === "superadmin")
+						returnedData?.push(data?.[d]);
+				} else {
+					returnedData?.push(data?.[d]);
+				}
 			}
 		}
 
-		res.json({ msg: "Electricity retrieved successfully", data: returnedData });
+		let main = {
+			msg: "Electricity retrieved successfully",
+			data: returnedData,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 20
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

@@ -31,7 +31,10 @@ export const getNormalDataBundles = async (req, res) => {
 		if (!req?.url?.includes("/direct-bundles")) find = { available: true };
 
 		let data = await DataBundleModel?.find(find)
-				.populate(`category biller`, "name categoryId billerId")
+				.populate(
+					req?.user?.isAdmin ? `category biller` : `category`,
+					"name categoryId billerId enabler"
+				)
 				.populate(
 					req?.user?.isAdmin
 						? {
@@ -68,9 +71,18 @@ export const getNormalDataBundles = async (req, res) => {
 					name: data?.[d]?.category?.categoryId,
 					size: data?.[d]?.size,
 				};
-				returnedData?.push(datum);
+				if (data?.[d]?.category?.enabler !== "enable") {
+					if (req?.user?.privilege === "superadmin") returnedData?.push(datum);
+				} else {
+					returnedData?.push(datum);
+				}
 			} else {
-				returnedData?.push(data?.[d]);
+				if (data?.[d]?.category?.enabler !== "enable") {
+					if (req?.user?.privilege === "superadmin")
+						returnedData?.push(data?.[d]);
+				} else {
+					returnedData?.push(data?.[d]);
+				}
 			}
 		}
 
@@ -250,10 +262,9 @@ export const addDataBundle = async (req, res) => {
 					}/api/v1/biller/${nameType}`,
 					{
 						headers: {
-							Authorization: req.header("Authorization"),
-							InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
 						},
 					}
 				),
@@ -828,13 +839,14 @@ export const buyDataBundle = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.data !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"data"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.data !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"data"
+				);
 
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
@@ -856,34 +868,37 @@ export const buyDataBundle = async (req, res) => {
 				"planId"
 			);
 
-		if (!findPlanId?.available)
-			return ErrorResponse(
-				res,
-				400,
-				"Plan Id not available at the moment, kindly check back later",
-				"planId"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (!findPlanId?.available)
+				return ErrorResponse(
+					res,
+					400,
+					"Plan Id not available at the moment, kindly check back later",
+					"planId"
+				);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"planId"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (findPlanId?.enabler !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"Service is not available at the moment, kindly check back later",
+					"planId"
+				);
 		let checkAvailability = await CategoryModel.findById(
 			findPlanId?.category?._id
 				? findPlanId?.category?._id
 				: findPlanId?.category
 		);
 
-		if (checkAvailability?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"category"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (checkAvailability?.enabler !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"Service is not available at the moment, kindly check back later",
+					"category"
+				);
 
 		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 		let todayInit = moment(moment().subtract(timer, "minutes"));
@@ -1118,8 +1133,7 @@ export const buyDataBundle = async (req, res) => {
 							Authorization: `Token ${
 								tokenBiller?.apiKey
 									? tokenBiller?.apiKey
-									:
-								process.env.DATASTATION_KEY
+									: process.env.DATASTATION_KEY
 							}`,
 						},
 					}
@@ -1477,8 +1491,7 @@ export const buyDataBundle = async (req, res) => {
 										? `Token ${
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
-													:
-												process.env.DATASTATION_KEY
+													: process.env.DATASTATION_KEY
 										  }`
 										: nameType === "datamesolution"
 										? `Token ${

@@ -378,13 +378,14 @@ export const generateEducationPin = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.education !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"education"
-			);
+		if (req?.user?.privilege !== "superadmin")
+			if (usecase?.[0]?.education !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"education"
+				);
 		let errors = validationResult(req);
 		if (!errors.isEmpty())
 			return res.status(400).json({
@@ -433,13 +434,14 @@ export const generateEducationPin = async (req, res) => {
 				"planId"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"type"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"type"
+					);
 
 		if (Number(numberOfPin) <= 0)
 			return ErrorResponse(
@@ -2037,13 +2039,14 @@ export const validateEducationID = async (req, res) => {
 				"planId"
 			);
 
-		if (findPlanId?.enabler !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"Service is not available at the moment, kindly check back later",
-				"type"
-			);
+			if (req?.user?.privilege !== "superadmin")
+				if (findPlanId?.enabler !== "enable")
+					return ErrorResponse(
+						res,
+						400,
+						"Service is not available at the moment, kindly check back later",
+						"type"
+					);
 
 		let nameType = "",
 			resBuy;
