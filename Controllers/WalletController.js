@@ -511,7 +511,9 @@ export const moveBonus = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"fundWallet"
 			);
-		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
+			{ amount } = req?.body,
+			mainAmount = Number(amount) || Number(findWallet?.bonus);
 
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -521,11 +523,23 @@ export const moveBonus = async (req, res) => {
 				"domain"
 			);
 
-		if (findWallet?.bonus === 0)
-			return ErrorResponse(res, 400, "You do not have any bonus available");
+		if (Number(mainAmount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"You do not have sufficient bonus available"
+			);
+
+		if (amount)
+			if (Number(amount) > Number(findWallet?.bonus))
+				return ErrorResponse(
+					res,
+					400,
+					"You do not have sufficient bonus available"
+				);
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|B", {
 				user: req?.user?._id,
@@ -542,20 +556,20 @@ export const moveBonus = async (req, res) => {
 		var newWallet = new WalletHistory({
 			user: req?.user?._id,
 			prevBalance: findWallet?.bonus,
-			balance: 0,
+			balance: findWallet?.bonus - mainAmount,
 			deviceProperties: req?.deviceInfo,
 			type: "debit",
 			title: "bonus",
 			usage: "bonus",
-			description: "Moved bonus to available amount",
+			description: "Moved Bonus to Main Wallet",
 			deviceProperties: req?.deviceInfo,
-			amount: findWallet?.bonus,
+			amount: mainAmount,
 			item_id: wallet_item_id,
 		});
 		await newWallet?.save();
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
@@ -573,12 +587,12 @@ export const moveBonus = async (req, res) => {
 			user: req?.user?._id,
 			deviceProperties: req?.deviceInfo,
 			prevBalance: findWallet?.available,
-			balance: findWallet?.available + Number(findWallet?.bonus),
+			balance: findWallet?.available + Number(mainAmount),
 			type: "credit",
 			title: "wallet",
 			usage: "fund",
-			description: "Moved bonus to available amount",
-			amount: findWallet?.bonus,
+			description: "Moved Bonus to Main Wallet",
+			amount: mainAmount,
 			deviceProperties: req?.deviceInfo,
 			item_id: wallet_item_id2,
 		});
@@ -586,7 +600,10 @@ export const moveBonus = async (req, res) => {
 
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
-			{ available: findWallet?.available + Number(findWallet?.bonus), bonus: 0 }
+			{
+				available: findWallet?.available + Number(mainAmount),
+				bonus: findWallet?.bonus - Number(mainAmount),
+			}
 		);
 
 		res.json({ msg: "Bonus moved successfully" });
@@ -597,7 +614,7 @@ export const moveBonus = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(findWallet?.bonus),
+					available: findWallet?.available - Number(mainAmount),
 					bonus: findWallet?.bonus,
 				}
 			);
@@ -620,7 +637,9 @@ export const moveCommission = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"fundWallet"
 			);
-		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
+			{ amount } = req?.body,
+			mainAmount = Number(amount) || Number(findWallet?.commission);
 
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -630,15 +649,23 @@ export const moveCommission = async (req, res) => {
 				"domain"
 			);
 
-		if (findWallet?.commission === 0)
+		if (Number(mainAmount) <= 0)
 			return ErrorResponse(
 				res,
 				400,
-				"You do not have any commission available"
+				"You do not have sufficient commission available"
 			);
 
+		if (amount)
+			if (Number(amount) > Number(findWallet?.commission))
+				return ErrorResponse(
+					res,
+					400,
+					"You do not have sufficient commission available"
+				);
+
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
 				user: req?.user?._id,
@@ -655,20 +682,20 @@ export const moveCommission = async (req, res) => {
 		var newWallet = new WalletHistory({
 			user: req?.user?._id,
 			prevBalance: findWallet?.commission,
-			balance: 0,
+			balance: findWallet?.commission - mainAmount,
 			type: "debit",
 			title: "commission",
 			usage: "commission",
 			deviceProperties: req?.deviceInfo,
-			description: "Moved commission to available amount",
-			amount: findWallet?.commission,
+			description: "Moved Commission to Main Wallet",
+			amount: mainAmount,
 			deviceProperties: req?.deviceInfo,
 			item_id: wallet_item_id,
 		});
 		await newWallet?.save();
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
@@ -686,13 +713,13 @@ export const moveCommission = async (req, res) => {
 			user: req?.user?._id,
 			prevBalance: findWallet?.available,
 			deviceProperties: req?.deviceInfo,
-			balance: findWallet?.available + Number(findWallet?.commission),
+			balance: findWallet?.available + Number(mainAmount),
 			type: "credit",
 			title: "wallet",
 			usage: "fund",
-			description: "Moved commission to available amount",
+			description: "Moved Commission to Main Wallet",
 			deviceProperties: req?.deviceInfo,
-			amount: findWallet?.commission,
+			amount: mainAmount,
 			item_id: wallet_item_id2,
 		});
 		await newWallet2?.save();
@@ -700,8 +727,8 @@ export const moveCommission = async (req, res) => {
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
 			{
-				available: findWallet?.available + Number(findWallet?.commission),
-				commission: 0,
+				available: findWallet?.available + Number(mainAmount),
+				commission: findWallet?.commission - Number(mainAmount),
 			}
 		);
 
@@ -713,7 +740,7 @@ export const moveCommission = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(findWallet?.commission),
+					available: findWallet?.available - Number(mainAmount),
 					commission: findWallet?.commission,
 				}
 			);
@@ -3843,7 +3870,9 @@ export const moveReferral = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"fundWallet"
 			);
-		var findWallet = await WalletModel.findOne({ user: req?.user?._id });
+		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
+			{ amount } = req?.body,
+			mainAmount = Number(amount) || Number(findWallet?.referral);
 
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -3853,11 +3882,23 @@ export const moveReferral = async (req, res) => {
 				"domain"
 			);
 
-		if (findWallet?.referral === 0)
-			return ErrorResponse(res, 400, "You do not have any referral available");
+		if (Number(mainAmount) <= 0)
+			return ErrorResponse(
+				res,
+				400,
+				"You do not have sufficient referral bonus available"
+			);
+
+		if (amount)
+			if (Number(amount) > Number(findWallet?.referral))
+				return ErrorResponse(
+					res,
+					400,
+					"You do not have sufficient referral bonus available"
+				);
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|R`, {
 				user: req?.user?._id,
@@ -3874,19 +3915,19 @@ export const moveReferral = async (req, res) => {
 		var newWallet = new WalletHistory({
 			user: req?.user?._id,
 			prevBalance: findWallet?.referral,
-			balance: 0,
+			balance: findWallet?.referral - mainAmount,
 			type: "debit",
 			title: "referral",
 			usage: "referral",
-			description: "Moved referral to available amount",
+			description: "Moved Referral Bonus to Main Wallet",
 			deviceProperties: req?.deviceInfo,
-			amount: findWallet?.referral,
+			amount: mainAmount,
 			item_id: wallet_item_id,
 		});
 		await newWallet?.save();
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id2 = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
@@ -3903,12 +3944,12 @@ export const moveReferral = async (req, res) => {
 		var newWallet2 = new WalletHistory({
 			user: req?.user?._id,
 			prevBalance: findWallet?.available,
-			balance: findWallet?.available + Number(findWallet?.referral),
+			balance: findWallet?.available + Number(mainAmount),
 			type: "credit",
 			title: "wallet",
 			usage: "fund",
-			description: "Moved referral to available amount",
-			amount: findWallet?.referral,
+			description: "Moved Referral Bonus to Main Wallet",
+			amount: mainAmount,
 			deviceProperties: req?.deviceInfo,
 			item_id: wallet_item_id2,
 		});
@@ -3917,12 +3958,12 @@ export const moveReferral = async (req, res) => {
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
 			{
-				available: findWallet?.available + Number(findWallet?.referral),
-				referral: 0,
+				available: findWallet?.available + Number(mainAmount),
+				referral: findWallet?.referral - Number(mainAmount),
 			}
 		);
 
-		res.json({ msg: "Referral moved successfully" });
+		res.json({ msg: "Referral bonus moved successfully" });
 	} catch (error) {
 		if (newWallet) await WalletHistory.findByIdAndDelete(newWallet?._id);
 		if (newWallet2) {
@@ -3930,7 +3971,7 @@ export const moveReferral = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(findWallet?.referral),
+					available: findWallet?.available - Number(mainAmount),
 					referral: findWallet?.referral,
 				}
 			);
