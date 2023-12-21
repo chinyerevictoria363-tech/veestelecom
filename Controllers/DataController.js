@@ -324,6 +324,7 @@ export const addDataBundle = async (req, res) => {
 			biller,
 			providerNetworkId: networkId,
 			providerPlanId: planId,
+			category,
 		});
 		if (checkDP)
 			errArr?.push({
@@ -363,6 +364,7 @@ export const addDataBundle = async (req, res) => {
 			biller,
 			provider_price,
 			apiPrice,
+			category,
 		});
 
 		await newDataPrice?.save();
@@ -3426,10 +3428,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					}/api/v1/biller/${nameType}`,
 					{
 						headers: {
-							Authorization: req.header("Authorization"),
-							InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
 						},
 					}
 				),
@@ -3468,6 +3469,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			biller,
 			providerNetworkId: networkId,
 			providerPlanId: planId,
+			category: findPlan?.category,
 		});
 		if (checkDP)
 			errArr?.push({
@@ -3487,6 +3489,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			dataplan,
 			provider_price,
 			apiPrice,
+			category: findPlan?.category,
 		});
 
 		await newDataPrice?.save();
