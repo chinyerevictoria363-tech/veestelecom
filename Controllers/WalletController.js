@@ -31,6 +31,9 @@ import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
+export const delay = (t, val) =>
+	new Promise(resolve => setTimeout(resolve, t, val));
+
 export const getWalletHistory = async (req, res) => {
 	try {
 		let errors = validationResult(req);
@@ -1038,6 +1041,11 @@ export const transferFund = async (req, res) => {
 				"Tranfer limit reached",
 				"transferFundLimit"
 			);
+
+		await delay(
+			(findTransferCount?.length || 1 + Math.floor(Math.random() * 10) + 1) *
+				1000
+		);
 
 		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
 		let todayInitP = moment(moment().subtract(timerP, "minutes"));
