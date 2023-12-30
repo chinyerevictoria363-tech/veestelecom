@@ -417,16 +417,20 @@ export const LoginUser = async (req, res) => {
 			{ attempt: 0 },
 			{ new: true }
 		);
-
-		let userJwt = await JwtToken.findOne({
-			user: userData?._id,
-			channel: req?.userAuth,
-		});
+console.log({ reqAuth: req?.userAuth, body: req?.body });
+let userJwt = await JwtToken.findOne({
+	user: userData?._id,
+	// channel: req?.userAuth,
+});
 
 		if (userJwt) {
 			await JwtToken.findByIdAndUpdate(
 				userJwt?._id,
-				{ token: accesstoken },
+				{
+					token: accesstoken,
+					channel: req?.userAuth,
+					deviceProperties: req?.deviceInfo,
+				},
 				{ new: true }
 			);
 		} else {
@@ -434,6 +438,7 @@ export const LoginUser = async (req, res) => {
 				user: userData?._id,
 				token: accesstoken,
 				channel: req?.userAuth,
+				deviceProperties: req?.deviceInfo,
 			});
 
 			await newJwt.save();

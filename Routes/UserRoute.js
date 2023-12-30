@@ -38,6 +38,7 @@ import ActivityModel from "../Models/ActivityModel.js";
 import JwtToken from "../Models/JwtToken.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { client } from "../Server.js";
 
 const router = express.Router();
 
@@ -237,6 +238,9 @@ router.route("/login").post(
 
 router.route("/logout").post(UserAuth, async (req, res) => {
 	try {
+		let fetchedKeys = client.keys();
+		client?.del(fetchedKeys?.filter(it => it?.includes(req?.user?._id)));
+
 		let newActivity = new ActivityModel({
 			user: req?.user?._id,
 			message: `Successful Logout`,
@@ -248,7 +252,10 @@ router.route("/logout").post(UserAuth, async (req, res) => {
 
 		await newActivity?.save();
 
-		await JwtToken.deleteMany({ user: req?.user?._id });
+		await JwtToken.deleteMany({
+			user: req?.user?._id,
+			// channel: req?.userAuth
+		});
 
 		res.json({ msg: "Logout successful" });
 	} catch (error) {

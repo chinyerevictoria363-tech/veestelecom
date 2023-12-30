@@ -436,7 +436,7 @@ export const buyAirtime = async (req, res) => {
 			return ErrorResponse(
 				res,
 				400,
-				`Possible duplicate transaction, please try again in ${timerP}-${
+				`Possible duplicate active transaction, please try again in ${timerP}-${
 					timerP + 1
 				} mins`,
 				"timer"

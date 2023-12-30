@@ -76,62 +76,31 @@ export const UserAuth = async (req, res, next) => {
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
 				if (
-					[
-						"Spike Mobile",
-						"TEETOP DIGITALS",
-						"Kemtech Enterprises",
-						"Vickybest Telecom",
-						"Houseaid",
-					]?.includes(process.env.AGENT_ACCOUNT_NAME) &&
-					tokenAuth === "app"
-				)
-					if (
-						req?.method?.toUpperCase() !== "GET" &&
-						!req?.routes?.includes("wallet/manage")
-					) {
-						let userJwt = await JwtToken.findOne({
-							user: user?.id,
-							channel: tokenAuth,
-						});
+					req?.method?.toUpperCase() !== "GET" &&
+					!req?.originalUrl?.includes("/user")
+					//  && !req?.originalUrl?.includes("wallet/manage")
+				) {
+					let userJwt = await JwtToken.findOne({
+						user: user?.id,
+						// channel: tokenAuth,
+					});
 
-						if (userJwt)
-							if (userJwt?.token !== token) {
-								return ErrorResponse(
-									res,
-									400,
-									"Session timeout, please login again",
-									"token"
-								);
-							}
+					if (!userJwt)
+						return ErrorResponse(
+							res,
+							400,
+							"Session timeout, please login again",
+							"token"
+						);
+					if (userJwt?.token !== token) {
+						return ErrorResponse(
+							res,
+							400,
+							"Session timeout, please login again",
+							"token"
+						);
 					}
-				if (
-					![
-						"Spike Mobile",
-						"TEETOP DIGITALS",
-						"Kemtech Enterprises",
-						"Vickybest Telecom",
-						"Houseaid",
-					]?.includes(process.env.AGENT_ACCOUNT_NAME)
-				)
-					if (
-						req?.method?.toUpperCase() !== "GET" &&
-						!req?.routes?.includes("wallet/manage")
-					) {
-						let userJwt = await JwtToken.findOne({
-							user: user?.id,
-							channel: tokenAuth,
-						});
-
-						if (userJwt)
-							if (userJwt?.token !== token) {
-								return ErrorResponse(
-									res,
-									400,
-									"Session timeout, please login again",
-									"token"
-								);
-							}
-					}
+				}
 			} catch (error) {
 				console.log({ errorAuth: error?.message });
 				return res.status(403).json({
@@ -527,7 +496,7 @@ export const UserAuthSouceNecessary = async (req, res, next) => {
 
 		if (!sourceArr?.includes(req?.userAuth))
 			return ErrorResponse(res, 400, null, null, [
-				{ msg: `Invalid source header`, path: "frontend-source" },
+				{ msg: `Invalid source header`, param: "frontend-source" },
 			]);
 
 		next();
