@@ -153,7 +153,7 @@ export const buyElectricity = async (req, res) => {
 			}
 		}
 
-		let nameType = "",
+		let nameType = "datastation",
 			resBuy,
 			dataRes;
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
@@ -475,23 +475,71 @@ export const buyElectricity = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
-			if (nameType === "chosen" || nameType === "rpi") {
-				try {
-					let MeterType = 1;
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					nameType
+				)
+			) {
+				let MeterType = 1;
 
-					if (type === typeArr[1]) MeterType = 2;
+				if (type === typeArr[1]) MeterType = 2;
+				let serviceID = 7;
+				if (disco?.toLowerCase()?.includes("ikedc")) {
+					serviceID = 1;
+				}
+				if (disco?.toLowerCase()?.includes("ekedc")) {
+					serviceID = 2;
+				}
+				if (disco?.toUpperCase()?.includes("KEDCO")) {
+					serviceID = 4;
+				}
+				if (disco?.toUpperCase()?.includes("PHED")) {
+					serviceID = 6;
+				}
+				if (disco?.toUpperCase()?.includes("JEC")) {
+					serviceID = 9;
+				}
+				if (disco?.toUpperCase()?.includes("KAEDCO")) {
+					serviceID = 8;
+				}
+				if (disco?.toUpperCase()?.includes("AEDC")) {
+					serviceID = 3;
+				}
+				if (disco?.toUpperCase()?.includes("EEDC")) {
+					serviceID = 5;
+				}
+				if (disco?.toUpperCase()?.includes("YOLA")) {
+					serviceID = 11;
+				}
+				if (disco?.toUpperCase()?.includes("BEDC")) {
+					serviceID = 10;
+				}
+				if (disco?.toUpperCase()?.includes("IBEDC")) {
+					serviceID = 7;
+				}
+				console.log({
+					disco_name: serviceID,
+					MeterType,
+					meter_number: meterNo,
+					amount,
+					disco,
+					type,
+				});
+				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
 							? `https://thechosendata.com/api/billpayment/`
 							: nameType === "husmo"
 							? `https://husmodataapi.com/api/billpayment/`
 							: nameType === "datastation"
-							? `${process.env.DATASTATION_URL || "https://datastation.com.ng"}/api/billpayment/`
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/billpayment/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
 						{
-							disco_name: disco,
+							disco_name: serviceID,
 							MeterType,
 							meter_number: meterNo,
 							amount,
@@ -505,6 +553,12 @@ export const buyElectricity = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.CHOOSENDATA_KEY
 										  }`
+										: nameType === "husmo"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HUSMODATA_KEY
+										  }`
 										: nameType === "datastation"
 										? `Token ${
 												tokenBiller?.apiKey
@@ -517,12 +571,6 @@ export const buyElectricity = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
 										  }`
-										: nameType === "husmo"
-										? `Token ${
-												tokenBiller?.apiKey
-													? tokenBiller?.apiKey
-													: process.env.HUSMODATA_KEY
-										  }`
 										: `Token ${
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
@@ -531,17 +579,30 @@ export const buyElectricity = async (req, res) => {
 							},
 						}
 					);
+					let message = resBuy?.data?.api_response?.split(". ");
 					dataRes = {
 						code:
-							resBuy?.data?.code === 200
+							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
-								: resBuy?.data?.code === 424
-								? 300
-								: 400,
-						reference: resBuy?.data?.data?.ref,
-						message: resBuy?.data?.data?.msg,
+								: resBuy?.data?.Status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.ident,
+						message: message
+							? message?.[0]
+							: message || resBuy?.data?.Status || "success",
+						msg: message
+							? message?.[0]
+							: message || resBuy?.data?.Status || "success",
 					};
-					console.log({ electricity: resBuy?.data }, nameType);
+					console.log(
+						{
+							electricity: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
 				} catch (error) {
 					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update =
@@ -558,6 +619,15 @@ export const buyElectricity = async (req, res) => {
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 
+					let message = resErr?.api_response?.split(". ");
+					dataRes = {
+						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: resErr?.data?.ident,
+						message: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
+					};
+
 					var newTransactionFailed = new TransactionModel({
 						item_id,
 						provider: nameType,
@@ -572,13 +642,8 @@ export const buyElectricity = async (req, res) => {
 							phoneNumber,
 							amount: factorPrice,
 							resData: resErr,
-							dataRes: {
-								code: resErr?.data?.code === 424 ? 300 : 400,
-								reference: item_id,
-								msg: resErr?.error?.[0],
-							},
+							dataRes,
 						},
-						code: resErr?.data?.code === 424 ? 300 : 400,
 						amount: factorPrice,
 						domain: req?.userDomain,
 						channel: req?.userAuth,
@@ -591,8 +656,9 @@ export const buyElectricity = async (req, res) => {
 								? wallet?.test_available
 								: wallet?.available,
 						status: false,
-						reference: resErr?.reference ? resErr?.reference : item_id,
-						statusText: resErr?.error?.[0] ? resErr?.error?.[0] : "failed",
+						reference: dataRes?.reference || item_id,
+						statusText: dataRes?.message || "failed",
+						code: dataRes?.code || 300,
 						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
 					});
 					newTransactionFailed?.save();
@@ -1401,7 +1467,14 @@ export const buyElectricity = async (req, res) => {
 							: item_id,
 						msg: resBuy?.data?.response_description,
 					};
-					console.log({ electricity: resBuy?.data }, nameType);
+					console.log(
+						{
+							electricity: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
 
 					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });

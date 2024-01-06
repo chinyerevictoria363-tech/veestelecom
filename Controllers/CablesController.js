@@ -174,12 +174,18 @@ export const getCablesPlan = async (req, res) => {
 					console.log(error.message);
 				}
 			}
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					checkDSTV?.biller?.billerId?.toLowerCase()
+				)
+			) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/chosen`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkDSTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
 									"Authorization": req.header("Authorization"),
@@ -221,127 +227,23 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/rpi`,
-							{
-								headers: {
-									"Authorization": req.header("Authorization"),
-									"InApp": req?.header("Authorization"),
-									"frontend-source": req?.header("frontend-source"),
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/husmo`,
-							{
-								headers: {
-									"Authorization": req.header("Authorization"),
-									"InApp": req?.header("Authorization"),
-									"frontend-source": req?.header("frontend-source"),
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-
 			if (
-				checkDSTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
+				[ "teetop", "honourworld"]?.includes(
+					checkDSTV?.biller?.billerId?.toLowerCase()
+				)
 			) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datamesolution`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkDSTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datastation`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, dstv: data?.data?.cables?.dstv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-
-			// if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-			// 	try {
-			// 		var resp = await axios.get(
-			// 				`${
-			// 					req?.headers.host?.includes("localhost") ? "http" : "https"
-			// 				}://${req?.headers.host}/api/v1/biller/honourworld`,
-			// 				{
-			// 					headers: {
-			// 						Authorization: req.header("Authorization"),
-			// 						InApp: req?.header("Authorization"),
-			// 					},
-			// 				}
-			// 			),
-			// 			data = resp?.data;
-			// 		returnData = {
-			// 			...returnData,
-			// 			dstv: data?.data?.cables?.packages?.dstv,
-			// 		};
-			// 	} catch (error) {
-			// 		console.log({ error });
-			// 	}
-			// }
-
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/teetop`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -355,30 +257,6 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/honourworld`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						dstv: data?.data?.cables?.packages?.dstv,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
 
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
@@ -446,18 +324,19 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			if (["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/chosen`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkGOTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -496,92 +375,6 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/rpi`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (
-				checkGOTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
-			) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datamesolution`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datastation`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/husmo`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = { ...returnData, gotv: data?.data?.cables?.gotv };
-				} catch (error) {
-					console.log({ error });
-				}
-			}
 			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
@@ -606,77 +399,36 @@ export const getCablesPlan = async (req, res) => {
 					console.log({ error });
 				}
 			}
-			// if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-			// 	try {
-			// 		var resp = await axios.get(
-			// 				`${
-			// 					req?.headers.host?.includes("localhost") ? "http" : "https"
-			// 				}://${req?.headers.host}/api/v1/biller/honourworld`,
-			// 				{
-			// 					headers: {
-			// 						Authorization: req.header("Authorization"),
-			// 						InApp: req?.header("Authorization"),
-			// 					},
-			// 				}
-			// 			),
-			// 			data = resp?.data;
-			// 		returnData = {
-			// 			...returnData,
-			// 			gotv: data?.data?.cables?.packages?.gotv,
-			// 		};
-			// 	} catch (error) {
-			// 		console.log({ error });
-			// 	}
-			// }
-
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/honourworld`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						gotv: data?.data?.cables?.packages?.gotv,
-					};
-				} catch (error) {
-					console.log({ error });
+			if (
+				["honourworld", "teetop"]?.includes(
+					checkGOTV?.biller?.billerId?.toLowerCase()
+				)
+			)
+				{
+					try {
+						var resp = await axios.get(
+								`${
+									req?.headers.host?.includes("localhost") ? "http" : "https"
+								}://${
+									req?.headers.host
+								}/api/v1/biller/${checkGOTV?.biller?.billerId?.toLowerCase()}`,
+								{
+									headers: {
+										"Authorization": req.header("Authorization"),
+										"InApp": req?.header("Authorization"),
+										"frontend-source": req?.header("frontend-source"),
+									},
+								}
+							),
+							data = resp?.data;
+						returnData = {
+							...returnData,
+							gotv: data?.data?.cables?.packages?.gotv,
+						};
+					} catch (error) {
+						console.log({ error });
+					}
 				}
-			}
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/teetop`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						gotv: data?.data?.cables?.packages?.gotv,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
 		}
 
 		if (!type || type?.toLowerCase() === "startimes") {
@@ -719,18 +471,23 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					checkSTARTV?.biller?.billerId?.toLowerCase()
+				)
+			) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/chosen`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkSTARTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -772,108 +529,6 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/rpi`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						startimes: data?.data?.cables?.startimes,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-
-			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("husmo")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/husmo`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						startimes: data?.data?.cables?.startimes,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-
-			if (
-				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
-			) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datamesolution`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						startimes: data?.data?.cables?.startimes,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-			if (
-				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("datastation")
-			) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/datastation`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						startimes: data?.data?.cables?.startimes,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
 			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
@@ -898,70 +553,24 @@ export const getCablesPlan = async (req, res) => {
 					console.log({ error });
 				}
 			}
-			// if (
-			// 	checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")
-			// ) {
-			// 	try {
-			// 		var resp = await axios.get(
-			// 				`${
-			// 					req?.headers.host?.includes("localhost") ? "http" : "https"
-			// 				}://${req?.headers.host}/api/v1/biller/honourworld`,
-			// 				{
-			// 					headers: {
-			// 						Authorization: req.header("Authorization"),
-			// 						InApp: req?.header("Authorization"),
-			// 					},
-			// 				}
-			// 			),
-			// 			data = resp?.data;
-			// 		returnData = {
-			// 			...returnData,
-			// 			startimes: data?.data?.cables?.packages?.startimes,
-			// 		};
-			// 	} catch (error) {
-			// 		console.log({ error });
-			// 	}
-			// }
 
 			if (
-				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("honourworld")
+				["honourworld", "teetop"]?.includes(
+					checkSTARTV?.biller?.billerId?.toLowerCase()
+				)
 			) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/honourworld`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkSTARTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
-								},
-							}
-						),
-						data = resp?.data;
-					returnData = {
-						...returnData,
-						startimes: data?.data?.cables?.packages?.startimes,
-					};
-				} catch (error) {
-					console.log({ error });
-				}
-			}
-
-			if (checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
-				try {
-					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/teetop`,
-							{
-								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -1838,7 +1447,7 @@ export const buyCablesPlan = async (req, res) => {
 				} mins`,
 				"timer"
 			);
-		
+
 		var debitWallet =
 			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
@@ -1881,15 +1490,26 @@ export const buyCablesPlan = async (req, res) => {
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
-
 		let resBuy;
 		if (req?.userDomain === "live") {
-			if (nameType === "chosen" || nameType === "rpi") {
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					nameType
+				)
+			) {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
-							? `https://thechosendata.com/api/cablesub/`
-							: `https://www.rpidatang.com/api/cablesub/`,
+							? `https://thechosendata.com/api/cablessub/`
+							: nameType === "husmo"
+							? `https://husmodataapi.com/api/cablessub/`
+							: nameType === "datastation"
+							? `${
+									process.env.DATASTATION_URL || "https://datastation.com.ng"
+							  }/api/cablessub/`
+							: nameType === "datamesolution"
+							? `https://datamesolution.com/api/cablessub/`
+							: `https://www.rpidatang.com/api/cablessub/`,
 						{
 							smart_card_number: smartCardNo,
 							cableplan: findThis?.cableplan_id,
@@ -1904,6 +1524,24 @@ export const buyCablesPlan = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.CHOOSENDATA_KEY
 										  }`
+										: nameType === "husmo"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.HUSMODATA_KEY
+										  }`
+										: nameType === "datastation"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "datamesolution"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.DATAMESOLUTION_KEY
+										  }`
 										: `Token ${
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
@@ -1912,17 +1550,103 @@ export const buyCablesPlan = async (req, res) => {
 							},
 						}
 					);
-					dataRes = {
+					let message = resBuy?.data?.api_response?.split(". ");dataRes = {
 						code:
-							resBuy?.data?.code === 200
+							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
-								: resBuy?.data?.code === 424
-								? 300
-								: 400,
-						reference: resBuy?.data?.data?.ref,
-						message: resBuy?.data?.data?.msg,
+								: resBuy?.data?.Status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.ident,
+						message: message
+							? message?.[0]
+							: message || resBuy?.data?.Status || "success",
+						msg: message
+							? message?.[0]
+							: message || resBuy?.data?.Status || "success",
 					};
-					console.log({ cables: resBuy?.data }, nameType);
+					console.log(
+						{
+							cables: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+					if (resBuy?.data?.Status?.toLowerCase() === "failed") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							code: dataRes?.code,
+							description: `${type} ${
+								packagename ? packagename : ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+						let er = resBuy?.data?.api_response;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
 				} catch (error) {
 					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
@@ -1937,6 +1661,18 @@ export const buyCablesPlan = async (req, res) => {
 
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					
+						let message = resErr?.api_response?.split(". ");
+						dataRes = {
+							code:
+								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: resErr?.data?.ident,
+							message: Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
+						};
+					
 					var newTransactionFailed = new TransactionModel({
 						item_id,
 						provider: nameType,
@@ -1951,11 +1687,7 @@ export const buyCablesPlan = async (req, res) => {
 							packagename,
 							amount: factorPrice,
 							resData: resErr,
-							dataRes: {
-								code: resErr?.code === 424 ? 300 : 400,
-								reference: item_id,
-								msg: resErr?.error?.[0],
-							},
+							dataRes,
 						},
 						amount: factorPrice,
 						domain: req?.userDomain,
@@ -1969,12 +1701,12 @@ export const buyCablesPlan = async (req, res) => {
 								? wallet?.test_available
 								: wallet?.available,
 						status: false,
-						reference: resErr?.reference ? resErr?.reference : item_id,
-						statusText: resErr?.error?.[0] ? resErr?.error?.[0] : "failed",
+						reference: dataRes?.reference || item_id,
+						statusText: dataRes?.message || "failed",
+						code: dataRes?.code || 300,
 						description: `${type} ${
 							packagename ? packagename : ""
 						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
-						code: resErr?.code === 424 ? 300 : 400,
 					});
 					newTransactionFailed?.save();
 
@@ -1984,9 +1716,7 @@ export const buyCablesPlan = async (req, res) => {
 						: error?.message
 						? error?.message
 						: error;
-					await PendingTransactionModel.deleteMany(
-						{user: req?.user?._id}
-					);
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2201,9 +1931,7 @@ export const buyCablesPlan = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany(
-						newPendingTransaction?._id
-					);
+					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2314,9 +2042,7 @@ export const buyCablesPlan = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany(
-						newPendingTransaction?._id
-					);
+					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -2569,7 +2295,14 @@ export const buyCablesPlan = async (req, res) => {
 						msg: resBuy?.data?.response_description,
 						voucher: resBuy?.data?.purchased_code,
 					};
-					console.log({ cables: resBuy?.data }, nameType);
+					console.log(
+						{
+							cables: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
 
 					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
@@ -2697,9 +2430,7 @@ export const buyCablesPlan = async (req, res) => {
 
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany(
-						newPendingTransaction?._id
-					);
+					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -2913,9 +2644,7 @@ export const buyCablesPlan = async (req, res) => {
 
 					console.log({ errorAPI: resErr, message: error?.message }, "cables");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
-					await PendingTransactionModel.deleteMany(
-						newPendingTransaction?._id
-					);
+					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
