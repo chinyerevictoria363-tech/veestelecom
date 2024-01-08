@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import autopopulate from "mongoose-autopopulate";
+import paginator from "mongoose-paginate-v2";
 
+mongoose.plugin(paginator);
 mongoose.plugin(autopopulate);
 const { ObjectId } = mongoose.Schema;
 

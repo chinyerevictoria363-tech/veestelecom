@@ -992,196 +992,6 @@ export const buyElectricity = async (req, res) => {
 				}
 			}
 
-			// if (nameType === "honourworld") {
-			// 	try {
-			// 		resBuy = await axios.post(
-			// 			`https://api.honourworld.com/api/v1/purchase/disco`,
-			// 			{
-			// 				type,
-			// 				disco,
-			// 				phoneNumber: phoneNumber?.split(" ")?.join(""),
-			// 				amount,
-			// 				meterNo,
-			// 			},
-			// 			{
-			// 				headers: {
-			// 					Authorization: `Bearer ${
-			// 						tokenBiller?.apiKey
-			// 							? tokenBiller?.apiKey
-			// 							: process.env.HONOURWORLD_API_KEY
-			// 					}`,
-			// 				},
-			// 			}
-			// 		);
-			// 		console.log(
-			// 			{
-			// 				electricity: resBuy?.data,
-			// 				amount: factorPrice,
-			// 				email: req?.user?.email,
-			// 			},
-			// 			nameType
-			// 		);
-			// 		dataRes = {
-			// 			code:
-			// 				resBuy?.data?.status?.toString() === "200"
-			// 					? 200
-			// 					: resBuy?.data?.status?.toString() === "300"
-			// 					? 300
-			// 					: 400,
-			// 			reference: resBuy?.data?.reference
-			// 				? resBuy?.data?.reference
-			// 				: item_id,
-			// 			msg: resBuy?.data?.message,
-			// 		};
-
-			// 		if (resBuy?.data?.code?.toString() !== "200") {
-			// 			let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-			// 			let update1 =
-			// 				req?.userDomain === "test"
-			// 					? {
-			// 							test_available:
-			// 								Number(wallet2?.test_available) + Number(amount),
-			// 					  }
-			// 					: {
-			// 							available: Number(wallet2?.available) + Number(amount),
-			// 					  };
-			// 			await WalletModel.findOneAndUpdate(
-			// 				{ user: req?.user?._id },
-			// 				update1
-			// 			);
-			// 			var newTransactionFailed = new TransactionModel({
-			// 				item_id,
-			// 				transactionType: findPlanId?.categoryId,
-			// 				provider: nameType,
-			// 				user: req?.user?._id,
-			// 				type: "electricity",
-			// 				deviceProperties: req?.deviceInfo,
-			// 				properties: {
-			// 					disco,
-			// 					type,
-			// 					meterNo,
-			// 					phoneNumber,
-			// 					amount: factorPrice,
-			// 					resData: resBuy?.data,
-			// 					dataRes,
-			// 				},
-			// 				description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
-			// 				amount: factorPrice,
-			// 				domain: req?.userDomain,
-			// 				channel: req?.userAuth,
-			// 				prevBalance:
-			// 					req?.userDomain === "test"
-			// 						? wallet?.test_available
-			// 						: wallet?.available,
-			// 				balance:
-			// 					req?.userDomain === "test"
-			// 						? wallet?.test_available
-			// 						: wallet?.available,
-			// 				status: false,
-			// 				reference: resBuy?.data?.reference
-			// 					? resBuy?.data?.reference
-			// 					: item_id,
-			// 				statusText: resBuy?.data?.message
-			// 					? resBuy?.data?.message
-			// 					: "failed",
-			// 				code: dataRes?.code ? dataRes?.code : 300,
-			// 			});
-
-			// 			newTransactionFailed?.save();
-			// 			console.log({ errorAPI: resBuy?.data }, "electricity");
-			// 			let er = resBuy?.data?.message;
-			// 			return ErrorResponse(res, 400, null, null, null, {
-			// 				code: resBuy?.data?.code,
-			// 				reference: item_id,
-			// 				error: [
-			// 					{
-			// 						param: nameType,
-			// 						msg:
-			// 							er === "Server Error" || er?.includes("getaddrinfo")
-			// 								? `Service currently unavailable, try again later.${
-			// 										req?.user?.isAdmin
-			// 											? ` ${nameType?.toUpperCase()} returned ${er}`
-			// 											: ""
-			// 								  }`
-			// 								: er,
-			// 					},
-			// 				],
-			// 			});
-			// 		}
-			// 	} catch (error) {
-			// 		let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-			// 		let update1 =
-			// 			req?.userDomain === "test"
-			// 				? {
-			// 						test_available:
-			// 							Number(wallet2?.test_available) + Number(amount),
-			// 				  }
-			// 				: {
-			// 						available: Number(wallet2?.available) + Number(amount),
-			// 				  };
-			// 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-			// 		let resErr = error.response?.data;
-			// 		var newTransactionFailed = new TransactionModel({
-			// 			transactionType: findPlanId?.categoryId,
-			// 			provider: nameType,
-			// 			item_id,
-			// 			user: req?.user?._id,
-			// 			deviceProperties: req?.deviceInfo,
-			// 			type: "electricity",
-			// 			properties: {
-			// 				disco,
-			// 				type,
-			// 				meterNo,
-			// 				phoneNumber,
-			// 				amount: factorPrice,
-			// 				resData: resErr,
-			// 			},
-			// 			description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
-			// 			status: false,
-			// 			code: resErr?.code ? resErr?.code : 300,
-			// 			reference: resErr?.reference
-			// 				? resErr?.reference
-			// 				: getUniquePasscode(10),
-			// 			statusText: resErr?.message ? resErr?.message : "failed",
-			// 			amount,
-			// 			domain: req?.userDomain,
-			// 			channel: req?.userAuth,
-			// 			prevBalance:
-			// 				req?.userDomain === "test"
-			// 					? wallet?.test_available
-			// 					: wallet?.available,
-			// 			balance:
-			// 				req?.userDomain === "test"
-			// 					? wallet?.test_available
-			// 					: wallet?.available,
-			// 		});
-			// 		newTransactionFailed?.save();
-
-			// 		console.log(
-			// 			{ errorAPI: resErr, message: error?.message },
-			// 			"electricity"
-			// 		);
-			// 		let er = resErr?.message ? resErr?.message : error?.message;
-			// 		return ErrorResponse(res, 400, null, null, null, {
-			// 			code: resErr?.code,
-			// 			reference: item_id,
-			// 			error: [
-			// 				{
-			// 					param: `electricity-${nameType}`,
-			// 					msg:
-			// 						er === "Server Error" || er?.includes("getaddrinfo")
-			// 							? `Service currently unavailable, try again later.${
-			// 									req?.user?.isAdmin
-			// 										? ` ${nameType?.toUpperCase()} returned ${er}`
-			// 										: ""
-			// 							  }`
-			// 							: er,
-			// 				},
-			// 			],
-			// 		});
-			// 	}
-			// }
-
 			if (["teetop", "honourworld"]?.includes(nameType)) {
 				try {
 					let resOne = await axios.post(
@@ -1240,7 +1050,7 @@ export const buyElectricity = async (req, res) => {
 						msg: resBuy?.data?.message || resBuy?.data?.msg,
 					};
 
-					if (resBuy?.data?.code?.toString() !== "200") {
+					if (resBuy?.data?.code?.toString() === "300") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -1476,7 +1286,11 @@ export const buyElectricity = async (req, res) => {
 						nameType
 					);
 
-					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+					if (
+						!["delivered", "pending"]?.includes(
+							resBuy?.data?.content?.transactions?.status
+						)
+					) {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -1673,6 +1487,7 @@ export const buyElectricity = async (req, res) => {
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
+			code: dataRes?.code || 200,
 		});
 		newTransaction?.save();
 
@@ -1771,7 +1586,11 @@ export const buyElectricity = async (req, res) => {
 				findDiscoId?.disco
 			} electricity purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
-			)} for ${meterNo} successful`,
+			)} for ${meterNo} ${
+				newTransaction?.code?.toString() === "200"
+					? "was successful"
+					: "pending"
+			}`,
 			data:
 				req?.userAuth === "api"
 					? {

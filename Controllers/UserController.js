@@ -25,6 +25,7 @@ import ManualAccountModel from "../Models/ManualAccountModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -47,7 +48,7 @@ export const RegisterUser = async (req, res) => {
 		let { firstName, lastName, email, telephone, password, referral } =
 			req.body;
 
-console.log({ body: req?.body });
+		console.log({ body: req?.body });
 
 		let errArr = [];
 
@@ -417,11 +418,11 @@ export const LoginUser = async (req, res) => {
 			{ attempt: 0 },
 			{ new: true }
 		);
-console.log({ reqAuth: req?.userAuth, body: req?.body });
-let userJwt = await JwtToken.findOne({
-	user: userData?._id,
-	// channel: req?.userAuth,
-});
+		console.log({ reqAuth: req?.userAuth, body: req?.body });
+		let userJwt = await JwtToken.findOne({
+			user: userData?._id,
+			// channel: req?.userAuth,
+		});
 
 		if (userJwt) {
 			await JwtToken.findByIdAndUpdate(
@@ -460,7 +461,7 @@ let userJwt = await JwtToken.findOne({
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
 			)
 			.populate({
-				path: "avatar",
+				param: "avatar",
 				select: "url format type",
 				strictPopulate: false,
 			});
@@ -483,7 +484,7 @@ export const getReferrals = async (req, res) => {
 	try {
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 100,
 		};
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -505,41 +506,87 @@ export const getReferrals = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let find = { referee: req?.user?._id };
+		let find = { referee: req?.user?._id },
+			{ search } = req?.query;
 
 		if (
 			req?.user?.isAdmin &&
 			req?.userAuth === "webadmin" &&
 			req?.query?.allCases
-		)
+		) {
 			delete find.referee;
+		}
 
-		let features = new APIfeatures(
-			ReferralModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		if (search) {
+			let searchUsers = await UserModel.find({
+					$or: [
+						{
+							firstName: search,
+						},
+						{
+							lastName: search,
+						},
+						{ email: search },
+						{ telephone: search },
+					],
+				}),
+				users = [];
 
-		let data = await features.query.populate(
-			"user referee",
-			"firstName lastName email telephone"
-		);
+			for (let i = 0; i < searchUsers.length; i++) {
+				users?.push(searchUsers?.[i]?._id);
+			}
 
-		let totalData = await ReferralModel.find(find)?.countDocuments();
+			let find2 = [];
+			if (searchUsers?.length > 0) {
+				find2 = [...find2, { user: { $in: users } }];
+				if (
+					req?.user?.isAdmin &&
+					req?.userAuth === "webadmin" &&
+					req?.query?.allCases
+				) {
+					find2 = [...find2, { referee: { $in: users } }];
+				}
+			}
+			if (find2?.length > 0)
+				find = {
+					...find,
+					$or: [...find2],
+				};
+		}
 
-		let paginate = pagination(
-			totalData,
-			req?.query?.page,
-			req?.query?.limit,
-			data.length
-		);
+		// let features = new APIfeatures(
+		// 	ReferralModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
+
+		// let data = await features.query.populate(
+		// 	"user referee",
+		// 	"firstName lastName email telephone privilege"
+		// );
+
+		// let totalData = await ReferralModel.find(find)?.countDocuments();
+
+		// let paginate = pagination(
+		// 	totalData,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	data.length
+		// );
+		let paginator = await Paginator(ReferralModel, find, {
+			...req?.query,
+			populate: {
+				path: "user referee",
+				select: "firstName lastName email telephone privilege",
+			},
+			sort: "-createdAt",
+		});
 
 		res.json({
 			msg: "Referral retrieved successfully",
-			data,
-			paginate,
+			...paginator,
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -1164,7 +1211,7 @@ export const updateUserLogo = async (req, res) => {
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
 			)
 			.populate({
-				path: "avatar",
+				param: "avatar",
 				select: "url format type",
 				strictPopulate: false,
 			});
@@ -1256,7 +1303,7 @@ export const updateUserProfile = async (req, res) => {
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
 			)
 			.populate({
-				path: "avatar",
+				param: "avatar",
 				select: "url format type",
 				strictPopulate: false,
 			});
@@ -1381,7 +1428,8 @@ export const getUsers = async (req, res) => {
 			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
-		let { search, type, nocgbalance } = req?.query;
+		let { search, type, activeStatus, statusText, startDate, endDate } =
+			req?.query;
 
 		let typeArr = [
 			"superadmin",
@@ -1406,87 +1454,177 @@ export const getUsers = async (req, res) => {
 
 		let find = { privilege: type };
 
-		if (search) {
-			find = {
-				...find,
-				$or: [
-					{
-						firstName: { $regex: search, $options: "i" },
-					},
-					{
-						lastName: { $regex: search, $options: "i" },
-					},
-					{ email: { $regex: search, $options: "i" } },
-					{ telephone: { $regex: search, $options: "i" } },
-				],
-			};
-		}
+		if (startDate || endDate) {
+			if (moment(startDate).isValid() || moment(endDate).isValid()) {
+				let createdAt = {};
 
-		let features = new APIfeatures(
-			UserModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+				if (moment(startDate).isValid()) {
+					let today = moment(startDate).utcOffset("+0100");
+					let date = today.toISOString();
 
-		let data = await features.query
-				.select("-password -token")
-				.populate("wallet"),
-			returnData = [];
-
-		if (!nocgbalance)
-			for (let d = 0; d < data.length; d++) {
-				let cgBalance = [];
-
-				if (
-					["reseller"]?.includes(data?.[d]?.privilege) ||
-					data?.[d]?.isAdmin
-				) {
-					let cgWallet = await CgBalanceModel.find({
-						user: data?.[d]?._id,
-					});
-
-					if (cgWallet?.length > 0) {
-						for (let c = 0; c < cgWallet.length; c++) {
-							let datum = {
-								[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
-							};
-							cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
-						}
-					}
+					createdAt = {
+						...createdAt,
+						$gte: date,
+					};
 				}
 
-				let datum = {
-					...data?.[d]?._doc,
-					wallet: {
-						...data?.[d]?._doc?.wallet?._doc,
-						cgBalance,
-						wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
-					},
+				if (moment(endDate).isValid()) {
+					let today = moment(endDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$lt: date,
+					};
+				}
+
+				find = {
+					...find,
+					createdAt,
 				};
-				returnData?.push(datum);
+			}
+		}
+
+		if (search) {
+			let searchWallet = await WalletModel.findOne({ wallet_id: search }),
+				find2 = [
+					{
+						firstName: search,
+					},
+					{
+						lastName: search,
+					},
+					{ email: search },
+					{ telephone: search },
+				];
+
+			if (searchWallet) {
+				find2 = [...find2, { wallet: searchWallet?._id }];
 			}
 
-		let totalData = await UserModel.find(find)?.countDocuments();
+			find = {
+				...find,
+				$or: find2,
+			};
+		}
+		if (
+			statusText &&
+			["pending", "suspended", "activated"]?.includes(statusText?.toLowerCase())
+		) {
+			find.statusText = statusText?.toLowerCase();
+		}
+		if (
+			activeStatus &&
+			["dormant", "active", "inactive"]?.includes(activeStatus?.toLowerCase())
+		) {
+			find.activeStatus = activeStatus?.toLowerCase();
+		}
 
-		let paginate = pagination(
-			totalData,
-			req?.query?.page,
-			req?.query?.limit,
-			data.length
-		);
+		let paginator = await Paginator(UserModel, find, {
+			...req?.query,
+			select: "-password -token",
+			populate: "wallet",
+			sort: "-createdAt",
+		});
+		// let features = new APIfeatures(
+		// 	UserModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let main = {
-			data: !nocgbalance ? returnData : data,
-			paginate,
-			search,
-		};
+		// let data = await features.query
+		// 	.select("-password -token")
+		// 	.populate("wallet");
+
+		// // if (!nocgbalance)
+		// // 	for (let d = 0; d < data.length; d++) {
+		// // 		let cgBalance = [];
+
+		// // 		if (["agent"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
+		// // 			let cgWallet = await CgBalanceModel.find({
+		// // 				user: data?.[d]?._id,
+		// // 			});
+
+		// // 			if (cgWallet?.length > 0) {
+		// // 				for (let c = 0; c < cgWallet.length; c++) {
+		// // 					let datum = {
+		// // 						[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+		// // 					};
+		// // 					cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+		// // 				}
+		// // 			}
+		// // 		}
+		// // 		let today = moment();
+		// // 		let dateInactive = today
+		// // 				?.subtract(
+		// // 					usecase?.[0]?.inactiveAccountMetricsValue || 1,
+		// // 					usecase?.[0]?.inactiveAccountMetricsType || "month"
+		// // 				)
+		// // 				.toISOString(),
+		// // 			dateDormant = today
+		// // 				?.subtract(
+		// // 					usecase?.[0]?.dormantAccountMetricsValue || 1,
+		// // 					usecase?.[0]?.dormantAccountMetricsType || "month"
+		// // 				)
+		// // 				.toISOString(),
+		// // 			find2 = {
+		// // 				createdAt: {
+		// // 					$gte: dateDormant,
+		// // 				},
+		// // 				user: data?.[d]?._id,
+		// // 			},
+		// // 			find3 = {
+		// // 				createdAt: {
+		// // 					$gte: dateInactive,
+		// // 				},
+		// // 				user: data?.[d]?._id,
+		// // 			},
+		// // 			activeStatus = "active",
+		// // 			transDormant = await TransactionModel.find(find2),
+		// // 			transInactive = await TransactionModel.find(find3),
+		// // 			lastActive = await TransactionModel.findOne({ user: data?.[d]?._id });
+
+		// // 		if (transDormant?.length === 0) activeStatus = "dormant";
+		// // 		else if (transInactive?.length === 0) activeStatus = "inactive";
+
+		// // 		let datum = {
+		// // 			...data?.[d]?._doc,
+		// // 			wallet: {
+		// // 				...data?.[d]?._doc?.wallet?._doc,
+		// // 				cgBalance,
+		// // 				wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+		// // 			},
+		// // 			activeStatus,
+		// // 			activeDate: lastActive ? lastActive?.createdAt : null,
+		// // 		};
+		// // 		returnData?.push(datum);
+		// // 	}
+
+		// let totalData = await UserModel.find(find)?.countDocuments();
+
+		// let paginate = pagination(
+		// 	totalData,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	data.length
+		// );
+
+		let newFilter = `${statusText ? `&statusText=${statusText}` : ""}${
+			activeStatus ? `&activeStatus=${activeStatus}` : ""
+		}${startDate ? `&startDate=${startDate}` : ""}${
+			endDate ? `&endDate=${endDate}` : ""
+		}`;
+
+		let main = paginator;
+
+		main.search = search || newFilter;
 
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 5
+		// 	60 * 5
 		// );
 
 		res.json(main);
@@ -1623,7 +1761,7 @@ export const getUsersWalletPurchase = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { type } = req?.query,
+		let { type, search } = req?.query,
 			{ user } = req?.params;
 
 		let typeArr = ["purchase", "wallet"];
@@ -1644,29 +1782,106 @@ export const getUsersWalletPurchase = async (req, res) => {
 
 		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
 
+		let find = { user };
+		if (type === "wallet") find = { ...find, title: "wallet" };
+
+		if (search) {
+			let find2 = [
+				{
+					item_id: search,
+				},
+				{
+					description: { $regex: search, $options: "i" },
+				},
+				{
+					statusText: { $regex: search, $options: "i" },
+				},
+			];
+			if (type !== "wallet") {
+				find2 = [
+					...find2,
+					{
+						reference: { $regex: search, $options: "i" },
+					},
+					{
+						transactionType: { $regex: search, $options: "i" },
+					},
+					{
+						provider: { $regex: search, $options: "i" },
+					},
+				];
+			}
+			if (!isNaN(search)) {
+				find2 = [
+					...find2,
+					{
+						prevBalance: search,
+					},
+					{
+						balance: search,
+					},
+					{
+						amount: search,
+					},
+				];
+			}
+			find = {
+				...find,
+				$or: [...find2],
+			};
+		}
+
+		let paginator;
+
 		if (type === "purchase")
-			var purchaseHistory = await TransactionModel.find({
-				user,
-			})
-				.populate("user", "avatar lastName firstName email telephone")
-				.sort("-createdAt");
+			paginator = await Paginator(TransactionModel, find, {
+				...req?.query,
+				select: `${req?.user?.isAdmin ? "" : "-profit"}`,
+				populate: [
+					{ path: "commission", select: "amount" },
+					,
+					{
+						path:
+							req?.user?.isAdmin && req?.userAuth === "admin"
+								? "user authorizer"
+								: "user",
+						select: "firstName lastName email telephone privilege",
+					},
+				],
+				sort: "-createdAt",
+				pagination: "not",
+			});
 		if (type === "wallet")
-			var walletHistory = await WalletHistory.find({
-				user,
-				title: "wallet",
-			})
-				.populate("user", "avatar lastName firstName email telephone")
-				.sort("-createdAt");
+			paginator = await Paginator(WalletHistory, find, {
+				...req?.query,
+				populate: [
+					{
+						path: "authorizer",
+						select: "lastName firstName email privilege telephone",
+						strictPopulate: false,
+					},
+					{
+						path: "user",
+						select: "lastName firstName email privilege telephone wallet",
+						strictPopulate: false,
+						populate: { path: "wallet", select: "wallet_id" },
+					},
+					{ path: "transaction", select: "type properties" },
+				],
+				sort: "-createdAt",
+				pagination: "not",
+			});
 
 		let main = {
 			msg: `${findThisIn?.lastName} ${type} history retrieved successfully`,
-			data: type === "wallet" ? walletHistory : purchaseHistory,
+			...paginator,
+			search,
 		};
 
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 5
+		// 	60 * 5
 		// );
 
 		res.json(main);
@@ -2158,7 +2373,7 @@ export const getAllUsers = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { search, nocgbalance } = req?.query;
+		let { search } = req?.query;
 
 		let find = {};
 
@@ -2167,66 +2382,104 @@ export const getAllUsers = async (req, res) => {
 				...find,
 				$or: [
 					{
-						firstName: { $regex: search, $options: "i" },
+						firstName: search,
 					},
 					{
-						lastName: { $regex: search, $options: "i" },
+						lastName: search,
 					},
-					{ email: { $regex: search, $options: "i" } },
-					{ telephone: { $regex: search, $options: "i" } },
+					{ email: search },
+					{ telephone: search },
 				],
 			};
 		}
 
-		let data = await UserModel.find(find)
-				.select("-password -token")
-				.populate("wallet")
-				.sort("-createdAt"),
-			returnData = [];
+		// let data = await UserModel.find(find)
+		// 		.select("-password -token")
+		// 		.populate("wallet")
+		// 		.sort("-createdAt"),
+		// 	returnData = [];
 
-		if (!nocgbalance)
-			for (let d = 0; d < data.length; d++) {
-				let cgBalance = [];
+		let paginator = await Paginator(UserModel, find, {
+			...req?.query,
+			select: "-password -token",
+			populate: "wallet",
+			sort: "-createdAt",
+			pagination: "not",
+		});
 
-				if (
-					["reseller"]?.includes(data?.[d]?.privilege) ||
-					data?.[d]?.isAdmin
-				) {
-					let cgWallet = await CgBalanceModel.find({
-						user: data?.[d]?._id,
-					});
+		// if (!nocgbalance)
+		// 	for (let d = 0; d < data.length; d++) {
+		// 		let cgBalance = [];
 
-					if (cgWallet?.length > 0) {
-						for (let c = 0; c < cgWallet.length; c++) {
-							let datum = {
-								[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
-							};
-							cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
-						}
-					}
-				}
+		// 		if (["agent"]?.includes(data?.[d]?.privilege) || data?.[d]?.isAdmin) {
+		// 			let cgWallet = await CgBalanceModel.find({
+		// 				user: data?.[d]?._id,
+		// 			});
 
-				let datum = {
-					...data?.[d]?._doc,
-					wallet: {
-						...data?.[d]?._doc?.wallet?._doc,
-						cgBalance,
-						wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
-					},
-				};
-				returnData?.push(datum);
-			}
+		// 			if (cgWallet?.length > 0) {
+		// 				for (let c = 0; c < cgWallet.length; c++) {
+		// 					let datum = {
+		// 						[cgWallet?.[c]?.category?.categoryId]: cgWallet?.[c]?.volume,
+		// 					};
+		// 					cgBalance?.push(req?.userAuth === "api" ? datum : cgWallet?.[c]);
+		// 				}
+		// 			}
+		// 		}
+		// 		let today = moment();
+		// 		let dateInactive = today
+		// 				?.subtract(
+		// 					usecase?.[0]?.inactiveAccountMetricsValue || 1,
+		// 					usecase?.[0]?.inactiveAccountMetricsType || "month"
+		// 				)
+		// 				.toISOString(),
+		// 			dateDormant = today
+		// 				?.subtract(
+		// 					usecase?.[0]?.dormantAccountMetricsValue || 1,
+		// 					usecase?.[0]?.dormantAccountMetricsType || "month"
+		// 				)
+		// 				.toISOString(),
+		// 			find2 = {
+		// 				createdAt: {
+		// 					$gte: dateDormant,
+		// 				},
+		// 				user: data?.[d]?._id,
+		// 			},
+		// 			find3 = {
+		// 				createdAt: {
+		// 					$gte: dateInactive,
+		// 				},
+		// 				user: data?.[d]?._id,
+		// 			},
+		// 			activeStatus = "active",
+		// 			transDormant = await TransactionModel.find(find2),
+		// 			transInactive = await TransactionModel.find(find3),
+		// 			lastActive = await TransactionModel.findOne({ user: data?.[d]?._id });
+
+		// 		if (transDormant?.length === 0) activeStatus = "dormant";
+		// 		else if (transInactive?.length === 0) activeStatus = "inactive";
+
+		// 		let datum = {
+		// 			...data?.[d]?._doc,
+		// 			wallet: {
+		// 				...data?.[d]?._doc?.wallet?._doc,
+		// 				cgBalance,
+		// 				wallet_pin: data?.[d]?.wallet?.wallet_pin ? true : false,
+		// 			},
+		// 			activeStatus,
+		// 			activeDate: lastActive ? lastActive?.createdAt : null,
+		// 		};
+		// 		returnData?.push(datum);
+		// }
 
 		let main = {
-			result: data?.length,
-			data: !nocgbalance ? returnData : data,
+			...paginator,
 			search,
 		};
 
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 5
+		// 	60 * 5
 		// );
 
 		res.json(main);

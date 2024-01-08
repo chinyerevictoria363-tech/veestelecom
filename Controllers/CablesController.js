@@ -228,7 +228,7 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				[ "teetop", "honourworld"]?.includes(
+				["teetop", "honourworld"]?.includes(
 					checkDSTV?.biller?.billerId?.toLowerCase()
 				)
 			) {
@@ -257,7 +257,6 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
@@ -266,10 +265,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/vtpass`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -324,7 +322,11 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())) {
+			if (
+				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
+					checkGOTV?.biller?.billerId?.toLowerCase()
+				)
+			) {
 				try {
 					var resp = await axios.get(
 							`${
@@ -356,10 +358,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/uzobest`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -383,10 +384,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/vtpass`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -403,32 +403,31 @@ export const getCablesPlan = async (req, res) => {
 				["honourworld", "teetop"]?.includes(
 					checkGOTV?.biller?.billerId?.toLowerCase()
 				)
-			)
-				{
-					try {
-						var resp = await axios.get(
-								`${
-									req?.headers.host?.includes("localhost") ? "http" : "https"
-								}://${
-									req?.headers.host
-								}/api/v1/biller/${checkGOTV?.biller?.billerId?.toLowerCase()}`,
-								{
-									headers: {
-										"Authorization": req.header("Authorization"),
-										"InApp": req?.header("Authorization"),
-										"frontend-source": req?.header("frontend-source"),
-									},
-								}
-							),
-							data = resp?.data;
-						returnData = {
-							...returnData,
-							gotv: data?.data?.cables?.packages?.gotv,
-						};
-					} catch (error) {
-						console.log({ error });
-					}
+			) {
+				try {
+					var resp = await axios.get(
+							`${
+								req?.headers.host?.includes("localhost") ? "http" : "https"
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkGOTV?.biller?.billerId?.toLowerCase()}`,
+							{
+								headers: {
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
+								},
+							}
+						),
+						data = resp?.data;
+					returnData = {
+						...returnData,
+						gotv: data?.data?.cables?.packages?.gotv,
+					};
+				} catch (error) {
+					console.log({ error });
 				}
+			}
 		}
 
 		if (!type || type?.toLowerCase() === "startimes") {
@@ -510,10 +509,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/uzobest`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -537,10 +535,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v1/biller/vtpass`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -634,10 +631,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v2/biller/honourworld`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -660,10 +656,9 @@ export const getCablesPlan = async (req, res) => {
 							}://${req?.headers.host}/api/v2/biller/vtpass`,
 							{
 								headers: {
-									Authorization: req.header("Authorization"),
-									InApp: req?.header("Authorization"),
-						"frontend-source": req?.header("frontend-source")
-
+									"Authorization": req.header("Authorization"),
+									"InApp": req?.header("Authorization"),
+									"frontend-source": req?.header("frontend-source"),
 								},
 							}
 						),
@@ -691,11 +686,11 @@ export const getCablesPlan = async (req, res) => {
 			data: type ? typeRes : returnData,
 		};
 
-		// let success = client.set(
-		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-		// 	main,
-		// 	60 * 60 * 60
-		// );
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 30
+		);
 
 		res.json(main);
 	} catch (error) {
@@ -992,14 +987,14 @@ export const buyCablesPlan = async (req, res) => {
 				"category"
 			);
 
-			if (req?.user?.privilege !== "superadmin")
-				if (findPlanId?.enabler !== "enable")
-					return ErrorResponse(
-						res,
-						400,
-						"Service is not available at the moment, kindly check back later",
-						"enabler"
-					);
+		if (req?.user?.privilege !== "superadmin")
+			if (findPlanId?.enabler !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"Service is not available at the moment, kindly check back later",
+					"enabler"
+				);
 
 		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 		let todayInit = moment(moment().subtract(timer, "minutes"));
@@ -1550,7 +1545,8 @@ export const buyCablesPlan = async (req, res) => {
 							},
 						}
 					);
-					let message = resBuy?.data?.api_response?.split(". ");dataRes = {
+					let message = resBuy?.data?.api_response?.split(". ");
+					dataRes = {
 						code:
 							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
@@ -1662,17 +1658,16 @@ export const buyCablesPlan = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "cables", nameType);
-					
-						let message = resErr?.api_response?.split(". ");
-						dataRes = {
-							code:
-								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
-							reference: resErr?.data?.ident,
-							message: Array?.isArray(message)
-								? message?.[0] || message?.toString()
-								: resErr?.api_response || resErr?.data?.Status || "failed",
-						};
-					
+
+					let message = resErr?.api_response?.split(". ");
+					dataRes = {
+						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: resErr?.data?.ident,
+						message: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
+					};
+
 					var newTransactionFailed = new TransactionModel({
 						item_id,
 						provider: nameType,
@@ -1756,7 +1751,7 @@ export const buyCablesPlan = async (req, res) => {
 									phone: smartCardNo,
 									type: type?.toUpperCase(),
 									package: packagename,
-									subscriptionType: code,
+									subscriptionType: productsCode,
 									subscriptionPeriod: 1,
 							  }
 							: {
@@ -2304,7 +2299,11 @@ export const buyCablesPlan = async (req, res) => {
 						nameType
 					);
 
-					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+					if (
+						!["delivered", "pending"]?.includes(
+							resBuy?.data?.content?.transactions?.status
+						)
+					) {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -2508,7 +2507,7 @@ export const buyCablesPlan = async (req, res) => {
 						msg: resBuy?.data?.message || resBuy?.data?.msg,
 					};
 
-					if (resBuy?.data?.code?.toString() !== "200") {
+					if (resBuy?.data?.code?.toString() === "300") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -2716,7 +2715,7 @@ export const buyCablesPlan = async (req, res) => {
 			domain: req?.userDomain,
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
-			code: 200,
+			code: dataRes?.code || 200,
 			transactionType: findPlanId?.categoryId,
 		});
 		newTransaction?.save();
@@ -2877,7 +2876,11 @@ export const buyCablesPlan = async (req, res) => {
 				Number(factorPrice).toFixed(2)
 			)} ${
 				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
-			} to ${smartCardNo} successful`,
+			} to ${smartCardNo} ${
+				newTransaction?.code?.toString() === "200"
+					? "was successful"
+					: "pending"
+			}`,
 			data:
 				req?.userAuth === "api"
 					? {

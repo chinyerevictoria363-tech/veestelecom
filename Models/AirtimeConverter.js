@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import paginator from "mongoose-paginate-v2";
+
+mongoose.plugin(paginator);
 const { ObjectId } = mongoose.Schema;
 
 const AirtimeConverterSchema = new mongoose.Schema(
@@ -22,6 +25,7 @@ const AirtimeConverterSchema = new mongoose.Schema(
 		},
 		domain: { type: String, default: "live" },
 		channel: { type: String, default: "auth" },
+		authorizer: { type: ObjectId, ref: "User" },
 	},
 	{ timestamps: true }
 );

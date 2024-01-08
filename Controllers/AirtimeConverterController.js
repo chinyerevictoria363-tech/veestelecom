@@ -17,6 +17,7 @@ import WalletModel from "../Models/WalletModel.js";
 import { client } from "../Server.js";
 import moment from 'moment'
 import NotificationModel from "../Models/NotificationModel.js";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 export const getBankAccountName = async (req, res) => {
 	try {
@@ -26,7 +27,8 @@ export const getBankAccountName = async (req, res) => {
 				error: errors.array(),
 			});
 		let { account_number, bank_code } = req?.body;
-		let res1;
+		let res1, mainError, mainMonError;
+		console.log({ body: req?.body }, "validator");
 		try {
 			res1 = await axios.get(
 				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
@@ -34,15 +36,14 @@ export const getBankAccountName = async (req, res) => {
 					baseURL: "https://api.paystack.co",
 					headers: {
 						Authorization: `Bearer ${
-							process.env.PAYSTACK_KEY
-								? process.env.PAYSTACK_KEY
-								: process.env.TEMP_PAYSTACK_KEY
+							process.env.PAYSTACK_KEY || process.env.TEMP_PAYSTACK_KEY
 						}`,
 					},
 				}
 			);
 		} catch (error) {
-			console.log({ errorPaystack: error.response?.data });
+			mainError = error.response?.data;
+			console.log({ errorPaystack: mainError });
 			// return ErrorResponse(
 			// 	res,
 			// 	400,
@@ -92,6 +93,7 @@ export const getBankAccountName = async (req, res) => {
 				} catch (error) {
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
+					mainMonError = error.response?.data;
 					// return ErrorResponse(
 					// 	res,
 					// 	400,
@@ -102,6 +104,16 @@ export const getBankAccountName = async (req, res) => {
 				}
 			}
 		}
+
+		if (!res1 && !resMon)
+			return ErrorResponse(
+				res,
+				400,
+				mainError?.responseMessage ||
+					mainMonError?.message ||
+					"Request could not be processed, please try again later",
+				"validator"
+			);
 
 		res.json({
 			data: res1
@@ -173,9 +185,18 @@ export const getConverterHistory = async (req, res) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let { user } = req?.params;
 
-		let find = req?.user?.isAdmin && req?.userAuth === 'webadmin' ? {} : { user: req?.user?._id };
+		req.query = {
+			...req?.query,
+			limit: req?.query?.limit ? req?.query?.limit : 100,
+		};
+		let { user } = req?.params,
+			{ search, startDate, endDate } = req?.query;
+
+		let find =
+			req?.user?.isAdmin && req?.userAuth === "webadmin"
+				? {}
+				: { user: req?.user?._id };
 
 		if (user) {
 			let checkId = isValidObjectId(user);
@@ -186,29 +207,143 @@ export const getConverterHistory = async (req, res) => {
 			find = { ...find, user };
 		}
 
-		let features = new APIfeatures(
-			AirtimeConverter.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		if (startDate || endDate) {
+			if (moment(startDate).isValid() || moment(endDate).isValid()) {
+				let createdAt = {};
 
-		let data = await features.query.populate("user");
+				if (moment(startDate).isValid()) {
+					let today = moment(startDate).utcOffset("+0100");
+					let date = today.toISOString();
 
-		let totalData = await AirtimeConverter.find(find);
+					createdAt = {
+						...createdAt,
+						$gte: date,
+					};
+				}
 
-		let paginate = pagination(
-			totalData?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			data?.length
-		);
+				if (moment(endDate).isValid()) {
+					let today = moment(endDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$lt: date,
+					};
+				}
+
+				find = {
+					...find,
+					createdAt,
+				};
+			}
+		}
+
+		if (search) {
+			let find2 = [
+				{
+					item_id: search,
+				},
+				{
+					reference: { $regex: search, $options: "i" },
+				},
+				{
+					bank_name: { $regex: search, $options: "i" },
+				},
+				{
+					account_number: { $regex: search, $options: "i" },
+				},
+				{
+					account_name: { $regex: search, $options: "i" },
+				},
+				{
+					network: { $regex: search, $options: "i" },
+				},
+				{
+					credit_mode: { $regex: search, $options: "i" },
+				},
+				{
+					statusText: { $regex: search, $options: "i" },
+				},
+			];
+			if (!isNaN(search)) {
+				find2 = [
+					...find2,
+					{
+						returnAmount: search,
+					},
+					{
+						amount: search,
+					},
+				];
+			}
+			if (req?.user?.isAdmin && req?.userAuth === "webadmin") {
+				let searchUsers = await UserModel.find({
+						$or: [
+							{
+								firstName: { $regex: search, $options: "i" },
+							},
+							{
+								lastName: { $regex: search, $options: "i" },
+							},
+							{ email: { $regex: search, $options: "i" } },
+							{ telephone: { $regex: search, $options: "i" } },
+						],
+					}),
+					users = [];
+
+				for (let i = 0; i < searchUsers.length; i++) {
+					users?.push(searchUsers?.[i]?._id);
+				}
+
+				if (searchUsers?.length > 0)
+					find2 = [...find2, { user: { $in: users } }];
+			}
+			find = {
+				...find,
+				$or: [...find2],
+			};
+		}
+
+		// let features = new APIfeatures(
+		// 	AirtimeConverter.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
+
+		// let data = await features.query.populate(
+		// 	auth?.user?.isAdmin && req?.userAuth === "webadmin"
+		// 		? "user authorizer"
+		// 		: "user",
+		// 	"firstName lastName email telephone privilege isAdmin"
+		// );
+
+		// let totalData = await AirtimeConverter.find(find)?.countDocuments();
+
+		// let paginate = pagination(
+		// 	totalData,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	data?.length
+		// );
+
+		let paginator = await Paginator(AirtimeConverter, find, {
+			...req?.query,
+			populate: {
+				path:
+					req?.user?.isAdmin && req?.userAuth === "webadmin"
+						? "user authorizer"
+						: "user",
+				select: "firstName lastName email telephone privilege",
+			},
+			sort: "-createdAt",
+		});
 
 		res.json({
 			msg: "Airtime conversion successfully retrieved",
-			data,
-			paginate,
+			...paginator,
+			search,
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -329,7 +464,7 @@ export const addConversion = async (req, res) => {
 			commission = Number(send_number?.percentage) / 100;
 
 		returnAmount = Number(commission) * Number(amount);
-		console.log({ send_number, returnAmount, commission });
+
 		var newConvert = new AirtimeConverter({
 			reference,
 			bank_name,
@@ -342,6 +477,7 @@ export const addConversion = async (req, res) => {
 			number_sent_to: send_number?.telephone,
 			credit_mode,
 			returnAmount: Number(returnAmount),
+			channel: req?.userAuth,
 		});
 
 		await newConvert?.save();
@@ -508,20 +644,23 @@ export const successUpdate = async (req, res) => {
 		if (findId?.status)
 			return ErrorResponse(res, 400, "Conversion already completed", "status");
 
+		if (findId?.statusText === "declined")
+			return ErrorResponse(res, 400, "Conversion already declined", "status");
+
 		if (findId?.credit_mode === "wallet") {
 			var findWallet = await WalletModel.findOne({ user: findId?.user });
 			let percentageFind = await ConversionNumber.findOne({
 				network: findId?.network?.toUpperCase(),
 			});
 			try {
-				let today = moment(moment().subtract(24, "hours"));
-				let date = today.toISOString();
-		var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
-			user: findId?.user,
-			title: "wallet",
-			createdAt: {
-									$gte: date,
-								},
+				let today = moment();
+				let date = today.startOf("day").toISOString();
+				var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+					user: findId?.user,
+					title: "wallet",
+					createdAt: {
+						$gte: date,
+					},
 				});
 			} catch (error) {
 				console.log({ error: error.message });
@@ -551,6 +690,7 @@ export const successUpdate = async (req, res) => {
 				channel: req?.userAuth,
 				item_id: wallet_item_id,
 				data: findId,
+				authorizer: req?.user?._id,
 			});
 			await newWallet?.save();
 			let update =
@@ -568,6 +708,7 @@ export const successUpdate = async (req, res) => {
 			{
 				status: true,
 				statusText: "delivered",
+				authorizer: req?.user?._id,
 			},
 			{ new: true }
 		);
@@ -629,6 +770,7 @@ export const declinedUpdate = async (req, res) => {
 				status: false,
 				statusText: "declined",
 				reason,
+				authorizer: req?.user?._id,
 			},
 			{ new: true }
 		);

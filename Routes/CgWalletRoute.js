@@ -9,10 +9,8 @@ import {
 import CgWalletModel from "../Models/CgWalletModel.js";
 import { check, query, validationResult } from "express-validator";
 import {
-	APIfeatures,
 	ErrorResponse,
 	numberWithCommas,
-	pagination,
 } from "../Middlewares/ClassExports.cjs";
 import CategoryModel from "../Models/CategoryModel.js";
 import NetworkModel from "../Models/NetworkModel.js";
@@ -23,9 +21,10 @@ import WalletHistory from "../Models/WalletHistory.js";
 import CgHistoryModel from "../Models/CgHistoryModel.js";
 import UserModel from "../Models/UserModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
-import { client } from "../Server.js";
+// import { client } from "../Server.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import moment from "moment";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 const router = express.Router();
 export let valueArr = ["disable", "enable"],
@@ -95,7 +94,7 @@ router
 	.get(UserAuth, async (req, res) => {
 		try {
 			let find = {};
-			if (!req?.user?.isAdmin || req?.userAuth !== "web admin")
+			if (!req?.user?.isAdmin || req?.userAuth !== "webadmin")
 				find = { enabler: "enable" };
 			let cgWallet = await CgWalletModel.find(find);
 			res.json({ msg: "Cg Wallet retrieved successfully", data: cgWallet });
@@ -442,9 +441,9 @@ router
 						res,
 						404,
 						`Insufficient wallet amount of NGN ${numberWithCommas(
-							checkCgWallet?.amount
+							Number(checkCgWallet?.amount).toFixed(2)
 						)}, your current wallet balance is: NGN ${numberWithCommas(
-							wallet?.available
+							Number(wallet?.available).toFixed(2)
 						)}`,
 						"amount"
 					);
@@ -520,6 +519,11 @@ router
 					)} ${checkCgWallet?.size} of NGN ${numberWithCommas(
 						checkCgWallet?.amount
 					)}`;
+
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{ $addToSet: { cgBalance: findCgBalance?._id } }
+				);
 
 				var newWallet1 = new CgHistoryModel({
 					user: req?.user?._id,
@@ -708,6 +712,11 @@ router
 						volume
 					)} ${size}`;
 
+				await WalletModel.findOneAndUpdate(
+					{ user },
+					{ $addToSet: { cgBalance: findCgBalance?._id } }
+				);
+
 				var newWallet1 = new CgHistoryModel({
 					user,
 					prevBalance: findCgBalance?.volume,
@@ -720,6 +729,7 @@ router
 					channel: req?.userAuth,
 					deviceProperties: req?.deviceInfo,
 					item_id: cgwallet_item_id,
+					authorizer: req?.user?._id,
 				});
 				await newWallet1?.save();
 
@@ -876,6 +886,11 @@ router
 						volume
 					)} ${size}`;
 
+				await WalletModel.findOneAndUpdate(
+					{ user },
+					{ $addToSet: { cgBalance: findCgBalance?._id } }
+				);
+
 				var newWallet1 = new CgHistoryModel({
 					user,
 					prevBalance: findCgBalance?.volume,
@@ -888,6 +903,7 @@ router
 					channel: req?.userAuth,
 					deviceProperties: req?.deviceInfo,
 					item_id: cgwallet_item_id,
+					authorizer: req?.user?._id,
 				});
 				await newWallet1?.save();
 
@@ -914,279 +930,6 @@ router
 			}
 		}
 	);
-// .put(
-// 	UserAuth,
-// 	UserNonApiAuth,
-// 	UserActive,
-// 	UserAdminAuth,
-// 	CgWalletCreditDebitPermission,
-// 	[
-// 		check("cgwallet", "CgWallet id is required").isMongoId(),
-// 		check("user", "User id is required").isMongoId(),
-// 	],
-// 	async (req, res) => {
-// 		try {
-// 			let errors = validationResult(req);
-// 			if (!errors.isEmpty()) {
-// 				return res.status(400).json({
-// 					error: errors.array(),
-// 				});
-// 			}
-// 			let { cgwallet, user } = req?.body;
-
-// 			let checkId = isValidObjectId(cgwallet);
-// 			if (!checkId) {
-// 				return ErrorResponse(res, 400, "CgWallet not found", "cgwallet");
-// 			}
-
-// 			let checkCgWallet = await CgWalletModel.findById(cgwallet);
-// 			if (!checkCgWallet) {
-// 				return ErrorResponse(res, 404, "CgWallet not found", "cgwallet");
-// 			}
-
-// 			let checkIdUser = isValidObjectId(user);
-// 			if (!checkIdUser) {
-// 				return ErrorResponse(res, 400, "User not found", "user");
-// 			}
-
-// 			let checkCgWalletUser = await UserModel.findOne({
-// 				_id: user,
-// 				privilege: { $in: ["reseller", "topuser", "agent"] },
-// 			});
-// 			if (!checkCgWalletUser) {
-// 				return ErrorResponse(res, 404, "User not found", "user");
-// 			}
-
-// 			let datum = {
-// 				category: checkCgWallet?.category?._id,
-// 				network: checkCgWallet?.network?._id,
-// 				user: checkCgWalletUser?._id,
-// 			};
-// 			let today = moment();
-// 			let date = today.startOf("day").toISOString();
-// 			try {
-// 				var cgwallet_item_id = await getSerialNo(
-// 					res,
-// 					CgHistoryModel,
-// 					"CG|W",
-// 					{
-// 						user: checkCgWalletUser?._id,
-// 						title: "wallet",
-// 						createdAt: {
-// 							$gte: date,
-// 						},
-// 					}
-// 				);
-// 			} catch (error) {
-// 				console.log({ error: error.message });
-// 				return ErrorResponse(res, 400, error.message);
-// 			}
-
-// 			let findCgBalance = await CgBalanceModel.findOne(datum);
-
-// 			let volume;
-
-// 			if (checkCgWallet?.size === "GB") volume = checkCgWallet?.volume;
-// 			else if (checkCgWallet?.size === "MB")
-// 				volume = checkCgWallet?.volume / 1000;
-// 			else if (checkCgWallet?.size === "TB")
-// 				volume = checkCgWallet?.volume * 1000;
-
-// 			if (findCgBalance) {
-// 				await CgBalanceModel.findByIdAndUpdate(findCgBalance?._id, {
-// 					volume: Number(Number(findCgBalance?.volume) + Number(volume)),
-// 				});
-// 			} else {
-// 				findCgBalance = new CgBalanceModel({
-// 					...datum,
-// 					volume,
-// 				});
-
-// 				await findCgBalance?.save();
-// 			}
-
-// 			let returnValue = await CgBalanceModel.findById(findCgBalance?._id),
-// 				message = `${checkCgWallet?.category?.name} ${numberWithCommas(
-// 					checkCgWallet?.volume
-// 				)} ${checkCgWallet?.size} of NGN ${numberWithCommas(
-// 					checkCgWallet?.amount
-// 				)}`;
-
-// 			var newWallet1 = new CgHistoryModel({
-// 				user: checkCgWalletUser?._id,
-// 				prevBalance: findCgBalance?.volume,
-// 				deviceProperties: req?.deviceInfo,
-// 				balance: Number(findCgBalance?.volume) + Number(volume),
-// 				type: "credit",
-// 				description: `${message} purchase`,
-// 				amount: volume,
-// 				domain: req?.userDomain,
-// 				channel: req?.userAuth,
-// 				deviceProperties: req?.deviceInfo,
-// 				item_id: cgwallet_item_id,
-// 			});
-// 			await newWallet1?.save();
-
-// 			let newActivity = new ActivityModel({
-// 				user: req?.user?._id,
-// 				message: `${message} for ${checkCgWalletUser?.lastName} ${checkCgWalletUser?.firstName}`,
-// 				domain: req?.userDomain,
-// 				reference: newWallet1?._id,
-// 				IdPath: "CgHistory",
-// 				deviceProperties: req?.deviceInfo,
-// 			});
-
-// 			await newActivity?.save();
-
-// 			res.json({
-// 				msg: `${message} bought successfully for ${checkCgWalletUser?.lastName} ${checkCgWalletUser?.firstName}`,
-// 				data: returnValue,
-// 			});
-// 		} catch (error) {
-// 			console.log(error.message);
-// 			return res.status(500).json({
-// 				error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-// 			});
-// 		}
-// 	}
-// )
-// .patch(
-// 	UserAuth,
-// 	UserNonApiAuth,
-// 	UserActive,
-// 	UserAdminAuth,
-// 	CgWalletCreditDebitPermission,
-// 	[
-// 		check("cgwallet", "CgWallet id is required").isMongoId(),
-// 		check("user", "User id is required").isMongoId(),
-// 	],
-// 	async (req, res) => {
-// 		try {
-// 			let errors = validationResult(req);
-// 			if (!errors.isEmpty()) {
-// 				return res.status(400).json({
-// 					error: errors.array(),
-// 				});
-// 			}
-// 			let { cgwallet, user } = req?.body;
-
-// 			let checkId = isValidObjectId(cgwallet);
-// 			if (!checkId) {
-// 				return ErrorResponse(res, 400, "CgWallet not found", "cgwallet");
-// 			}
-
-// 			let checkCgWallet = await CgWalletModel.findById(cgwallet);
-// 			if (!checkCgWallet) {
-// 				return ErrorResponse(res, 404, "CgWallet not found", "cgwallet");
-// 			}
-
-// 			let checkIdUser = isValidObjectId(user);
-// 			if (!checkIdUser) {
-// 				return ErrorResponse(res, 400, "User not found", "user");
-// 			}
-
-// 			let checkCgWalletUser = await UserModel.findOne({
-// 				_id: user,
-// 				privilege: { $in: ["reseller", "topuser", "agent"] },
-// 			});
-// 			if (!checkCgWalletUser) {
-// 				return ErrorResponse(res, 404, "User not found", "user");
-// 			}
-
-// 			let datum = {
-// 				category: checkCgWallet?.category?._id,
-// 				network: checkCgWallet?.network?._id,
-// 				user: checkCgWalletUser?._id,
-// 			};
-
-// 			try {
-// 				let today = moment();
-// 				let date = today.startOf("day").toISOString();
-// 				var cgwallet_item_id = await getSerialNo(
-// 					res,
-// 					CgHistoryModel,
-// 					"CG|W",
-// 					{
-// 						user: checkCgWalletUser?._id,
-// 						title: "wallet",
-// 						createdAt: {
-// 							$gte: date,
-// 						},
-// 					}
-// 				);
-// 			} catch (error) {
-// 				console.log({ error: error.message });
-// 				return ErrorResponse(res, 400, error.message);
-// 			}
-
-// 			let findCgBalance = await CgBalanceModel.findOne(datum);
-
-// 			let volume;
-
-// 			if (checkCgWallet?.size === "GB") volume = checkCgWallet?.volume;
-// 			else if (checkCgWallet?.size === "MB")
-// 				volume = checkCgWallet?.volume / 1000;
-// 			else if (checkCgWallet?.size === "TB")
-// 				volume = checkCgWallet?.volume * 1000;
-
-// 			if (findCgBalance) {
-// 				await CgBalanceModel.findByIdAndUpdate(findCgBalance?._id, {
-// 					volume: Number(Number(findCgBalance?.volume) - Number(volume)),
-// 				});
-// 			} else {
-// 				findCgBalance = new CgBalanceModel({
-// 					...datum,
-// 					volume: -volume,
-// 				});
-
-// 				await findCgBalance?.save();
-// 			}
-
-// 			let returnValue = await CgBalanceModel.findById(findCgBalance?._id),
-// 				message = `${checkCgWallet?.category?.name} ${numberWithCommas(
-// 					checkCgWallet?.volume
-// 				)} ${checkCgWallet?.size} of NGN ${numberWithCommas(
-// 					checkCgWallet?.amount
-// 				)}`;
-
-// 			var newWallet1 = new CgHistoryModel({
-// 				user: checkCgWalletUser?._id,
-// 				prevBalance: findCgBalance?.volume,
-// 				deviceProperties: req?.deviceInfo,
-// 				balance: Number(findCgBalance?.volume) - Number(volume),
-// 				type: "debit",
-// 				description: `${message} debit`,
-// 				amount: volume,
-// 				domain: req?.userDomain,
-// 				channel: req?.userAuth,
-// 				deviceProperties: req?.deviceInfo,
-// 				item_id: cgwallet_item_id,
-// 			});
-// 			await newWallet1?.save();
-
-// 			let newActivity = new ActivityModel({
-// 				user: req?.user?._id,
-// 				message: `${message} for ${checkCgWalletUser?.lastName} ${checkCgWalletUser?.firstName}`,
-// 				domain: req?.userDomain,
-// 				reference: newWallet1?._id,
-// 				IdPath: "CgHistory",
-// 				deviceProperties: req?.deviceInfo,
-// 			});
-
-// 			await newActivity?.save();
-
-// 			res.json({
-// 				msg: `${message} debit successfully for ${checkCgWalletUser?.lastName} ${checkCgWalletUser?.firstName}`,
-// 				data: returnValue,
-// 			});
-// 		} catch (error) {
-// 			console.log(error.message);
-// 			return res.status(500).json({
-// 				error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-// 			});
-// 		}
-// 	}
-// );
 
 router.route("/history").get(UserAuth, UserNonApiAuth, async (req, res) => {
 	try {
@@ -1199,7 +942,7 @@ router.route("/history").get(UserAuth, UserNonApiAuth, async (req, res) => {
 
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 200,
 		};
 
 		let find = { domain: req?.userDomain };
@@ -1211,7 +954,7 @@ router.route("/history").get(UserAuth, UserNonApiAuth, async (req, res) => {
 
 		if (!req?.user?.isAdmin) {
 			find = { ...find, user: req?.user?._id };
-		} else if (req?.user?.isAdmin && myCase === "admin") {
+		} else if (req?.user?.isAdmin && myCase === "webadmin") {
 			find = { ...find, user: req?.user?._id };
 		} else {
 			find = {
@@ -1268,37 +1011,31 @@ router.route("/history").get(UserAuth, UserNonApiAuth, async (req, res) => {
 			};
 		}
 
-		let features = new APIfeatures(
-			CgHistoryModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query.populate("user transaction");
-
-		let totalData = await CgHistoryModel.find(find);
-
-		let paginate = pagination(
-			totalData?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			data?.length
-		);
-
+		let paginator = await Paginator(CgHistoryModel, find, {
+			...req?.query,
+			populate: [
+				{
+					param:
+						req?.user?.isAdmin && req?.userAuth === "webadmin"
+							? "user authorizer"
+							: "user",
+					select: "firstName lastName email telephone privilege",
+				},
+				{ param: "transaction", select: "type properties" },
+			],
+			sort: "-createdAt",
+		});
 		let main = {
 			msg: `${type} cg wallet successfully retrieved`,
-			data,
-			paginate,
+			...paginator,
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 5
+		// );
 
 		res.json(main);
 	} catch (error) {

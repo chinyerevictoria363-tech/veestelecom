@@ -1,9 +1,13 @@
 import express from "express";
 import { check, query } from "express-validator";
 import {
+	addCommission,
 	addWallet,
+	debitBonus,
+	debitCommission,
 	debitWallet,
 	deleteCardSaved,
+	disableWalletPin,
 	fundWallet,
 	fundWalletFlutterwave,
 	fundWalletMonnify,
@@ -44,8 +48,9 @@ import {
 } from "../Middlewares/Auth.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
 
-let router = express.Router();
+const router = express.Router();
 
 export const WalletGiveBonusPermission = async (req, res, next) => {
 	try {
@@ -83,13 +88,14 @@ export const WalletDebitCreditPermission = async (req, res, next) => {
 	}
 };
 
-router.route("/").get(
-	UserAuth,
-	UserNonApiAuth,
-	[query("type", "Wallet type is required").notEmpty()],
-
-	getWalletHistory
-);
+router
+	.route("/")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		[query("type", "Wallet type is required").notEmpty()],
+		getWalletHistory
+	);
 
 router
 	.route("/manage-wallet-provider")
@@ -97,7 +103,7 @@ router
 		UserAuth,
 		UserNonApiAuth,
 		UserAdminAuth,
-
+		getCachedProduct,
 		getWalletProviderStat
 	)
 	.post(
@@ -105,7 +111,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		[query("provider", "Provider type required").notEmpty()],
-
+		getCachedProduct,
 		getWalletFundingHistory
 	);
 
@@ -114,26 +120,34 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserNonApiAuth,
 		[check("reference", "Payment reference required").notEmpty()],
 		fundWallet
 	);
 
 router
-	.route("/manage-budpay")
+	.route("/manage-monnify")
 	.post(
 		UserAuth,
 		UserActive,
-		[check("amount", "Amount required").isNumeric()],
-		initiateBudpayFunding
+		UserNonApiAuth,
+		[check("transactionReference", "Payment reference required").notEmpty()],
+		fundWalletMonnify
 	)
-	.patch(verifyBudpay)
-	.put(UserAuth, generateBudpayVirtualAccount);
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		[check("amount", "Amount required").isNumeric()],
+		initiateMonnifyFunding
+	);
 
 router
 	.route("/manage-flutterwave")
 	.post(
 		UserAuth,
 		UserActive,
+		UserNonApiAuth,
 		[
 			check("flw_ref", "Payment reference required").notEmpty(),
 			check("transaction_id", "Payment transaction id required").notEmpty(),
@@ -143,40 +157,40 @@ router
 	);
 
 router
-	.route("/manage-monnify")
-	.post(
-		UserAuth,
-		UserActive,
-		[check("transactionReference", "Payment reference required").notEmpty()],
-		fundWalletMonnify
-	)
-	.put(
-		UserAuth,
-		UserActive,
-		[check("amount", "Amount required").isNumeric()],
-		initiateMonnifyFunding
-	);
-
-router
 	.route("/manage-referral")
 	.put(UserAuth, UserActive, UserNonApiAuth, moveReferral);
 
-router.route("/manual-funding").get(
-	UserAuth,
-	UserNonApiAuth,
-	UserAdminAuth,
+router
+	.route("/manual-funding")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProduct,
+		getWalletManualHistory
+	);
 
-	getWalletManualHistory
-);
+router
+	.route("/manage-funding")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[check("type", "Provider required").notEmpty()],
+		getCachedProduct,
+		getWalletManualHistory
+	);
 
-router.route("/manage-pending-history").get(
-	UserAuth,
-	UserNonApiAuth,
-	UserAdminAuth,
-	[query("type", "Pending history type is required").notEmpty()],
-
-	getManualApproval
-);
+router
+	.route("/manage-pending-history")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		[query("type", "Pending history type is required").notEmpty()],
+		getCachedProduct,
+		getManualApproval
+	);
 
 router
 	.route("/manage-pending-history/:id")
@@ -199,22 +213,66 @@ router
 		[check("amount", "Amount required").isNumeric()],
 		giveBonus
 	)
+	.patch(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		WalletGiveBonusPermission,
+		[check("amount", "Amount required").isNumeric()],
+		debitBonus
+	)
 	.put(UserAuth, UserActive, UserNonApiAuth, moveBonus)
-	.get(UserAuth, UserAdminAuth, getWalletBonusHistory);
+	.get(UserAuth, UserAdminAuth, UserNonApiAuth, getWalletBonusHistory);
 
 router
 	.route("/manage-commission")
+	.post(
+		UserAuth,
+		UserAdminAuth,
+		UserNonApiAuth,
+		WalletDebitCreditPermission,
+		[
+			check("amount", "Amount is required").isNumeric(),
+			check("type", "Type is required").notEmpty(),
+			check("user", "User is required").notEmpty(),
+		],
+		addCommission
+	)
+	.patch(
+		UserAuth,
+		UserAdminAuth,
+		UserNonApiAuth,
+		WalletDebitCreditPermission,
+		[
+			check("amount", "Amount is required").isNumeric(),
+			check("type", "Type is required").notEmpty(),
+			check("user", "User is required").notEmpty(),
+		],
+		debitCommission
+	)
 	.put(UserAuth, UserActive, UserNonApiAuth, moveCommission);
 
 router.route("/manage-wallet-balance").get(UserAuth, getWalletBalance);
 
-router.route("/manage-wallet-stat").get(UserAuth, getWalletStat);
+router
+	.route("/manage-wallet-stat")
+	.get(UserAuth, UserNonApiAuth, getWalletStat);
+
+// router
+// 	.route("/manage-wallet-stat-monthly")
+// 	.get(UserAuth, UserNonApiAuth, getWalletStatMonth);
+
+// router
+// 	.route("/manage-wallet-stat-daily")
+// 	.get(UserAuth, UserNonApiAuth, getWalletStatDay);
 
 router
 	.route("/manage-wallet-debit-user")
 	.post(
 		UserAuth,
 		UserAdminAuth,
+		UserNonApiAuth,
 		WalletDebitCreditPermission,
 		[
 			check("amount", "Amount is required").isNumeric(),
@@ -226,9 +284,21 @@ router
 
 router
 	.route("/manage-wallet-pin")
-	.post(UserAuth, [check("pin", "Pin is required").isNumeric()], setWalletPin)
+	.post(
+		UserAuth,
+		UserNonApiAuth,
+		[check("pin", "Pin is required").isNumeric()],
+		setWalletPin
+	)
+	.delete(
+		UserAuth,
+		UserNonApiAuth,
+		[check("pin", "Pin is required").isNumeric()],
+		disableWalletPin
+	)
 	.put(
 		UserAuth,
+		UserNonApiAuth,
 		[
 			check("pin", "Pin is required").isNumeric(),
 			check("oldPin", "Old Pin is required").isNumeric(),
@@ -238,7 +308,7 @@ router
 
 router
 	.route("/manage-wallet")
-	.get(UserAuth, getWalletUser)
+	.get(UserAuth, UserNonApiAuth, getWalletUser)
 	.put(
 		UserAuth,
 		UserActive,
@@ -246,6 +316,7 @@ router
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
+			check("user", "User is required").notEmpty(),
 		],
 		transferFund
 	)
@@ -283,7 +354,8 @@ router
 
 router
 	.route("/generate-virtual-account")
-	.post(UserAuth, UserActive, UserNonApiAuth, generateVirtualAccount);
+	.post(UserAuth, UserActive, UserNonApiAuth, generateVirtualAccount)
+	.put(UserAuth, UserActive, UserNonApiAuth, generateBudpayVirtualAccount);
 
 router
 	.route("/generate-wallet-reference")

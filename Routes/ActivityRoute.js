@@ -7,6 +7,10 @@ import WalletHistory from "../Models/WalletHistory.js";
 import moment from "moment";
 import NotificationModel from "../Models/NotificationModel.js";
 import LoginModel from "../Models/LoginModel.js";
+import UserModel from "../Models/UserModel.js";
+import { client } from "../Server.js";
+import { getCachedProduct } from "../Controllers/TransactionController.js";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 let router = express.Router();
 
@@ -106,68 +110,112 @@ export let deleteAllFuncWeekly = async () => {
 
 // deleteAllFunc();
 
-router.route("/").get(UserAuth, async (req, res) => {
-	try {
-		req.query = {
-			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 200,
-		};
-		let find = { domain: "live" },
-			{ search, myCase } = req?.query;
-
-		if (!req?.user?.isAdmin) find = { ...find, user: req?.user?._id };
-		else if (req?.user?.isAdmin && myCase === "admin")
-			find = { ...find, user: req?.user?._id };
-		else
-			find = {
-				...find,
-				isAdmin: true,
+router
+	.route("/")
+	.get(UserAuth, UserAdminAuth, getCachedProduct, async (req, res) => {
+		try {
+			req.query = {
+				...req?.query,
+				limit: req?.query?.limit ? req?.query?.limit : 200,
 			};
 
-		if (search) {
-			let find2 = [
-				{
-					message: { $regex: search, $options: "i" },
-				},
-			];
-			find = {
-				...find,
-				$or: find2,
+			let find = { domain: "live" },
+				{ search, myCase, general } = req?.query;
+
+			if (!req?.user?.isAdmin) find = { ...find, user: req?.user?._id };
+			else if (req?.user?.isAdmin && myCase === "webadmin")
+				find = { ...find, user: req?.user?._id };
+			else
+				find = {
+					...find,
+					isAdmin: general ? false : true,
+				};
+
+			if (search) {
+				let find2 = [
+					{
+						message: { $regex: search, $options: "i" },
+					},
+				];
+				if (req?.user?.isAdmin && myCase !== "webadmin") {
+					let findCase = {
+						$or: [
+							{ firstName: { $regex: search, $options: "i" } },
+							{ lastName: { $regex: search, $options: "i" } },
+							{ email: { $regex: search, $options: "i" } },
+							{ telephone: { $regex: search, $options: "i" } },
+						],
+					};
+					if (general) {
+						findCase = { ...findCase };
+					} else {
+						findCase = { ...findCase, isAdmin: true };
+					}
+					let findUser = await UserModel.find(findCase);
+					if (findUser?.length > 0) {
+						find2 = [
+							...find2,
+							{ user: { $in: findUser?.map(item => item?._id) } },
+						];
+					}
+				}
+				find = {
+					...find,
+					$or: find2,
+				};
+			}
+
+			// let features = new APIfeatures(
+			// 	ActivityModel.find(find),
+			// 	req?.query,
+			// 	"-createdAt"
+			// )
+			// 	.paginating()
+			// 	.sorting();
+
+			// let data = await features.query
+			// 	.populate("user", "firstName lastName email telephone")
+			// 	.populate({ path: "reference" });
+
+			// 	let totalData = await ActivityModel.find(find).countDocuments();
+
+			// let paginate = pagination(
+			// 	totalData,
+			// 	req?.query?.page,
+			// 	req?.query?.limit,
+			// 	data?.length
+			// 	);
+			let paginator = await Paginator(ActivityModel, find, {
+				...req?.query,
+				populate: [
+					{
+						path: "user",
+						select: "lastName firstName email privilege telephone",
+					},
+					{ path: "reference" },
+				],
+				sort: "-createdAt",
+			});
+
+			let main = {
+				msg: "Activities retrieved successfully",
+				...paginator,
+				search,
 			};
+
+			// let success = client.set(
+			// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+			// 	main,
+			// 	60 * 5
+			// );
+
+			res.json(main);
+		} catch (error) {
+			console.log(error.message);
+			return res.status(500).json({
+				error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
+			});
 		}
-
-		let features = new APIfeatures(
-			ActivityModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate("user", "firstName lastName email telephone")
-			.populate({ path: "reference" });
-
-		let totalData = await ActivityModel.find()?.countDocuments();
-
-		let paginate = pagination(
-			totalData,
-			req?.query?.page,
-			req?.query?.limit,
-			data?.length
-		);
-
-		res.json({
-			msg: "Activities retrieved successfully",
-			data,
-			paginate,
-		});
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-		});
-	}
-});
+	});
 
 export default router;

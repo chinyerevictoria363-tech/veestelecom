@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
+import paginator from "mongoose-paginate-v2";
 
+mongoose.plugin(paginator);
 const { ObjectId } = mongoose.Types;
 
 const ActivitySchema = new mongoose.Schema(

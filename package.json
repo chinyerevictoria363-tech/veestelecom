@@ -33,6 +33,7 @@
 		"moment": "^2.29.4",
 		"mongoose": "^6.10.0",
 		"mongoose-autopopulate": "^0.17.1",
+		"mongoose-paginate-v2": "^1.8.0",
 		"mongoose-slug-updater": "^3.3.0",
 		"morgan": "^1.10.0",
 		"node-cache": "^5.1.2",

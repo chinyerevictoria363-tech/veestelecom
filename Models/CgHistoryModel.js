@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import paginator from "mongoose-paginate-v2";
+
+mongoose.plugin(paginator);
 const { ObjectId } = mongoose.Schema;
 
 const CgHistorySchema = new mongoose.Schema(
@@ -22,6 +25,7 @@ const CgHistorySchema = new mongoose.Schema(
 		status: { type: Boolean, default: true },
 		deviceProperties: { type: Object, default: null },
 		statusText: { type: String, default: "successful" },
+		authorizer: { type: ObjectId, ref: "User" },
 	},
 	{ timestamps: true }
 );

@@ -21,7 +21,7 @@ import {
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
-
+import PermissionModel from "../Models/PermissionModel.js";
 let router = express.Router();
 
 export const DeleteTransPermission = async (req, res, next) => {
@@ -64,6 +64,7 @@ router
 	.route("/")
 	.get(
 		UserAuth,
+		UserNonApiAuth,
 		[query("type", "Transaction type is required").notEmpty()],
 		getTransactions
 	)
@@ -105,6 +106,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		MarkAsFailSuccessPermission,
 		[body("id", "Transaction id(s) is required").isArray()],
 		successMultipleTransaction
 	);
@@ -113,7 +115,10 @@ router
 	.route("/mark-fail")
 	.put(
 		UserAuth,
+		UserActive,
+		UserNonApiAuth,
 		UserAdminAuth,
+		MarkAsFailSuccessPermission,
 		[body("id", "Transaction id(s) is required").isArray()],
 		failedMultipleTransaction
 	);
@@ -131,20 +136,8 @@ router
 
 router
 	.route("/manage-transactions")
-	.get(
-		UserAuth,
-		UserNonApiAuth,
-		UserAdminAuth,
-		MarkAsFailSuccessPermission,
-		getTransactionsStat
-	)
-	.post(
-		UserAuth,
-		UserNonApiAuth,
-		UserAdminAuth,
-		MarkAsFailSuccessPermission,
-		findTransactionsStat
-	);
+	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getTransactionsStat)
+	.post(UserAuth, UserNonApiAuth, UserAdminAuth, findTransactionsStat);
 
 router
 	.route("/:id")
@@ -167,8 +160,8 @@ router
 		UserAuth,
 		UserAdminAuth,
 		UserActive,
-		UserNonApiAuth,
 		MarkAsFailSuccessPermission,
+		UserNonApiAuth,
 		successTransaction
 	);
 

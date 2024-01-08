@@ -41,6 +41,7 @@ import {
 import { check, param } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -102,7 +103,14 @@ router
 
 router
 	.route("/husmo")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getHusmoPlans);
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getHusmoPlans
+	);
 
 router
 	.route("/husmo/balance")
@@ -115,6 +123,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProductGeneral,
 		getDataMeSolutionPlans
 	);
 
@@ -135,6 +144,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProductGeneral,
 		getDataStationPlans
 	);
 
@@ -166,7 +176,14 @@ router
 
 router
 	.route("/vtpass")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVtpassDataPlans);
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getVtpassDataPlans
+	);
 
 router
 	.route("/vtpass/balance")
@@ -179,6 +196,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProductGeneral,
 		getHonourworldDataPlans
 	);
 
@@ -194,7 +212,14 @@ router
 
 router
 	.route("/teetop")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getTeetopDataPlans);
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getTeetopDataPlans
+	);
 
 router
 	.route("/teetop/balance")

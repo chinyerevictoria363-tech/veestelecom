@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
+import paginator from "mongoose-paginate-v2";
 
+mongoose.plugin(paginator);
 const { ObjectId } = mongoose.Schema;
 
 const BecomeAgentSchema = new mongoose.Schema(
@@ -8,6 +10,10 @@ const BecomeAgentSchema = new mongoose.Schema(
 			type: ObjectId,
 			required: true,
 			ref: "User",
+		},
+		amount: {
+			type: Number,
+			default: 0,
 		},
 		businessName: {
 			type: String,
@@ -48,6 +54,15 @@ const BecomeAgentSchema = new mongoose.Schema(
 			type: String,
 			default: "pending",
 		},
+		channel: {
+			type: String,
+			default: "",
+		},
+		accountPrivilege: {
+			type: String,
+			default: "",
+		},
+		authorizer: { type: ObjectId, ref: "User" },
 	},
 	{ timestamps: true }
 );

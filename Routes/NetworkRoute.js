@@ -5,7 +5,6 @@ import {
 	isValidObjectId,
 	UserActive,
 	UserAdminAuth,
-	UserAdminManagerAuth,
 	UserAuth,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
@@ -13,6 +12,8 @@ import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import ContentModel from "../Models/ContentModel.js";
 import NetworkModel from "../Models/NetworkModel.js";
 import PermissionModel from "../Models/PermissionModel.js";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
+import { client } from "../Server.js";
 
 let router = express.Router();
 
@@ -36,11 +37,19 @@ export const NetworkPermission = async (req, res, next) => {
 
 router
 	.route("/")
-	.get(UserAuth, async (req, res) => {
+	.get(UserAuth, getCachedProductGeneral, async (req, res) => {
 		try {
 			let networks = await NetworkModel.find();
 
-			res.json({ msg: "Networks retrieved successfully", data: networks });
+			let main = { msg: "Networks retrieved successfully", data: networks };
+
+			let success = client.set(
+				`${req?.method}${req?.originalUrl}`,
+				main,
+				60 * 20
+			);
+
+			res.json(main);
 		} catch (error) {
 			console.log(error.message);
 			return res.status(500).json({

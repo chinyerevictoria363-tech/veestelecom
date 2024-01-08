@@ -55,14 +55,13 @@ const WalletSchema = new mongoose.Schema(
 			type: Number,
 			default: 0,
 		},
-		removedHistory: {
-			type: Number,
-			default: 0,
-		},
 		statusText: { type: String, default: "active", trim: true },
 		status: { type: Boolean, default: true },
 		wallet_pin: { type: String, default: "" },
+		wallet_pin_date: { type: Date, default: null },
+		wallet_pin_date_disabled: { type: Date, default: null },
 		monnifyAccount: { type: Object, default: null },
+		cgBalance: [{ type: ObjectId, ref: "CgBalance", autopopulate: true }],
 	},
 	{ timestamps: true }
 );

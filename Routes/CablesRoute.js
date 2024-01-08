@@ -18,6 +18,7 @@ import {
 } from "../Controllers/CablesController.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -41,7 +42,7 @@ export const CablesPermission = async (req, res, next) => {
 
 router
 	.route("/")
-	.get(UserAuth, getCablesPlan)
+	.get(UserAuth, getCachedProductGeneral, getCablesPlan)
 	.post(
 		UserAuth,
 		UserActive,
@@ -82,7 +83,7 @@ router
 		validateCablesIUC
 	);
 
-router.route("/types").get(UserAuth, getCablesType);
+router.route("/types").get(UserAuth, getCachedProductGeneral, getCablesType);
 
 router
 	?.route("/:cables")

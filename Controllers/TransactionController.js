@@ -1,9 +1,9 @@
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../Middlewares/Auth.js";
 import {
-	APIfeatures,
+	// APIfeatures,
 	ErrorResponse,
-	pagination,
+	// pagination,
 	numberWithCommas,
 	getUniquePasscode,
 } from "../Middlewares/ClassExports.cjs";
@@ -20,12 +20,30 @@ import { client } from "../Server.js";
 import ApikeyModel from "../Models/ApikeyModel.js";
 import WebhookModel from "../Models/WebhookModel.js";
 import crypto from "crypto";
+import CgHistoryModel from "../Models/CgHistoryModel.js";
+import CgBalanceModel from "../Models/CgBalanceModel.js";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 export const getCachedProduct = async (req, res, next) => {
 	try {
 		let findCheck = client.get(
 			`${req?.method}${req?.originalUrl}${req?.user?._id}`
 		);
+
+		if (findCheck) return res.json(findCheck);
+
+		next();
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			data: [{ msg: `Server: ${error.message}`, path: "server" }],
+		});
+	}
+};
+
+export const getCachedProductGeneral = async (req, res, next) => {
+	try {
+		let findCheck = client.get(`${req?.method}${req?.originalUrl}`);
 
 		if (findCheck) return res.json(findCheck);
 
@@ -69,6 +87,9 @@ export const getTransactions = async (req, res) => {
 			network,
 			status,
 			caseType,
+			startDate,
+			endDate,
+			channel,
 		} = req?.query;
 
 		let find = {
@@ -90,14 +111,65 @@ export const getTransactions = async (req, res) => {
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 404, "Transaction type not found");
 
-		if (streamline) {
+		if (startDate || endDate) {
+			if (moment(startDate).isValid() || moment(endDate).isValid()) {
+				let createdAt = {};
+
+				if (moment(startDate).isValid()) {
+					let today = moment(startDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$gte: date,
+					};
+				}
+
+				if (moment(endDate).isValid()) {
+					let today = moment(endDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$lt: date,
+					};
+				}
+
+				find = {
+					...find,
+					createdAt,
+				};
+			} else if (streamline) {
+				if (
+					streamline === "day" ||
+					streamline === "month" ||
+					streamline === "week"
+				) {
+					let today = moment().utcOffset("+0100");
+					let date = today
+						.startOf(streamline)
+						// .subtract(1, "hours")
+						.toISOString();
+
+					find = {
+						...find,
+						createdAt: {
+							$gte: date,
+						},
+					};
+				}
+			}
+		} else if (streamline) {
 			if (
 				streamline === "day" ||
 				streamline === "month" ||
 				streamline === "week"
 			) {
-				let today = moment();
-				let date = today.startOf(streamline).subtract(1, "hours").toISOString();
+				let today = moment().utcOffset("+0100");
+				let date = today
+					.startOf(streamline)
+					// .subtract(1, "hours")
+					.toISOString();
 
 				find = {
 					...find,
@@ -113,20 +185,16 @@ export const getTransactions = async (req, res) => {
 				find = { ...find, user: req?.user?._id };
 				req.query = {
 					...req?.query,
-					limit: req?.query?.limit ? req?.query?.limit : 500,
+					limit: req?.query?.limit ? req?.query?.limit : 100,
 				};
 			}
 			if (req?.user?.isAdmin && !admin) {
 				req.query = {
 					...req?.query,
-					limit: req?.query?.limit ? req?.query?.limit : 1000,
+					limit: req?.query?.limit ? req?.query?.limit : 200,
 				};
 			}
-			if (
-				req?.user?.isAdmin &&
-				!admin &&
-				!["webadmin"]?.includes(req?.userAuth)
-			) {
+			if (req?.user?.isAdmin && !["webadmin"]?.includes(req?.userAuth)) {
 				find = { ...find, user: req?.user?._id };
 			}
 			if (!req?.user?.isAdmin) {
@@ -136,7 +204,7 @@ export const getTransactions = async (req, res) => {
 			find = { ...find, user: req?.user?._id };
 			req.query = {
 				...req?.query,
-				limit: req?.query?.limit ? req?.query?.limit : 500,
+				limit: req?.query?.limit ? req?.query?.limit : 100,
 			};
 			if (allCases && req?.user?.isAdmin) delete find.user;
 		}
@@ -158,17 +226,22 @@ export const getTransactions = async (req, res) => {
 		if (category && category?.length > 0)
 			find = {
 				...find,
-				transactionType: { $regex: category, $options: "i" },
+				transactionType: category,
 			};
 		if (caseType && caseType?.length > 0)
 			find = {
 				...find,
-				type: { $regex: caseType, $options: "i" },
+				type: caseType,
+			};
+		if (channel && channel?.length > 0)
+			find = {
+				...find,
+				channel,
 			};
 		if (network && network?.length > 0)
 			find = {
 				...find,
-				"properties.network": { $regex: network, $options: "i" },
+				"properties.network": network,
 			};
 		if (status && Number(status))
 			find = {
@@ -176,19 +249,25 @@ export const getTransactions = async (req, res) => {
 				code: Number(status),
 			};
 
-		if (search) {
+		if (search && search?.length > 0) {
 			let find2 = [
 				{
-					item_id: { $regex: search, $options: "i" },
+					item_id: search,
 				},
 				{
-					description: { $regex: search, $options: "i" },
+					description: search,
 				},
 				{
-					reference: { $regex: search, $options: "i" },
+					"properties.phone": search,
 				},
 				{
-					transactionType: { $regex: search, $options: "i" },
+					"properties.meterNo": search,
+				},
+				{
+					"properties.name": search,
+				},
+				{
+					"properties.smartCardNo": search,
 				},
 			];
 			find = {
@@ -197,45 +276,69 @@ export const getTransactions = async (req, res) => {
 					? [
 							...find2,
 							{
-								provider: { $regex: search, $options: "i" },
+								provider: search,
+							},
+							{
+								reference: search,
 							},
 					  ]
 					: [...find2],
 			};
 		}
 
-		let features = new APIfeatures(
-			TransactionModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		// let features = new APIfeatures(
+		// 	TransactionModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let data = await features.query
-			.populate("user", "firstName lastName email telephone")
-			.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
+		// let data = await features.query
+		// 	.populate(
+		// 		req?.user?.isAdmin && req?.userAuth === "admin"
+		// 			? "user authorizer"
+		// 			: "user",
+		// 		"firstName lastName email telephone privilege"
+		// 	)
+		// 	.populate("commission", "amount")
+		// 	.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
 
-		let totalData = await TransactionModel.find(find)?.countDocuments();
+		// let totalData = await TransactionModel.find(find)?.countDocuments();
 
-		let paginate = pagination(
-			totalData,
-			req?.query?.page,
-			req?.query?.limit,
-			data?.length
-		);
+		// let paginate = pagination(
+		// 	totalData,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	data?.length
+		// );
 
+		let paginator = await Paginator(TransactionModel, find, {
+			...req?.query,
+			select: `${req?.user?.isAdmin ? "" : "-profit"}`,
+			populate: [
+				{ path: "commission", select: "amount" },
+				,
+				{
+					path:
+						req?.user?.isAdmin && req?.userAuth === "webadmin"
+							? "user authorizer"
+							: "user",
+					select: "firstName lastName email telephone privilege",
+				},
+			],
+			sort: "-createdAt",
+		});
 		let main = {
 			msg: `${type} transaction successfully retrieved`,
-			data,
-			paginate,
+			...paginator,
 			search,
 		};
 
 		// let success = client.set(
-		// 	`${req?.method}${req?.originalUrl}`,
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 5
+		// 	60 * 5
 		// );
 
 		res.json(main);
@@ -250,11 +353,21 @@ export const getTransactions = async (req, res) => {
 export const getDataTransactions = async (req, res) => {
 	try {
 		let find = { domain: req?.userDomain },
-			{ type, search, streamline } = req.query;
+			{
+				type,
+				search,
+				streamline,
+				category,
+				network,
+				status,
+				caseType,
+				startDate,
+				endDate,
+			} = req.query;
 
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 200,
 		};
 
 		if (type === "all") {
@@ -263,14 +376,86 @@ export const getDataTransactions = async (req, res) => {
 			find = { ...find, type: "data", status: true, code: 200 };
 		}
 
-		if (streamline) {
+		if (category && category?.length > 0)
+			find = {
+				...find,
+				transactionType: category,
+			};
+		if (caseType && caseType?.length > 0)
+			find = {
+				...find,
+				type: caseType,
+			};
+		if (network && network?.length > 0)
+			find = {
+				...find,
+				"properties.network": network,
+			};
+		if (status && Number(status))
+			find = {
+				...find,
+				code: Number(status),
+			};
+
+		if (startDate || endDate) {
+			if (moment(startDate).isValid() || moment(endDate).isValid()) {
+				let createdAt = {};
+
+				if (moment(startDate).isValid()) {
+					let today = moment(startDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$gte: date,
+					};
+				}
+
+				if (moment(endDate).isValid()) {
+					let today = moment(endDate).utcOffset("+0100");
+					let date = today.toISOString();
+
+					createdAt = {
+						...createdAt,
+						$lt: date,
+					};
+				}
+
+				find = {
+					...find,
+					createdAt,
+				};
+			} else if (streamline) {
+				if (
+					streamline === "day" ||
+					streamline === "month" ||
+					streamline === "week"
+				) {
+					let today = moment().utcOffset("+0100");
+					let date = today
+						.startOf(streamline)
+						// .subtract(1, "hours")
+						.toISOString();
+
+					find = {
+						...find,
+						createdAt: {
+							$gte: date,
+						},
+					};
+				}
+			}
+		} else if (streamline) {
 			if (
 				streamline === "day" ||
 				streamline === "month" ||
 				streamline === "week"
 			) {
-				let today = moment();
-				let date = today.startOf(streamline).subtract(1, "hours").toISOString();
+				let today = moment().utcOffset("+0100");
+				let date = today
+					.startOf(streamline)
+					// .subtract(1, "hours")
+					.toISOString();
 
 				find = {
 					...find,
@@ -281,19 +466,22 @@ export const getDataTransactions = async (req, res) => {
 			}
 		}
 
-		if (search) {
+		if (search && search?.length > 0) {
 			let find2 = [
 				{
-					item_id: { $regex: search, $options: "i" },
+					item_id: search,
 				},
 				{
-					description: { $regex: search, $options: "i" },
+					description: search,
 				},
 				{
-					reference: { $regex: search, $options: "i" },
+					"properties.phone": search,
 				},
 				{
-					transactionType: { $regex: search, $options: "i" },
+					"properties.meterNo": search,
+				},
+				{
+					"properties.smartCardNo": search,
 				},
 			];
 			find = {
@@ -302,47 +490,67 @@ export const getDataTransactions = async (req, res) => {
 					? [
 							...find2,
 							{
-								provider: { $regex: search, $options: "i" },
+								provider: search,
+							},
+							{
+								reference: search,
 							},
 					  ]
 					: [...find2],
 			};
 		}
 
-		let features = new APIfeatures(
-			TransactionModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		// let features = new APIfeatures(
+		// 	TransactionModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let data = await features.query
-			.populate("user", "firstName lastName email telephone")
-			.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
+		// let data = await features.query
+		// 	.populate("user", "firstName lastName email telephone privilege")
+		// 	.populate("commission", "amount")
+		// 	.select(`${req?.user?.isAdmin ? "" : "-profit"}`);
 
-		let totalData = await TransactionModel.find(find)?.countDocuments();
+		// let totalData = await TransactionModel.find(find)?.countDocuments();
 
-		let paginate = pagination(
-			totalData,
-			req?.query?.page,
-			req?.query?.limit,
-			data?.length
-		);
+		// let paginate = pagination(
+		// 	totalData,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	data?.length
+		// );
+
+		let paginator = await Paginator(TransactionModel, find, {
+			...req?.query,
+			select: `${req?.user?.isAdmin ? "" : "-profit"}`,
+			populate: [
+				{ path: "commission", select: "amount" },
+				,
+				{
+					path:
+						req?.user?.isAdmin && req?.userAuth === "webadmin"
+							? "user authorizer"
+							: "user",
+					select: "firstName lastName email telephone privilege",
+				},
+			],
+			sort: "-createdAt",
+		});
 
 		let main = {
 			msg: `${
 				type === "all" ? "" : "Data profit"
 			} transaction successfully retrieved`,
-			data,
-			paginate,
+			...paginator,
 			search,
 		};
 
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 5
+		// 	60 * 5
 		// );
 
 		res.json(main);
@@ -1584,21 +1792,172 @@ export const failTransaction = async (req, res) => {
 			);
 
 		if (findTrans?.code === 400) {
-			await TransactionModel.findByIdAndUpdate(
-				findTrans?._id,
-				{
-					statusText: "failed",
-					properties: {
-						...findTrans?.properties,
-						resData: {
-							...findTrans?.properties?.resData,
-							code: 300,
+			if (
+				moment
+					.duration(moment(findTrans?.createdAt).diff(moment("01-08-2024")))
+					.asDays() <= 0
+			) {
+				await TransactionModel.findByIdAndUpdate(
+					findTrans?._id,
+					{
+						statusText: "failed",
+						properties: {
+							...findTrans?.properties,
+							resData: {
+								...findTrans?.properties?.resData,
+								code: 300,
+							},
 						},
+						code: 300,
+						authorizer: req?.user?._id,
 					},
-					code: 300,
-				},
-				{ new: true }
-			);
+					{ new: true }
+				);
+				
+			} else {
+				
+				if (findTrans?.walletType === "MAIN_WALLET") {
+					let findWallet = await WalletModel.findOne({ user: findTrans?.user });
+
+					let findWallHistory = await WalletHistory.findOne({
+						transaction: findTrans?._id,
+					});
+
+					await WalletHistory.findByIdAndUpdate(
+						findWallHistory?._id,
+						{
+							prevBalance: Number(findWallet?.available),
+							balance:
+								Number(findWallet?.available) + Number(findTrans?.amount),
+							case: "manual",
+							type: "credit",
+							authorizer: req?.user?._id,
+						},
+						{ new: true }
+					);
+
+					await TransactionModel.findByIdAndUpdate(
+						findTrans?._id,
+						{
+							balance:
+								Number(findWallet?.available) + Number(findTrans?.amount),
+							prevBalance: Number(findWallet?.available),
+							description: `${findTrans?.description || ""}     Reversal`,
+							status: false,
+							statusText: "failed",
+							properties: {
+								...findTrans?.properties,
+								resData: {
+									...findTrans?.properties?.resData,
+									code: 300,
+								},
+							},
+							case: "manual",
+							code: 300,
+							authorizer: req?.user?._id,
+						},
+						{ new: true }
+					);
+
+					let update =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(findWallet?.test_available) +
+										Number(findTrans?.amount),
+							  }
+							: {
+									available:
+										Number(findWallet?.available) + Number(findTrans?.amount),
+							  };
+
+					await WalletModel.findOneAndUpdate(
+						{ user: findTrans?.user },
+						update,
+						{
+							new: true,
+						}
+					);
+				} else {
+					var findCg = await CgBalanceModel.find({ user: findTrans?.user });
+					var findCgWallet = findCg.find(
+						item => item?.category?.categoryId === findTrans?.transactionType
+					);
+
+					let update1 = {
+						volume: Number(findCgWallet?.volume) + Number(findTrans?.volume),
+					};
+
+					await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
+						new: true,
+					});
+
+					await TransactionModel.findByIdAndUpdate(
+						findTrans?._id,
+						{
+							description: `${findTrans?.description || ""}   Reversal`,
+							status: false,
+							statusText: "failed",
+							properties: {
+								...findTrans?.properties,
+								resData: {
+									...findTrans?.properties?.resData,
+									code: 300,
+								},
+							},
+							case: "manual",
+							code: 300,
+							prevBalance: Number(findCgWallet?.volume),
+							balance: Number(findCgWallet?.volume) + findTrans?.volume,
+							authorizer: req?.user?._id,
+						},
+						{ new: true }
+					);
+
+					let today = moment(moment().subtract(2, "hours"));
+					let date = today.toISOString();
+
+					try {
+						var wallet_item_id = await getSerialNo(
+							res,
+							CgHistoryModel,
+							"CG|W",
+							{
+								user: findTrans?.user,
+								title: "wallet",
+								createdAt: {
+									$gte: date,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+						return ErrorResponse(res, 400, error.message);
+					}
+
+					var newHistory = new CgHistoryModel({
+						transaction: findTrans?._id,
+						user: findTrans?.user,
+						prevBalance: findCgWallet?.volume,
+						balance: findCgWallet?.volume + Number(findTrans?.volume),
+						amount: findTrans?.volume,
+						description: `${findTrans?.properties?.network} ${
+							findTrans?.volume || ""
+						} GB CG Data purchase Reversal`,
+						item_id: wallet_item_id,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						deviceProperties: req?.deviceInfo,
+						usage: "data",
+						case: "manual",
+						type: "credit",
+						authorizer: req?.user?._id,
+					});
+
+					await newHistory.save();
+				}
+			}
+			await manageWebhookCalls(findTrans?.user, findTrans?._id);
 		}
 
 		res.json({
@@ -1642,23 +2001,186 @@ export const failedMultipleTransaction = async (req, res) => {
 			if (checkId) {
 				let findTrans = await TransactionModel.findById(id?.[i]);
 
-				if (!findTrans?.status) {
-					if (findTrans?.code === 400)
-						await TransactionModel.findByIdAndUpdate(
-							findTrans?._id,
-							{
-								statusText: "failed",
-								properties: {
-									...findTrans?.properties,
-									resData: {
-										...findTrans?.properties?.resData,
-										code: 300,
+				if (findTrans) {
+					if (findTrans?.code === 400) {
+						if (
+							moment
+								.duration(
+									moment(findTrans?.createdAt).diff(moment("01-08-2024"))
+								)
+								.asDays() <= 0
+						) {
+							await TransactionModel.findByIdAndUpdate(
+								findTrans?._id,
+								{
+									statusText: "failed",
+									properties: {
+										...findTrans?.properties,
+										resData: {
+											...findTrans?.properties?.resData,
+											code: 300,
+										},
 									},
+									code: 300,
+									authorizer: req?.user?._id,
 								},
-								code: 300,
-							},
-							{ new: true }
-						);
+								{ new: true }
+							);
+						} else {
+							if (findTrans?.walletType === "MAIN_WALLET") {
+								let findWallet = await WalletModel.findOne({
+									user: findTrans?.user,
+								});
+
+								let findWallHistory = await WalletHistory.findOne({
+									transaction: findTrans?._id,
+								});
+
+								await WalletHistory.findByIdAndUpdate(
+									findWallHistory?._id,
+									{
+										prevBalance: Number(findWallet?.available),
+										balance:
+											Number(findWallet?.available) + Number(findTrans?.amount),
+										case: "manual",
+										type: "credit",
+										authorizer: req?.user?._id,
+									},
+									{ new: true }
+								);
+
+								await TransactionModel.findByIdAndUpdate(
+									findTrans?._id,
+									{
+										balance:
+											Number(findWallet?.available) + Number(findTrans?.amount),
+										prevBalance: Number(findWallet?.available),
+										description: `${findWallet?.description || ""} Reversal`,
+										status: false,
+										statusText: "failed",
+										properties: {
+											...findTrans?.properties,
+											resData: {
+												...findTrans?.properties?.resData,
+												code: 300,
+											},
+										},
+										case: "manual",
+										code: 300,
+										authorizer: req?.user?._id,
+									},
+									{ new: true }
+								);
+
+								let update =
+									req?.userDomain === "test"
+										? {
+												test_available:
+													Number(findWallet?.test_available) +
+													Number(findTrans?.amount),
+										  }
+										: {
+												available:
+													Number(findWallet?.available) +
+													Number(findTrans?.amount),
+										  };
+
+								await WalletModel.findOneAndUpdate(
+									{ user: findTrans?.user },
+									update,
+									{
+										new: true,
+									}
+								);
+							} else {
+								var findCg = await CgBalanceModel.find({
+									user: findTrans?.user,
+								});
+								var findCgWallet = findCg.find(
+									item =>
+										item?.category?.categoryId === findTrans?.transactionType
+								);
+
+								let update1 = {
+									volume:
+										Number(findCgWallet?.volume) + Number(findTrans?.volume),
+								};
+
+								await CgBalanceModel.findByIdAndUpdate(
+									findCgWallet?._id,
+									update1,
+									{
+										new: true,
+									}
+								);
+
+								await TransactionModel.findByIdAndUpdate(
+									findTrans?._id,
+									{
+										description: `${findTrans?.description || ""} Reversal`,
+										statusText: "failed",
+										properties: {
+											...findTrans?.properties,
+											resData: {
+												...findTrans?.properties?.resData,
+												code: 300,
+											},
+										},
+										case: "manual",
+										code: 300,
+										prevBalance: Number(findCgWallet?.volume),
+										balance: Number(findCgWallet?.volume) + findTrans?.volume,
+										status: false,
+										authorizer: req?.user?._id,
+									},
+									{ new: true }
+								);
+
+								let today = moment(moment().subtract(2, "hours"));
+								let date = today.toISOString();
+
+								try {
+									var wallet_item_id = await getSerialNo(
+										res,
+										CgHistoryModel,
+										"CG|W",
+										{
+											user: findTrans?.user,
+											title: "wallet",
+											createdAt: {
+												$gte: date,
+											},
+										}
+									);
+								} catch (error) {
+									console.log({ error: error.message });
+									return ErrorResponse(res, 400, error.message);
+								}
+
+								var newHistory = new CgHistoryModel({
+									transaction: findTrans?._id,
+									user: findTrans?.user,
+									prevBalance: findCgWallet?.volume,
+									balance: findCgWallet?.volume + Number(findTrans?.volume),
+									amount: findTrans?.volume,
+									description: `${findTrans?.properties?.network} ${
+										findTrans?.volume || ""
+									} GB CG Data purchase Reversal`,
+									item_id: wallet_item_id,
+									domain: req?.userDomain,
+									channel: req?.userAuth,
+									deviceProperties: req?.deviceInfo,
+									usage: "data",
+									case: "manual",
+									type: "credit",
+									authorizer: req?.user?._id,
+								});
+
+								await newHistory.save();
+							}
+						}
+						await manageWebhookCalls(findTrans?.user, findTrans?._id);
+					}
 				}
 			}
 		}
@@ -1728,57 +2250,86 @@ export const successTransaction = async (req, res) => {
 			);
 
 		if (findTrans?.code === 400) {
-			let findWallet = await WalletModel.findOne({ user: findTrans?.user });
+			if (
+				moment
+					.duration(moment(findTrans?.createdAt).diff(moment("01-08-2024")))
+					.asDays() <= 0
+			) {
+				let findWallet = await WalletModel.findOne({ user: findTrans?.user });
 
-			let findWallHistory = await WalletHistory.findOne({
-				transaction: findTrans?._id,
-			});
+				let findWallHistory = await WalletHistory.findOne({
+					transaction: findTrans?._id,
+				});
 
-			await WalletHistory.findByIdAndUpdate(
-				findWallHistory?._id,
-				{
-					prevBalance: Number(findWallet?.available),
-					balance: Number(findWallet?.available) - Number(findTrans?.amount),
-					case: "manual",
-				},
-				{ new: true }
-			);
-
-			await TransactionModel.findByIdAndUpdate(
-				findTrans?._id,
-				{
-					balance: Number(findWallet?.available) - Number(findTrans?.amount),
-					prevBalance: Number(findWallet?.available),
-					description: `Reversal ${findWallet?.description}`,
-					status: true,
-					statusText: "successful",
-					properties: {
-						...findTrans?.properties,
-						resData: {
-							...findTrans?.properties?.resData,
-							code: 200,
-						},
+				await WalletHistory.findByIdAndUpdate(
+					findWallHistory?._id,
+					{
+						prevBalance: Number(findWallet?.available),
+						balance: Number(findWallet?.available) - Number(findTrans?.amount),
+						case: "manual",
+						authorizer: req?.user?._id,
 					},
-					case: "manual",
-					code: 200,
-				},
-				{ new: true }
-			);
+					{ new: true }
+				);
 
-			let update =
-				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet?.test_available) - Number(findTrans?.amount),
-					  }
-					: {
-							available:
-								Number(findWallet?.available) - Number(findTrans?.amount),
-					  };
+				await TransactionModel.findByIdAndUpdate(
+					findTrans?._id,
+					{
+						balance: Number(findWallet?.available) - Number(findTrans?.amount),
+						prevBalance: Number(findWallet?.available),
+						description: `Reversal ${findWallet?.description}`,
+						status: true,
+						statusText: "successful",
+						properties: {
+							...findTrans?.properties,
+							resData: {
+								...findTrans?.properties?.resData,
+								code: 200,
+							},
+						},
+						case: "manual",
+						code: 200,
+						authorizer: req?.user?._id,
+					},
+					{ new: true }
+				);
 
-			await WalletModel.findOneAndUpdate({ user: findTrans?.user }, update, {
-				new: true,
-			});
+				let update =
+					req?.userDomain === "test"
+						? {
+								test_available:
+									Number(findWallet?.test_available) -
+									Number(findTrans?.amount),
+						  }
+						: {
+								available:
+									Number(findWallet?.available) - Number(findTrans?.amount),
+						  };
+
+				await WalletModel.findOneAndUpdate({ user: findTrans?.user }, update, {
+					new: true,
+				});
+			} else {
+				await TransactionModel.findByIdAndUpdate(
+					findTrans?._id,
+					{
+						status: true,
+						statusText: "successful",
+						properties: {
+							...findTrans?.properties,
+							resData: {
+								...findTrans?.properties?.resData,
+								code: 200,
+							},
+						},
+						case: "manual",
+						code: 200,
+						authorizer: req?.user?._id,
+					},
+					{ new: true }
+				);
+			}
+			await manageWebhookCalls(findTrans?.user, findTrans?._id);
 		}
 
 		res.json({
@@ -1822,67 +2373,98 @@ export const successMultipleTransaction = async (req, res) => {
 			if (checkId) {
 				let findTrans = await TransactionModel.findById(id?.[i]);
 				if (findTrans) {
-					if (!findTrans?.status && findTrans?.code === 400) {
-						let findWallet = await WalletModel.findOne({
-							user: findTrans?.user,
-						});
+					if (findTrans?.code === 400) {
+						if (
+							moment
+								.duration(
+									moment(findTrans?.createdAt).diff(moment("01-08-2024"))
+								)
+								.asDays() <= 0
+						) {
+							let findWallet = await WalletModel.findOne({
+								user: findTrans?.user,
+							});
 
-						let findWallHistory = await WalletHistory.findOne({
-							transaction: findTrans?._id,
-						});
+							let findWallHistory = await WalletHistory.findOne({
+								transaction: findTrans?._id,
+							});
 
-						await WalletHistory.findByIdAndUpdate(
-							findWallHistory?._id,
-							{
-								prevBalance: Number(findWallet?.available),
-								balance:
-									Number(findWallet?.available) - Number(findTrans?.amount),
-								case: "manual",
-							},
-							{ new: true }
-						);
-
-						await TransactionModel.findByIdAndUpdate(
-							findTrans?._id,
-							{
-								balance:
-									Number(findWallet?.available) - Number(findTrans?.amount),
-								prevBalance: Number(findWallet?.available),
-								description: `Reversal ${findWallet?.description}`,
-								status: true,
-								statusText: "successful",
-								properties: {
-									...findTrans?.properties,
-									resData: {
-										...findTrans?.properties?.resData,
-										code: 200,
-									},
+							await WalletHistory.findByIdAndUpdate(
+								findWallHistory?._id,
+								{
+									prevBalance: Number(findWallet?.available),
+									balance:
+										Number(findWallet?.available) - Number(findTrans?.amount),
+									case: "manual",
+									authorizer: req?.user?._id,
 								},
-								case: "manual",
-								code: 200,
-							},
-							{ new: true }
-						);
+								{ new: true }
+							);
 
-						let update =
-							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(findWallet?.test_available) -
-											Number(findTrans?.amount),
-								  }
-								: {
-										available:
-											Number(findWallet?.available) - Number(findTrans?.amount),
-								  };
+							await TransactionModel.findByIdAndUpdate(
+								findTrans?._id,
+								{
+									balance:
+										Number(findWallet?.available) - Number(findTrans?.amount),
+									prevBalance: Number(findWallet?.available),
+									description: `Reversal ${findWallet?.description}`,
+									status: true,
+									statusText: "successful",
+									properties: {
+										...findTrans?.properties,
+										resData: {
+											...findTrans?.properties?.resData,
+											code: 200,
+										},
+									},
+									case: "manual",
+									code: 200,
+									authorizer: req?.user?._id,
+								},
+								{ new: true }
+							);
 
-						await WalletModel.findOneAndUpdate(
-							{ user: findTrans?.user },
-							update,
-							{
-								new: true,
-							}
-						);
+							let update =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(findWallet?.test_available) -
+												Number(findTrans?.amount),
+									  }
+									: {
+											available:
+												Number(findWallet?.available) -
+												Number(findTrans?.amount),
+									  };
+
+							await WalletModel.findOneAndUpdate(
+								{ user: findTrans?.user },
+								update,
+								{
+									new: true,
+								}
+							);
+						} else {
+							await TransactionModel.findByIdAndUpdate(
+								findTrans?._id,
+								{
+									status: true,
+									statusText: "successful",
+									properties: {
+										...findTrans?.properties,
+										resData: {
+											...findTrans?.properties?.resData,
+											code: 200,
+										},
+									},
+									case: "manual",
+									code: 200,
+									authorizer: req?.user?._id,
+								},
+								{ new: true }
+							);
+						}
+						await manageWebhookCalls(findTrans?.user, findTrans?._id);
 					}
 				}
 			}

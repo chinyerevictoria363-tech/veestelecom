@@ -492,7 +492,6 @@ export const buyAirtime = async (req, res) => {
 			if (nameType === "ogdams") {
 				try {
 					let product_id = 1;
-
 					newType = type === "share&sell" ? "sns" : type;
 					newType = type === "awuf4u" ? "awuf4u" : type;
 					if (network === networkArr[1]) product_id = 2;
@@ -528,79 +527,91 @@ export const buyAirtime = async (req, res) => {
 						msg: resBuy?.data?.data?.msg,
 					};
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						transactionType: findPlanId?.categoryId,
-						user: req?.user?._id,
-						type: "airtime",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
+					let resErr = error?.response?.data;
+					if (resErr?.code === 424 || !resErr) {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+									reference: resErr?.data?.ref,
+									msg: resErr?.data?.msg,
+								},
+							},
 							amount: factorPrice,
-							resData: resErr,
-							dataRes: {
-								code: resErr?.code === 424 ? 300 : 400,
-								reference: resErr?.data?.ref,
-								msg: resErr?.data?.msg,
-							},
-						},
-						code: resErr?.code === 424 ? 300 : 400,
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: resErr?.reference
-							? resErr?.reference
-							: getUniquePasscode(10),
-						statusText: resErr?.data?.msg ? resErr?.data?.msg : "failed",
-						description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-							?.split(" ")
-							?.join("")}`,
-						provider: nameType,
-					});
-					newTransactionFailed?.save();
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference
+								? resErr?.reference
+								: getUniquePasscode(10),
+							statusText: resErr?.data?.msg ? resErr?.data?.msg : "failed",
+							description: `${network} Airtime Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.split(" ")?.join("")}`,
+							provider: nameType,
+							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+						});
+						newTransactionFailed?.save();
 
-					console.log({ errorAPI: resErr }, "airtime", nameType);
-					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.code === 424 ? 300 : 400,
-						reference: item_id,
-						error: [
-							{
-								param: `airtime-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
-							},
-						],
-					});
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.code,
+							msg: resErr?.data?.msg,
+							reference: resErr?.data?.ref,
+						};
+						resBuy = error?.response;
+					}
 				}
 			}
 
@@ -670,8 +681,9 @@ export const buyAirtime = async (req, res) => {
 							},
 						}
 					);
+					let message = resBuy?.data?.api_response?.split(". ");
 					console.log({ resBuy: resBuy?.data });
-					let message = resBuy?.data?.api_response?.split(". ");dataRes = {
+					dataRes = {
 						code:
 							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
@@ -741,18 +753,11 @@ export const buyAirtime = async (req, res) => {
 							reference: dataRes?.reference || item_id,
 							statusText: dataRes?.message || "failed",
 							code: dataRes?.code,
-							description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-								?.split(" ")
-								?.join("")}`,
+							description: `${network} Airtime Purchase`,
 						});
 						newTransactionFailed?.save();
 
-						console.log(
-							{ errorAPI: resBuy?.data },
-							"airtime",
-							nameType,
-							"check here"
-						);
+						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.api_response;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						return ErrorResponse(res, 400, null, null, null, {
@@ -774,18 +779,9 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					let resErr = error.response?.data;
+					let resErr = error?.response?.data,
+						code =
+							resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300;
 					let message = resErr?.api_response?.split(". ");
 					dataRes = {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
@@ -793,72 +789,94 @@ export const buyAirtime = async (req, res) => {
 						message: Array?.isArray(message)
 							? message?.[0] || message?.toString()
 							: resErr?.api_response || resErr?.data?.Status || "failed",
+						msg: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
 
-					console.log(
-						{ errorAPI: resErr, error: error?.response },
-						"airtime",
-						nameType,
-						"check two"
-					);
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "airtime",
-						transactionType: findPlanId?.categoryId,
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
-							amount: factorPrice,
-							resData: resErr,
-							dataRes,
-						},
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
+					if (code === 300) {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
 							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: dataRes?.reference || item_id,
-						statusText: dataRes?.message || "failed",
-						code: dataRes?.code || 300,
-						description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-							?.split(" ")
-							?.join("")}`,
-					});
-					newTransactionFailed?.save();
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
 
-					let er = resErr?.error
-						? resErr?.error?.[0]
-						: error?.message
-						? error?.message
-						: error;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `airtime-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes,
 							},
-						],
-					});
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							code: dataRes?.code || 300,
+							description: `${network} Airtime Purchase`,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.error
+							? resErr?.error?.[0]
+							: error?.message
+							? error?.message
+							: error;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code:
+								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = dataRes;
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
 				}
 			}
 
@@ -907,7 +925,7 @@ export const buyAirtime = async (req, res) => {
 					};
 					console.log({ airtime: resBuy?.data }, nameType);
 
-					if (resBuy?.data?.status !== "200") {
+					if (resBuy?.data?.status === "300") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -954,9 +972,7 @@ export const buyAirtime = async (req, res) => {
 							statusText: resBuy?.data?.message
 								? resBuy?.data?.message
 								: "failed",
-							description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-								?.split(" ")
-								?.join("")}`,
+							description: `${network} Airtime Purchase`,
 							code: dataRes?.code ? dataRes?.code : 300,
 						});
 						newTransactionFailed?.save();
@@ -983,74 +999,89 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "airtime",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
-							amount: factorPrice,
-							resData: resErr,
-						},
-						transactionType: findPlanId?.categoryId,
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
+					let resErr = error?.response?.data;
+					if (resErr?.status !== "400") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
 							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: resErr?.reference
-							? resErr?.reference
-							: getUniquePasscode(10),
-						statusText: resErr?.message ? resErr?.message : "failed",
-						description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-							?.split(" ")
-							?.join("")}`,
-						code: resErr?.code ? resErr?.code : 300,
-					});
-					newTransactionFailed?.save();
-
-					console.log({ errorAPI: resErr }, "airtime", nameType);
-					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.code ? resErr?.code : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `airtime-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
 							},
-						],
-					});
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference
+								? resErr?.reference
+								: getUniquePasscode(10),
+							statusText: resErr?.message ? resErr?.message : "failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.code ? resErr?.code : 300,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.message ? resErr?.message : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.code ? resErr?.code : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status,
+							msg: resErr?.message,
+							reference: resErr?.TransRef,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
 				}
 			}
 
@@ -1103,7 +1134,11 @@ export const buyAirtime = async (req, res) => {
 						nameType
 					);
 
-					if (resBuy?.data?.content?.transactions?.status !== "delivered") {
+					if (
+						!["delivered", "pending"]?.includes(
+							resBuy?.data?.content?.transactions?.status
+						)
+					) {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -1281,84 +1316,103 @@ export const buyAirtime = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						transactionType: findPlanId?.categoryId,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "airtime",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
+					let resErr = error?.response?.data;
+					if (resErr?.data?.current_status !== "pending") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.data?.current_status === "pending" ? 400 : 300,
+									reference: item_id,
+									msg: resErr?.msg,
+								},
+							},
 							amount: factorPrice,
-							resData: resErr,
-							dataRes: {
-								code: resErr?.data?.current_status === "pending" ? 400 : 300,
-								reference: item_id,
-								msg: resErr?.msg,
-							},
-						},
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: item_id,
-						statusText: resErr?.msg ? resErr?.msg : "failed",
-						description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-							?.split(" ")
-							?.join("")}`,
-						code: resErr?.data?.current_status === "pending" ? 400 : 300,
-					});
-					newTransactionFailed?.save();
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: item_id,
+							statusText: resErr?.msg ? resErr?.msg : "failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+						});
+						newTransactionFailed?.save();
 
-					console.log({ errorAPI: resErr }, "airtime", nameType);
-					let er = resErr?.msg ? resErr?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.data?.current_status === "pending" ? 400 : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `airtime-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
-							},
-						],
-					});
+						await SocketTransaction(
+							{ ...newTransactionFailed?._doc, user: req?.user },
+							req
+						);
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.msg ? resErr?.msg : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							reference: item_id,
+							msg: resErr?.msg,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
 				}
 			}
 
 			if (nameType === "uzobest") {
+				newType = type === "share&sell" ? "Share and Sell" : type;
+				newType = type === "awuf4u" ? "awuf4U" : type;
 				try {
-					newType = type === "share&sell" ? "Share and Sell" : type;
-					newType = type === "awuf4u" ? "awuf4U" : type;
 					resBuy = await axios.post(
 						`https://uzobestgsm.ng/api/v1/purchase_airtime`,
 						{
@@ -1388,275 +1442,135 @@ export const buyAirtime = async (req, res) => {
 						code:
 							resBuy?.data?.status?.toLowerCase() === "successful"
 								? 200
-								: resBuy?.data?.status?.toLowerCase() === "pending"
+								: ["pending", "processing"]?.includes(
+										resBuy?.data?.status?.toLowerCase()
+								  )
 								? 400
 								: 300,
 						reference: resBuy?.data?.transaction_id
 							? resBuy?.data?.transaction_id
 							: item_id,
-						msg: resBuy?.data?.message,
+						msg: resBuy?.data?.response || resBuy?.data?.message,
 					};
+
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						transactionType: findPlanId?.categoryId,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "airtime",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							phone: phone?.split(" ")?.join(""),
-							network,
+					if (
+						["pending", "processing"]?.includes(resErr?.status?.toLowerCase())
+					) {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: ["pending", "processing"]?.includes(
+										resErr?.status?.toLowerCase()
+									)
+										? 400
+										: 300,
+									reference: resErr?.transaction_id
+										? resErr?.transaction_id
+										: item_id,
+									msg: resErr?.response || resErr?.message,
+								},
+							},
 							amount: factorPrice,
-							resData: resErr,
-							dataRes: {
-								code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-								reference: resErr?.transaction_id
-									? resErr?.transaction_id
-									: item_id,
-								msg: resErr?.message,
-							},
-						},
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: resErr?.transaction_id
-							? resErr?.transaction_id
-							: item_id,
-						statusText: resErr?.message ? resErr?.message : "failed",
-						description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-							?.split(" ")
-							?.join("")}`,
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-					});
-					newTransactionFailed?.save();
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							statusText: resErr?.response || resErr?.message || "failed",
+							description: `${network} Airtime Purchase`,
+							code: ["pending", "processing"]?.includes(
+								resErr?.status?.toLowerCase()
+							)
+								? 400
+								: 300,
+						});
+						newTransactionFailed?.save();
 
-					console.log({ errorAPI: resErr }, "airtime", nameType);
-					let er = resErr?.msg ? resErr?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `airtime-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
-							},
-						],
-					});
+						await SocketTransaction(
+							{ ...newTransactionFailed?._doc, user: req?.user },
+							req
+						);
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.response || resErr?.message || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: ["pending", "processing"]?.includes(
+								resErr?.status?.toLowerCase()
+							)
+								? 400
+								: 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: ["pending", "processing"]?.includes(
+								resErr?.status?.toLowerCase()
+							)
+								? 400
+								: 300,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							msg: resErr?.response || resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
 				}
 			}
-
-			// if (nameType === "honourworld") {
-			// 	try {
-			// 		resBuy = await axios.post(
-			// 			`https://api.honourworld.com/api/v1/purchase/airtime`,
-			// 			{ phone: phone?.split(" ")?.join(""), network, amount },
-			// 			{
-			// 				headers: {
-			// 					Authorization: `Bearer ${
-			// 						tokenBiller?.apiKey
-			// 							? tokenBiller?.apiKey
-			// 							: process.env.HONOURWORLD_API_KEY
-			// 					}`,
-			// 				},
-			// 			}
-			// 		);
-			// 		console.log(
-			// 			{
-			// 				airtime: resBuy?.data,
-			// 				amount: factorPrice,
-			// 				email: req?.user?.email,
-			// 			},
-			// 			nameType
-			// 		);
-			// 		dataRes = {
-			// 			code:
-			// 				resBuy?.data?.status?.toString() === "200"
-			// 					? 200
-			// 					: resBuy?.data?.status?.toString() === "300"
-			// 					? 300
-			// 					: 400,
-			// 			reference: resBuy?.data?.reference
-			// 				? resBuy?.data?.reference
-			// 				: item_id,
-			// 			msg: resBuy?.data?.message,
-			// 		};
-
-			// 		if (resBuy?.data?.code?.toString() !== "200") {
-			// 			let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-			// 			let update1 =
-			// 				req?.userDomain === "test"
-			// 					? {
-			// 							test_available:
-			// 								Number(wallet2?.test_available) + Number(amount),
-			// 					  }
-			// 					: {
-			// 							available: Number(wallet2?.available) + Number(amount),
-			// 					  };
-			// 			await WalletModel.findOneAndUpdate(
-			// 				{ user: req?.user?._id },
-			// 				update1
-			// 			);
-			// 			var newTransactionFailed = new TransactionModel({
-			// 				item_id,
-			// 				transactionType: findPlanId?.categoryId,
-			// 				provider: nameType,
-			// 				user: req?.user?._id,
-			// 				type: "airtime",
-			// 				deviceProperties: req?.deviceInfo,
-			// 				properties: {
-			// 					phone: phone?.split(" ")?.join(""),
-			// 					network,
-			// 					amount: factorPrice,
-			// 					resData: resBuy?.data,
-			// 					dataRes,
-			// 				},
-			// 				amount: factorPrice,
-			// 				domain: req?.userDomain,
-			// 				channel: req?.userAuth,
-			// 				prevBalance:
-			// 					req?.userDomain === "test"
-			// 						? wallet?.test_available
-			// 						: wallet?.available,
-			// 				balance:
-			// 					req?.userDomain === "test"
-			// 						? wallet?.test_available
-			// 						: wallet?.available,
-			// 				status: false,
-			// 				reference: resBuy?.data?.reference
-			// 					? resBuy?.data?.reference
-			// 					: item_id,
-			// 				statusText: resBuy?.data?.message
-			// 					? resBuy?.data?.message
-			// 					: "failed",
-			// 				description: `${network} Airtime purchase of NGN ${factorPrice} for ${phone
-			// 					?.split(" ")
-			// 					?.join("")}`,
-			// 				code: dataRes?.code ? dataRes?.code : 300,
-			// 			});
-
-			// 			newTransactionFailed?.save();
-			// 			console.log({ errorAPI: resBuy?.data }, "airtime");
-			// 			let er = resBuy?.data?.message;
-			// 			return ErrorResponse(res, 400, null, null, null, {
-			// 				code: resBuy?.data?.code,
-			// 				reference: item_id,
-			// 				error: [
-			// 					{
-			// 						param: nameType,
-			// 						msg:
-			// 							er === "Server Error" || er?.includes("getaddrinfo")
-			// 								? `Service currently unavailable, try again later.${
-			// 										req?.user?.isAdmin
-			// 											? ` ${nameType?.toUpperCase()} returned ${er}`
-			// 											: ""
-			// 								  }`
-			// 								: er,
-			// 					},
-			// 				],
-			// 			});
-			// 		}
-			// 	} catch (error) {
-			// 		let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-			// 		let update1 =
-			// 			req?.userDomain === "test"
-			// 				? {
-			// 						test_available:
-			// 							Number(wallet2?.test_available) + Number(amount),
-			// 				  }
-			// 				: {
-			// 						available: Number(wallet2?.available) + Number(amount),
-			// 				  };
-			// 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-			// 		let resErr = error.response?.data;
-			// 		var newTransactionFailed = new TransactionModel({
-			// 			transactionType: findPlanId?.categoryId,
-
-			// 			provider: nameType,
-			// 			item_id,
-			// 			user: req?.user?._id,
-			// 			deviceProperties: req?.deviceInfo,
-			// 			type: "airtime",
-			// 			properties: {
-			// 				network,
-			// 				amount,
-			// 				phone: phone?.split(" ")?.join(""),
-			// 				resData: resErr,
-			// 			},
-			// 			status: false,
-			// 			code: resErr?.code ? resErr?.code : 300,
-			// 			reference: resErr?.reference
-			// 				? resErr?.reference
-			// 				: getUniquePasscode(10),
-			// 			statusText: resErr?.message ? resErr?.message : "failed",
-			// 			description: `${network} airtime purchase of NGN ${amount} for ${phone
-			// 				?.split(" ")
-			// 				?.join("")}`,
-			// 			amount,
-			// 			domain: req?.userDomain,
-			// 			channel: req?.userAuth,
-			// 			prevBalance:
-			// 				req?.userDomain === "test"
-			// 					? wallet?.test_available
-			// 					: wallet?.available,
-			// 			balance:
-			// 				req?.userDomain === "test"
-			// 					? wallet?.test_available
-			// 					: wallet?.available,
-			// 		});
-			// 		newTransactionFailed?.save();
-
-			// 		console.log({ errorAPI: resErr, message: error?.message }, "airtime");
-			// 		let er = resErr?.message ? resErr?.message : error?.message;
-			// 		return ErrorResponse(res, 400, null, null, null, {
-			// 			code: resErr?.code,
-			// 			reference: item_id,
-			// 			error: [
-			// 				{
-			// 					param: `airtime-${nameType}`,
-			// 					msg:
-			// 						er === "Server Error" || er?.includes("getaddrinfo")
-			// 							? `Service currently unavailable, try again later.${
-			// 									req?.user?.isAdmin
-			// 										? ` ${nameType?.toUpperCase()} returned ${er}`
-			// 										: ""
-			// 							  }`
-			// 							: er,
-			// 				},
-			// 			],
-			// 		});
-			// 	}
-			// }
 
 			if (["teetop", "honourworld"]?.includes(nameType)) {
 				try {
@@ -1711,7 +1625,7 @@ export const buyAirtime = async (req, res) => {
 						msg: resBuy?.data?.message || resBuy?.data?.msg,
 					};
 
-					if (resBuy?.data?.code?.toString() !== "200") {
+					if (resBuy?.data?.code?.toString() === "300") {
 						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
@@ -1914,6 +1828,7 @@ export const buyAirtime = async (req, res) => {
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
+			code: dataRes?.code || 200,
 		});
 		newTransaction?.save();
 
@@ -2025,7 +1940,11 @@ export const buyAirtime = async (req, res) => {
 		res.json({
 			msg: `${network} Airtime purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")} successful`,
+			)} for ${phone?.split(" ")?.join("")} ${
+				newTransaction?.code?.toString() === "200"
+					? "was successful"
+					: "pending"
+			}`,
 			data:
 				req?.userAuth === "api"
 					? {

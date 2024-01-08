@@ -1,4 +1,7 @@
 import mongoose from "mongoose";
+import paginator from "mongoose-paginate-v2";
+
+mongoose.plugin(paginator);
 const { ObjectId } = mongoose.Schema;
 
 const HistorySchema = new mongoose.Schema(
@@ -20,7 +23,9 @@ const HistorySchema = new mongoose.Schema(
 		channel: { type: String, default: "auth" },
 		status: { type: Boolean, default: true },
 		deviceProperties: { type: Object, default: null },
-		statusText: { type: String, default: "funded" },
+		statusText: { type: String, default: "successful" },
+		upgradeRefund: { type: String, default: "" },
+		authorizer: { type: ObjectId, ref: "User" },
 	},
 	{ timestamps: true }
 );

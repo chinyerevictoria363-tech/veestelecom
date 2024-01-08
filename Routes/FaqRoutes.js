@@ -5,6 +5,8 @@ import express from "express";
 import { check, query, validationResult } from "express-validator";
 import { UserAdminAuth, UserAuth } from "../Middlewares/Auth.js";
 import PermissionModel from "../Models/PermissionModel.js";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
+import { client } from "../Server.js";
 
 let router = express.Router(),
 	typeArr = ["faq", "terms", "privacy"];
@@ -53,12 +55,14 @@ export const addFaqs = async (req, res) => {
 
 		await newFaq?.save();
 
-		res.json({
+		let main = {
 			msg: `${
 				type && typeArr?.includes(type?.toLowerCase()) ? type : "Faq"
 			} added successfully`,
 			data: newFaq,
-		});
+		};
+
+		res.json(main);
 	} catch (error) {
 		if (newFaq) {
 			await FaqModel.findByIdAndDelete(newFaq?._id);
@@ -141,7 +145,18 @@ export const getFaqs = async (req, res) => {
 
 		let data = await FaqModel?.find(find);
 
-		res.json({ msg: `${type || "faq"} retrieved successfully`, data });
+		let main = {
+			msg: `${type || "faq"} retrieved successfully`,
+			data,
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 20
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -200,7 +215,7 @@ export const updateFaqs = async (req, res) => {
 
 router
 	.route("/")
-	.get(getFaqs)
+	.get(getCachedProductGeneral, getFaqs)
 	.post(
 		UserAuth,
 		UserAdminAuth,
