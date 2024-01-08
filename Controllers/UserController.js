@@ -1211,7 +1211,7 @@ export const updateUserLogo = async (req, res) => {
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
 			)
 			.populate({
-				param: "avatar",
+				path: "avatar",
 				select: "url format type",
 				strictPopulate: false,
 			});
@@ -1303,7 +1303,7 @@ export const updateUserProfile = async (req, res) => {
 				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
 			)
 			.populate({
-				param: "avatar",
+				path: "avatar",
 				select: "url format type",
 				strictPopulate: false,
 			});
