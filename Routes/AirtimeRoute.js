@@ -19,7 +19,7 @@ import {
 	successUpdate,
 	updateNumber,
 } from "../Controllers/AirtimeConverterController.js";
-import { getCachedProduct } from "../Controllers/TransactionController.js";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 
@@ -126,7 +126,7 @@ router
 
 router
 	.route("/banks")
-	.get(UserAuth, getCachedProduct, getListOfBanks)
+	.get(UserAuth, getCachedProductGeneral, getListOfBanks)
 	.post(
 		UserAuth,
 		UserNonApiAuth,
