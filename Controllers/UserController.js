@@ -457,9 +457,7 @@ export const LoginUser = async (req, res) => {
 		await newActivity?.save();
 
 		let user = await UserModel.findById(userData?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
-			)
+			.select("-token -password")
 			.populate({
 				path: "avatar",
 				select: "url format type",
@@ -1215,9 +1213,7 @@ export const updateUserLogo = async (req, res) => {
 		await newActivity?.save();
 
 		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
-			)
+			.select("-token -password")
 			.populate({
 				path: "avatar",
 				select: "url format type",
@@ -1358,7 +1354,7 @@ export const updateUserProfile = async (req, res) => {
 						};
 
 						var resMon = await axios.put(
-							`/api/v2/bank-transfer/reserved-accounts/update-customer-bvn/${wallet?.wallet_id}`,
+							`/api/v1/bank-transfer/reserved-accounts/update-customer-bvn/${wallet?.wallet_id}`,
 							data,
 							{
 								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
@@ -1367,15 +1363,19 @@ export const updateUserProfile = async (req, res) => {
 								},
 							}
 						);
+						console.log({
+							resMon: resMon?.data,
+							responseBody: resMon?.data?.responseBody,
+						});
 					} catch (error) {
 						console.log({ error: error.message });
 						console.log({ errorAPIMonnify: error.response?.data });
 						return ErrorResponse(
 							res,
 							400,
-							error?.response?.data?.responseMessage
-								? error?.response?.data?.responseMessage
-								: error?.message
+							error?.response?.data?.responseMessage ||
+								error?.response?.data?.message ||
+								error?.message
 						);
 					}
 				}
@@ -1424,9 +1424,7 @@ export const updateUserProfile = async (req, res) => {
 		await newActivity?.save();
 
 		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role"
-			)
+			.select("-token -password")
 			.populate({
 				path: "avatar",
 				select: "url format type",
