@@ -659,6 +659,14 @@ export const getUserDetails = async (req, res) => {
 				strictPopulate: false,
 			});
 
+		if (user?.bvnNumber) {
+			var checkReverseConvertBVN = Buffer.from(
+				user?.bvnNumber,
+				"base64"
+			).toString("binary");
+			user.bvnNumber = checkReverseConvertBVN;
+		}
+
 		res.json({
 			data: user,
 			token: duration < 6 ? accesstoken : null,
@@ -1215,6 +1223,13 @@ export const updateUserLogo = async (req, res) => {
 				select: "url format type",
 				strictPopulate: false,
 			});
+		if (user?.bvnNumber) {
+			var checkReverseConvertBVN = Buffer.from(
+				user?.bvnNumber,
+				"base64"
+			).toString("binary");
+			user.bvnNumber = checkReverseConvertBVN;
+		}
 		res.json({ data: user, msg: "Profile picture updated successfully" });
 	} catch (error) {
 		if (savedData?.length > 0) {
@@ -1251,7 +1266,15 @@ export const updateUserProfile = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { bio, firstName, lastName, date_of_birth, gender } = req.body;
+		let {
+			bio,
+			firstName,
+			lastName,
+			date_of_birth,
+			gender,
+			bvnNumber,
+			ninNumber,
+		} = req.body;
 
 		let findUser = await UserModel.findById(req?.user?._id);
 
@@ -1274,6 +1297,98 @@ export const updateUserProfile = async (req, res) => {
 				);
 		}
 
+		if (bvnNumber) {
+			var converterBVN = Buffer.from(bvnNumber, "binary").toString("base64"),
+				reverseConvertBVN = Buffer.from(converterBVN, "base64").toString(
+					"binary"
+				);
+			if (findUser?.bvnNumber) {
+				var checkReverseConvertBVN = Buffer.from(
+					findUser?.bvnNumber,
+					"base64"
+				).toString("binary");
+			}
+			if (
+				(findUser?.bvnNumber && checkReverseConvertBVN !== bvnNumber) ||
+				!findUser?.bvnNumber
+			) {
+				let wallet = await WalletModel.findOne({ user: req?.user?._id });
+				if (wallet && wallet?.monnifyAccount?.accountReference) {
+					var tokenBiller = await BillerModel.findOne({
+							billerId: { $regex: "monnify", $options: "i" },
+						}),
+						billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+						billerApi =
+							tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+					if (!billerKey)
+						return ErrorResponse(
+							res,
+							400,
+							"This service is currently not available, please try again later",
+							"monnify"
+						);
+
+					try {
+						var resAuth = await axios.post(
+							`/api/v1/auth/login`,
+							{},
+							{
+								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+								auth: {
+									username: billerApi,
+									password: billerKey,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+						console.log({ errorAPIMonnify: error.response?.data });
+						return ErrorResponse(
+							res,
+							400,
+							error?.response?.data?.error_description
+								? error?.response?.data?.error_description
+								: error?.message
+						);
+					}
+					try {
+						let data = {
+							bvn: bvnNumber,
+						};
+
+						var resMon = await axios.put(
+							`/api/v2/bank-transfer/reserved-accounts/update-customer-bvn/${wallet?.wallet_id}`,
+							data,
+							{
+								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+								headers: {
+									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+						console.log({ errorAPIMonnify: error.response?.data });
+						return ErrorResponse(
+							res,
+							400,
+							error?.response?.data?.responseMessage
+								? error?.response?.data?.responseMessage
+								: error?.message
+						);
+					}
+				}
+			}
+		}
+
+		if (ninNumber) {
+			var converterNIN = Buffer.from(ninNumber, "binary").toString("base64"),
+				reverseConvertNIN = Buffer.from(converterNIN, "base64").toString(
+					"binary"
+				);
+		}
+
 		await UserModel.findOneAndUpdate(
 			{ _id: req?.user?._id },
 			{
@@ -1286,6 +1401,16 @@ export const updateUserProfile = async (req, res) => {
 				gender: gender ? gender?.toLowerCase() : findUser?.gender,
 			}
 		);
+		if (bvnNumber && findUser?.bvnNumber !== converterBVN) {
+			await UserModel.findByIdAndUpdate(req?.user?._id, {
+				bvnNumber: converterBVN,
+			});
+		}
+		// if (ninNumber && findUser?.ninNumber !== converterNIN) {
+		// 	await UserModel.findByIdAndUpdate(req?.user?._id, {
+		// 		ninNumber: converterNIN,
+		// 	});
+		// }
 
 		let newActivity = new ActivityModel({
 			user: req?.user?._id,
@@ -1307,6 +1432,13 @@ export const updateUserProfile = async (req, res) => {
 				select: "url format type",
 				strictPopulate: false,
 			});
+		if (user?.bvnNumber) {
+			var checkReverseConvertBVN = Buffer.from(
+				user?.bvnNumber,
+				"base64"
+			).toString("binary");
+			user.bvnNumber = checkReverseConvertBVN;
+		}
 		res.json({ data: user, msg: "Profile updated successfully" });
 	} catch (error) {
 		return res.status(500).json({

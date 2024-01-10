@@ -2645,7 +2645,20 @@ export const generateVirtualAccount = async (req, res) => {
 				"domain"
 			);
 
-		var wallet = await WalletModel.findOne({ user: req?.user?._id });
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			findUser = await UserModel.findById(req?.user?._id);
+
+		if (!findUser?.bvnNumber)
+			return ErrorResponse(
+				res,
+				400,
+				"Please update your profile BVN Number to proceed",
+				"bvnNumber"
+			);
+
+		var reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
+			"binary"
+		);
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
@@ -2712,6 +2725,7 @@ export const generateVirtualAccount = async (req, res) => {
 					customerEmail: email,
 					customerName: `${lastName} ${firstName}`,
 					getAllAvailableBanks: true,
+					bvn: reverseConvertBVN,
 				};
 
 				var resMon = await axios.post(
