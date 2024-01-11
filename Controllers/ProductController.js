@@ -5,6 +5,7 @@ import ActivityModel from "../Models/ActivityModel.js";
 import CategoryModel from "../Models/CategoryModel.js";
 import DataPlanModel from "../Models/DataBundleModel.js";
 import ProductModel from "../Models/ProductModel.js";
+import { client } from "../Server.js";
 
 export const addProduct = async (req, res) => {
 	try {
