@@ -921,15 +921,25 @@ export const buyDataBundle = async (req, res) => {
 
 		let findTransInit = await TransactionModel.find(checker);
 
-		if (findTransInit?.length > 0)
+		if (findTransInit?.length > 0) {
+			let newTimer = timer * 60,
+				initOne = newTimer % 60,
+				initTwo = Math.floor(newTimer / 60);
+			let newTimer2 = (1 + timer) * 60,
+				init2One = newTimer2 % 60,
+				init2Two = Math.floor(newTimer2 / 60);
+
 			return ErrorResponse(
 				res,
 				400,
-				`Possible duplicate transaction, please try again in ${timer}-${
-					timer + 1
-				} mins`,
+				`Possible duplicate transaction, please try again in ${
+					initTwo ? `${initTwo}m` : ``
+				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+					init2Two ? `${init2Two}m` : ``
+				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
 				"timer"
 			);
+		}
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = findPlanId?.price;
@@ -1258,15 +1268,25 @@ export const buyDataBundle = async (req, res) => {
 			},
 		};
 		let findTransPendingInit = await PendingTransactionModel.find(checker2);
-		if (findTransPendingInit?.length > 0)
+		if (findTransPendingInit?.length > 0) {
+			let newTimer = timerP * 60,
+				initOne = newTimer % 60,
+				initTwo = Math.floor(newTimer / 60);
+			let newTimer2 = (1 + timerP) * 60,
+				init2One = newTimer2 % 60,
+				init2Two = Math.floor(newTimer2 / 60);
+
 			return ErrorResponse(
 				res,
 				400,
-				`Possible duplicate active transaction, please try again in ${timerP}-${
-					timerP + 1
-				} mins`,
+				`Possible duplicate active transaction, please try again in ${
+					initTwo ? `${initTwo}m` : ``
+				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+					init2Two ? `${init2Two}m` : ``
+				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
 				"timer"
 			);
+		}
 		var debitWallet =
 			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
