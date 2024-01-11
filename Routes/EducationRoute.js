@@ -63,7 +63,14 @@ router
 
 router
 	.route("/direct-education")
-	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getEducationPlans);
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getEducationPlans
+	);
 
 router.post(
 	"/buy",

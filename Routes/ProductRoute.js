@@ -16,6 +16,7 @@ import {
 } from "../Controllers/ProductController.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -39,7 +40,7 @@ export const ProductPermission = async (req, res, next) => {
 
 router
 	.route("/")
-	.get(UserAuth, getProduct)
+	.get(UserAuth, getCachedProductGeneral, getProduct)
 	.post(
 		UserAuth,
 		UserActive,

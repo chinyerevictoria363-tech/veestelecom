@@ -18,6 +18,7 @@ import {
 } from "../Controllers/ElectricityController.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 
 let router = express.Router();
 
@@ -41,7 +42,7 @@ export const ElectricityPermission = async (req, res, next) => {
 
 router
 	.route("/")
-	.get(UserAuth, getELectricityDisco)
+	.get(UserAuth,getCachedProductGeneral, getELectricityDisco)
 	.post(
 		UserAuth,
 		UserActive,
@@ -101,6 +102,7 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		getCachedProductGeneral,
 		getELectricityDisco
 	);
 

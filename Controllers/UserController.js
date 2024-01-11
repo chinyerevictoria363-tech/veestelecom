@@ -664,6 +664,13 @@ export const getUserDetails = async (req, res) => {
 			).toString("binary");
 			user.bvnNumber = checkReverseConvertBVN;
 		}
+		if (user?.ninNumber) {
+			var checkReverseConvertNIN = Buffer.from(
+				user?.ninNumber,
+				"base64"
+			).toString("binary");
+			user.ninNumber = checkReverseConvertNIN;
+		}
 
 		res.json({
 			data: user,
@@ -1226,6 +1233,13 @@ export const updateUserLogo = async (req, res) => {
 			).toString("binary");
 			user.bvnNumber = checkReverseConvertBVN;
 		}
+		if (user?.ninNumber) {
+			var checkReverseConvertNIN = Buffer.from(
+				user?.ninNumber,
+				"base64"
+			).toString("binary");
+			user.ninNumber = checkReverseConvertNIN;
+		}
 		res.json({ data: user, msg: "Profile picture updated successfully" });
 	} catch (error) {
 		if (savedData?.length > 0) {
@@ -1293,7 +1307,7 @@ export const updateUserProfile = async (req, res) => {
 				);
 		}
 
-		if (bvnNumber) {
+		if (bvnNumber || ninNumber) {
 			var converterBVN = Buffer.from(bvnNumber, "binary").toString("base64"),
 				reverseConvertBVN = Buffer.from(converterBVN, "base64").toString(
 					"binary"
@@ -1304,9 +1318,17 @@ export const updateUserProfile = async (req, res) => {
 					"base64"
 				).toString("binary");
 			}
+			if (findUser?.ninNumber) {
+				var checkReverseConvertNIN = Buffer.from(
+					findUser?.ninNumber,
+					"base64"
+				).toString("binary");
+			}
 			if (
 				(findUser?.bvnNumber && checkReverseConvertBVN !== bvnNumber) ||
-				!findUser?.bvnNumber
+				!findUser?.bvnNumber ||
+				(findUser?.ninNumber && checkReverseConvertNIN !== ninNumber) ||
+				!findUser?.ninNumber
 			) {
 				let wallet = await WalletModel.findOne({ user: req?.user?._id });
 				if (wallet && wallet?.monnifyAccount?.accountReference) {
@@ -1350,11 +1372,12 @@ export const updateUserProfile = async (req, res) => {
 					}
 					try {
 						let data = {
-							bvn: bvnNumber,
+							bvn: bvnNumber || checkReverseConvertBVN,
+							nin: ninNumber || checkReverseConvertNIN,
 						};
 
 						var resMon = await axios.put(
-							`/api/v1/bank-transfer/reserved-accounts/update-customer-bvn/${wallet?.wallet_id}`,
+							`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
 							data,
 							{
 								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
@@ -1406,11 +1429,11 @@ export const updateUserProfile = async (req, res) => {
 				bvnNumber: converterBVN,
 			});
 		}
-		// if (ninNumber && findUser?.ninNumber !== converterNIN) {
-		// 	await UserModel.findByIdAndUpdate(req?.user?._id, {
-		// 		ninNumber: converterNIN,
-		// 	});
-		// }
+		if (ninNumber && findUser?.ninNumber !== converterNIN) {
+			await UserModel.findByIdAndUpdate(req?.user?._id, {
+				ninNumber: converterNIN,
+			});
+		}
 
 		let newActivity = new ActivityModel({
 			user: req?.user?._id,
@@ -1436,6 +1459,13 @@ export const updateUserProfile = async (req, res) => {
 				"base64"
 			).toString("binary");
 			user.bvnNumber = checkReverseConvertBVN;
+		}
+		if (user?.ninNumber) {
+			var checkReverseConvertNIN = Buffer.from(
+				user?.ninNumber,
+				"base64"
+			).toString("binary");
+			user.ninNumber = checkReverseConvertNIN;
 		}
 		res.json({ data: user, msg: "Profile updated successfully" });
 	} catch (error) {

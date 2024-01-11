@@ -76,10 +76,17 @@ export const getProduct = async (req, res) => {
 			.populate("subCategory")
 			.select(req?.user?.isAdmin ? "" : "subCategory name slug");
 
-		res.json({
-			msg: `Products retrieved successfully`,
-			data: products,
-		});
+			let main = {
+				msg: `Products retrieved successfully`,
+				data: products,
+			};
+			let success = client.set(
+				`${req?.method}${req?.originalUrl}`,
+				main,
+				60 * 60
+			);
+
+			res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
