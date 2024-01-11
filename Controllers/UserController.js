@@ -26,6 +26,7 @@ import ActivityModel from "../Models/ActivityModel.js";
 import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
 import { Paginator } from "../Middlewares/Paginator.js";
+import BillerModel from "../Models/BillerModel.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
