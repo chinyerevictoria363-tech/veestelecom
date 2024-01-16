@@ -1307,20 +1307,33 @@ export const updateUserProfile = async (req, res) => {
 					"date_of_birth"
 				);
 		}
-
+		var converterBVN,
+			converterNIN,
+			checkReverseConvertBVN,
+			checkReverseConvertNIN,
+			reverseConvertBVN,
+			reverseConvertNIN;
 		if (bvnNumber || ninNumber) {
-			var converterBVN = Buffer.from(bvnNumber, "binary").toString("base64"),
+			if (bvnNumber) {
+				converterBVN = Buffer.from(bvnNumber, "binary").toString("base64");
 				reverseConvertBVN = Buffer.from(converterBVN, "base64").toString(
 					"binary"
 				);
+			}
 			if (findUser?.bvnNumber) {
-				var checkReverseConvertBVN = Buffer.from(
+				checkReverseConvertBVN = Buffer.from(
 					findUser?.bvnNumber,
 					"base64"
 				).toString("binary");
 			}
+			if (ninNumber) {
+				converterNIN = Buffer.from(ninNumber, "binary").toString("base64");
+				reverseConvertNIN = Buffer.from(converterNIN, "base64").toString(
+					"binary"
+				);
+			}
 			if (findUser?.ninNumber) {
-				var checkReverseConvertNIN = Buffer.from(
+				checkReverseConvertNIN = Buffer.from(
 					findUser?.ninNumber,
 					"base64"
 				).toString("binary");
@@ -1406,12 +1419,7 @@ export const updateUserProfile = async (req, res) => {
 			}
 		}
 
-		if (ninNumber) {
-			var converterNIN = Buffer.from(ninNumber, "binary").toString("base64"),
-				reverseConvertNIN = Buffer.from(converterNIN, "base64").toString(
-					"binary"
-				);
-		}
+		
 
 		await UserModel.findOneAndUpdate(
 			{ _id: req?.user?._id },
