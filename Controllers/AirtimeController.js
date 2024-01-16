@@ -36,7 +36,7 @@ export const buyAirtime = async (req, res) => {
 			});
 		var { phone, network, amount, pin, type } = req?.body;
 
-		let networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
+		var networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
 		if (!networkArr?.includes(network?.toUpperCase()))
 			return ErrorResponse(res, 400, "", "", [
