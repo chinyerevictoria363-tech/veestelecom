@@ -404,6 +404,10 @@ export const LoginUser = async (req, res) => {
 				);
 		}
 
+		if (req?.userAuth === "webadmin")
+			if (!userData?.isAdmin)
+				return ErrorResponse(res, 400, `Unauthorised user..`, "user");
+
 		// If login success, create accesstoken
 		const accesstoken = createUserToken({
 			id: userData._id,
