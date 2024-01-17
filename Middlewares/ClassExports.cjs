@@ -42,6 +42,7 @@ const ErrorResponse = (res, status, msg, param, array, object) => {
 		object
 			? object
 			: {
+					code: 300,
 					error: array ? [...array] : [{ msg, param }],
 			  }
 	);
