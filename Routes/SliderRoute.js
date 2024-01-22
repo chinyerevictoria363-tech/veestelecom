@@ -73,7 +73,7 @@ router
 		],
 		async (req, res) => {
 			try {
-				let { title, description, image } = req.body;
+				let { title, description, image, linkURL } = req.body;
 
 				var finalData = [],
 					savedData = [],
@@ -95,6 +95,7 @@ router
 					title,
 					description,
 					image: savedData?.[0],
+					linkURL,
 				});
 				await newSet.save();
 
@@ -191,7 +192,7 @@ router
 		],
 		async (req, res) => {
 			try {
-				let { title, description, image, enabler } = req.body,
+				let { title, description, image, enabler, linkURL } = req.body,
 					{ slider } = req?.params;
 
 				var finalData = [],
@@ -239,10 +240,11 @@ router
 				await SliderModel.findByIdAndUpdate(
 					slider,
 					{
-						title: title ? title : findSlider?.title,
-						description: description ? description : findSlider?.description,
+						title: title || findSlider?.title,
+						linkURL: linkURL || findSlider?.linkURL,
+						description: description || findSlider?.description,
 						image: !image?._id ? savedData?.[0] : image?._id,
-						enabler: enabler ? enabler : findSlider?.enabler,
+						enabler: enabler || findSlider?.enabler,
 					},
 					{ new: true }
 				);

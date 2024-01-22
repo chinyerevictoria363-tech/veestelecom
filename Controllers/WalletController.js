@@ -3397,73 +3397,82 @@ export const WebhookBudpay = async (req, res) => {
 			{
 				main: req?.body,
 				customer: req?.body?.data?.customer,
+				header: req?.header,
+				headers: req?.headers,
 			},
 			"budpay-webhook"
 		);
+
+		var billerKey = process.env?.BUDPAY_SECRET_KEY;
+
+		let hash = await computeHashBudpay(JSON.stringify(req?.body), billerKey);
+		let hash2 = crypto
+			.createHmac("sha512", billerKey)
+			.update(JSON.stringify(req.body))
+			.digest("hex");
+		console.log({ hashSha: hash, hashCrypto: hash2 }, "budpay");
+		// if (hash !== req.headers["payloadsignature"]) {
+		// 	return ErrorResponse(res, 400, "Invalid signature");
+		// }
 
 		let userFind = await UserModel.findOne({
 			email: data?.customer?.email?.toLowerCase(),
 			// telephone: data?.customer?.phone,
 		});
-
+		console.log({ user: userFind?.email }, "budpay");
 		var usecase = await UseCaseModel.find();
 
 		var walletId = await WalletModel.findOne({
-			user: userFind?._id,
-		});
+				user: userFind?._id,
+			}),
+			mainAmount = data?.amount;
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.reference": data?.reference,
 		});
 
-		if (!findPender && walletId && data?.status === "success") {
+		if (!findPender && walletId && data?.status === "success" && userFind) {
 			var newWallet = new WalletHistory({
 				user: walletId?.user,
 				prevBalance: walletId?.available,
-				balance: walletId?.available + Number(data?.requested_amount),
+				balance: walletId?.available + Number(mainAmount),
 				type: "credit",
 				title: "wallet",
 				usage: "wallet",
-				description: `User funded wallet through budpay ${data?.channel}`,
+				description: `Linked Account Funding: ${data?.channel?.replace(
+					"_",
+					" "
+				)}`,
 				data,
-				amount: Number(data?.requested_amount),
+				amount: Number(mainAmount),
 				item_id: data?.reference,
 				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+				statusText:
+					usecase?.[0]?.autoFund !== "enable" ? "pending" : "successful",
 			});
 			await newWallet?.save();
 			if (usecase?.[0]?.autoFund === "enable") {
 				await WalletModel.findOneAndUpdate(
 					{ user: walletId?.user },
 					{
-						available:
-							Number(walletId?.available) + Number(data?.requested_amount),
+						available: Number(walletId?.available) + Number(mainAmount),
 					},
 					{ new: true }
 				);
 			}
 
-			req.user = userFind;
-
-			await referralSystem(
-				req,
-				res,
-				usecase,
-				data?.requested_amount,
-				"budpay",
-				"wallet"
-			);
-
 			let pender = new PendingHistoryModel({
 				data: data,
 				user: walletId?.user,
-				amount: data?.requested_amount,
+				amount: mainAmount,
 				statusText: data?.status,
 				status: true,
 				type: data?.channel,
 				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
 				wallet: newWallet,
 				provider: "budpay",
+				// gain: fundCharge,
+				reference: data?.reference,
 			});
 
 			await pender?.save();
@@ -3473,10 +3482,14 @@ export const WebhookBudpay = async (req, res) => {
 				title: "Budpay",
 				recipients: [walletId?.user],
 				message: `Wallet funding ${data?.channel} of NGN ${numberWithCommas(
-					data?.requested_amount
-				)} ${data?.status}: ${data?.message}`,
+					mainAmount
+				)} ${data?.status || ""}: ${data?.message || ""}`,
 			});
+
 			await newNotification?.save();
+			req.user = userFind;
+
+			await referralSystem(req, res, usecase, mainAmount, "budpay", "wallet");
 		}
 		res.json({ msg: "Viola" });
 	} catch (error) {
@@ -5725,10 +5738,6 @@ export const initiateBudpayFunding = async (req, res) => {
 				"fundWalletBudpay"
 			);
 		var billerKey = process.env?.BUDPAY_SECRET_KEY;
-		// var tokenBiller = await GatewayModel.findOne({
-		// 		billerId: { $regex: "budpay", $options: "i" },
-		// 	}),
-		// 	billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -5782,7 +5791,7 @@ export const initiateBudpayFunding = async (req, res) => {
 			);
 
 		try {
-			let today = moment(moment().subtract(24, "hours"));
+			let today = moment(moment().subtract(2, "hours"));
 			let date = today.toISOString();
 			var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
 				user: req?.user?._id,
@@ -5850,10 +5859,7 @@ export const initiateBudpayFunding = async (req, res) => {
 export const verifyBudpay = async (req, res) => {
 	try {
 		try {
-			var tokenBiller = await BillerModel.findOne({
-					billerId: { $regex: "budpay", $options: "i" },
-				}),
-				billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
+			var billerKey = process.env?.BUDPAY_SECRET_KEY;
 			var resp = await axios.get(
 				`https://api.budpay.ng/api/v2/payments/query/HONOUR|WORLD|19|1234567809876540987654321q2345`,
 				{
@@ -5880,35 +5886,106 @@ export const verifyBudpay = async (req, res) => {
 
 export const generateBudpayVirtualAccount = async (req, res) => {
 	try {
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
-		try {
-			var tokenBiller = await BillerModel.findOne({
-					billerId: { $regex: "budpay", $options: "i" },
-				}),
-				billerKey = tokenBiller?.apiKey || process.env?.BUDPAY_SECRET_KEY;
-			var resp = await axios.post(
-				`https://api.budpay.ng/api/v2/virtual-accounts`,
-				{
-					reference: wallet?.wallet_id,
-					email: req?.user?.email,
-					currency: "NGN",
-					country: "NG",
-					secondApiKey: "",
-				},
-				{
-					headers: {
-						Authorization: `Bearer ${billerKey}`,
-					},
-				}
+		let { firstName, lastName, email, telephone } = req.user;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
 			);
-			console.log({ data: resp?.data });
-		} catch (error) {
-			console.log({ error: error?.response?.data });
-			return res.status(400).json({
-				error: [{ msg: error.message, param: "budpay" }],
-			});
-		}
-		res.json({ data: resp?.data });
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id });
+
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		var billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
+
+		if (!billerBudKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"budpay"
+			);
+
+		if (!wallet?.budpayAccount)
+			try {
+				let data = {
+					last_name: lastName,
+					first_name: firstName,
+					phone: telephone,
+					email,
+				};
+
+				var resCheckCustomer = await axios.get(`/customer`, {
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					}),
+					existCustomer;
+
+				if (resCheckCustomer?.data?.data?.length > 0) {
+					let findAccount = resCheckCustomer?.data?.data?.find(
+						it => it?.email?.toLowerCase() === email?.toLowerCase()
+					);
+					if (findAccount) existCustomer = findAccount;
+					else {
+						var resCustomer = await axios.post(`/customer`, data, {
+							baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${billerBudKey}`,
+							},
+						});
+					}
+				} else
+					var resCustomer = await axios.post(`/customer`, data, {
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					});
+
+				var resBudCheck = await axios.post(
+					`/dedicated_virtual_account`,
+					{
+						customer:
+							existCustomer?.customer_code ||
+							resCustomer?.data?.data?.customer_code,
+						reference: wallet?.wallet_id,
+					},
+					{
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					}
+				);
+				console.log({ resBudCheck: resBudCheck?.data?.data, user: req?.user });
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{ budpayAccount: resBudCheck?.data?.data }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorBudpay: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.message,
+					"budpay"
+				);
+			}
+
+		res.status(201).json({
+			status: "Okay",
+			msg: wallet?.budpayAccount
+				? `Virtual account exist`
+				: `Virtual account successfully generated`,
+			data: wallet?.budpayAccount || resBudCheck?.data?.data || null,
+		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

@@ -156,6 +156,17 @@ router
 		fundWalletFlutterwave
 	);
 
+	router
+		.route("/manage-budpay")
+		.put(
+			UserAuth,
+			UserActive,
+			UserNonApiAuth,
+			[check("amount", "Amount required").isNumeric()],
+			initiateBudpayFunding
+		)
+		.post(verifyBudpay);
+
 router
 	.route("/manage-referral")
 	.put(UserAuth, UserActive, UserNonApiAuth, moveReferral);

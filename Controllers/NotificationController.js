@@ -10,6 +10,7 @@ import axios from "axios";
 import { createNotification } from "../Middlewares/Mailer.js";
 import { mailProcessUser } from "./UserController.js";
 import { validationResult } from "express-validator";
+import { Paginator } from "../Middlewares/Paginator.js";
 
 export const createNotify = async (req, res) => {
 	try {
@@ -18,7 +19,7 @@ export const createNotify = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { recipients, message, title, user, type } = req.body;
+		let { recipients, message, title, user, type, linkURL, image } = req.body;
 
 		let typeArr = ["email", "sms", "notification", "push"],
 			userArr = [
@@ -33,7 +34,10 @@ export const createNotify = async (req, res) => {
 				"topuser",
 				"user",
 				"marketer",
-			],
+			];
+
+		var finalData = [],
+			savedData = [],
 			errArr = [];
 
 		if (!typeArr.includes(type))
@@ -49,6 +53,16 @@ export const createNotify = async (req, res) => {
 					param: "user",
 					suggestions: userArr,
 				});
+
+		if (image)
+			await dataValidationControl(
+				res,
+				[image],
+				finalData,
+				savedData,
+				errArr,
+				"image"
+			);
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
@@ -128,12 +142,14 @@ export const createNotify = async (req, res) => {
 				title,
 				type,
 				target: recipients ? "single" : user || "all",
+				linkURL,
 			};
+			if (image) dd.image = savedData?.[0];
 
 			if (type?.toLowerCase() === typeArr?.[2]) dd.status = "play";
 
 			var newNotification = new NotificationModel(dd);
-			await newNotification?.save();
+			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -149,10 +165,11 @@ export const createNotify = async (req, res) => {
 					let mailSend = await mailProcessUser({
 						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
 						email: thisUser?.email,
-						subject: `${process?.env?.AGENT_ACCOUNT_NAME || ""}: ${title}`,
+						subject: `${process.env.AGENT_ACCOUNT_NAME || ""}: ${title}`,
 						message: newNotification?.message,
 						privilege: thisUser?.privilege,
 						type: "notification",
+						image: image ? savedData?.[0] : null,
 					});
 
 					if (!mailSend && typeof mailSend !== "undefined")
@@ -178,9 +195,10 @@ export const createNotify = async (req, res) => {
 					try {
 						var data = {
 							to: [smsTelephone],
-							from: process.env.TERMII_API_SENDER
-								? process.env.TERMII_API_SENDER
-								: "Spike Mobile",
+							from:
+								process.env.TERMII_API_SENDER ||
+								process.env.AGENT_ACCOUNT_NAME ||
+								"",
 							sms: message,
 							type: "plain",
 							api_key: process.env.TERMII_API_KEY,
@@ -213,7 +231,7 @@ export const createNotify = async (req, res) => {
 				await createNotification(
 					{
 						message,
-						type: title ? title : "Notification",
+						type: title || "Notification",
 						payload: { _id: newNotification?._id },
 					},
 					sendTo,
@@ -230,7 +248,7 @@ export const createNotify = async (req, res) => {
 			newNotification?._id
 		).populate(
 			"user",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+			"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients image"
 		);
 
 		return res.json({ data: sendNotification, msg: `${type} sent` });
@@ -246,7 +264,7 @@ export const getAllNotifications = async (req, res) => {
 	try {
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 100,
 		};
 		let find = {
 			type: "notification",
@@ -282,46 +300,62 @@ export const getAllNotifications = async (req, res) => {
 			};
 		}
 
-		let features = new APIfeatures(
-			NotificationModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		// let features = new APIfeatures(
+		// 	NotificationModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let notifications = await features.query
-			.populate(
-				"user",
-				"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
-			)
-			.select("-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin");
+		// let notifications = await features.query
+		// 	.populate(
+		// 		"user",
+		// 		"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+		// 	)
+		// 	.select(
+		// 		"-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin -recipients -isRead -isDeliveredTo -isNotifiedTo"
+		// 		);
 
-		if (notifications.length > 0) {
-			for (let i = 0; i < notifications.length; i++) {
-				let noty = [...notifications?.[i]?.isDeliveredTo, req?.user?._id];
-				await NotificationModel.findOneAndUpdate(
-					{ _id: notifications?.[i]?._id },
-					{
-						isDeliveredTo: [...new Set(noty.map(item => item.toString()))],
-					}
-				);
-			}
-		}
+		// if (notifications.length > 0) {
+		// 	for (let i = 0; i < notifications.length; i++) {
+		// 		await NotificationModel.findOneAndUpdate(
+		// 			{ _id: notifications?.[i]?._id },
 
-		let totalNotify = await NotificationModel.find(find);
+		// 			{ $addToSet: { isDeliveredTo: req?.user?._id } }
+		// 		);
+		// 	}
+		// }
 
-		let paginate = pagination(
-			totalNotify?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			notifications.length
-		);
+		// let totalNotify = await NotificationModel.find(find)?.countDocuments();
 
-		res.json({
-			data: notifications,
-			paginate,
+		// let paginate = pagination(
+		// 	totalNotify,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	notifications.length
+		// );
+
+		let paginator = await Paginator(NotificationModel, find, {
+			...req?.query,
+			select:
+				"-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin -recipients -isRead -isDeliveredTo -isNotifiedTo",
+			populate: {
+				path: "user",
+				select: "firstName lastName email telephone privilege",
+			},
+			sort: "-createdAt",
 		});
+
+		let main = paginator;
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 10
+		// );
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -334,7 +368,7 @@ export const getAdminNotifications = async (req, res) => {
 	try {
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 100,
 		};
 		let type = ["from", "to"];
 
@@ -358,47 +392,59 @@ export const getAdminNotifications = async (req, res) => {
 						},
 				  };
 
-		let features = new APIfeatures(
-			NotificationModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		// let features = new APIfeatures(
+		// 	NotificationModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let notification = await features.query.populate(
-			"user isRead isDeliveredTo",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
-		);
+		// let notification = await features.query
+		// 	.populate(
+		// 		"user",
+		// 		"slug firstName lastName email isEmailVerified avatar privilege isVerified brandName role active viewers clients"
+		// 	)
+		// 	.select("-recipients");
 
-		if (notification.length > 0) {
-			for (let i = 0; i < notification.length; i++) {
-				let noty = [req?.user?._id];
-				for (let j = 0; j < notification?.[i]?.isDeliveredTo?.length; j++) {
-					noty.push(notification?.[i]?.isDeliveredTo?.[j]?._id);
-				}
-				await NotificationModel.findOneAndUpdate(
-					{ _id: notification?.[i]?._id },
-					{
-						isDeliveredTo: [...new Set(noty.map(item => item.toString()))],
-					}
-				);
-			}
-		}
+		// if (notification.length > 0) {
+		// 	for (let i = 0; i < notification.length; i++) {
+		// 		await NotificationModel.findOneAndUpdate(
+		// 			{ _id: notification?.[i]?._id },
 
-		let totalNotify = await NotificationModel.find(find);
+		// 			{ $addToSet: { isDeliveredTo: req?.user?._id } }
+		// 		);
+		// 	}
+		// }
 
-		let paginate = pagination(
-			totalNotify?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			notification.length
-		);
+		// let totalNotify = await NotificationModel.find(find)?.countDocuments();
 
-		res.json({
-			data: notification,
-			paginate,
+		// let paginate = pagination(
+		// 	totalNotify,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	notification.length
+		// );
+
+		let paginator = await Paginator(NotificationModel, find, {
+			...req?.query,
+			select: `-recipients`,
+			populate: {
+				path: "user",
+				select: "firstName lastName email telephone privilege",
+			},
+			sort: "-createdAt",
 		});
+
+		let main = paginator;
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 10
+		// );
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -411,40 +457,65 @@ export const getUserNotificationAdmin = async (req, res) => {
 	try {
 		req.query = {
 			...req?.query,
-			limit: req?.query?.limit ? req?.query?.limit : 500,
+			limit: req?.query?.limit ? req?.query?.limit : 100,
 		};
 		let find = {
 			recipients: req?.params?.id,
 			priority: true,
 		};
 
-		let features = new APIfeatures(
-			NotificationModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
+		// let features = new APIfeatures(
+		// 	NotificationModel.find(find),
+		// 	req?.query,
+		// 	"-createdAt"
+		// )
+		// 	.paginating()
+		// 	.sorting();
 
-		let notifications = await features.query.populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
-		);
+		// let notifications = await features.query
+		// 	.populate(
+		// 		"user",
+		// 		"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
+		// 	)
+		// 	.select("-recipients");
 
-		let totalNotify = await NotificationModel.find(find);
+		// let totalNotify = await NotificationModel.find(find)?.countDocuments();
 
-		let paginate = pagination(
-			totalNotify?.length,
-			req?.query?.page,
-			req?.query?.limit,
-			notifications.length
-		);
+		// let paginate = pagination(
+		// 	totalNotify,
+		// 	req?.query?.page,
+		// 	req?.query?.limit,
+		// 	notifications.length
+		// );
 
-		res.json({
-			msg: "Notifications successfully retrieved",
-			data: notifications,
-			paginate,
+		let paginator = await Paginator(NotificationModel, find, {
+			...req?.query,
+			select: `-recipients`,
+			populate: {
+				path: "user",
+				select: "firstName lastName email telephone privilege",
+			},
+			sort: "-createdAt",
 		});
+
+		let main = {
+			msg: "Notifications successfully retrieved",
+
+			...paginator,
+		};
+
+		// let main = {
+		// 	data: notifications,
+		// 	paginate,
+		// };
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 20
+		// );
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

@@ -45,6 +45,15 @@ const NotificationSchema = new mongoose.Schema(
 		channel: { type: String, default: "auth" },
 		status: { type: String, default: "" },
 		target: { type: String, default: "" },
+		linkURL: {
+			type: String,
+			default: "",
+		},
+		image: {
+			type: ObjectId,
+			ref: "Content",
+			autopopulate: { select: "url type format name" },
+		},
 	},
 	{ timestamps: true }
 );

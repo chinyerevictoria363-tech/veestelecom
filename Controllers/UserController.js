@@ -216,6 +216,45 @@ export const RegisterUser = async (req, res) => {
 				}
 			}
 
+			let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
+
+			if (billerBudKey) {
+				try {
+					let data = {
+						last_name: newUser?.lastName,
+						first_name: newUser?.firstName,
+						phone: newUser?.telephone,
+						email: newUser?.email,
+					};
+
+					var resCustomer = await axios.post(`/customer`, data, {
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					});
+
+					var resBudpay = await axios.post(
+						`/dedicated_virtual_account`,
+						{ customer: resCustomer?.data?.data?.customer_code },
+						{
+							baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${billerBudKey}`,
+							},
+						}
+					);
+
+					await WalletModel.findOneAndUpdate(
+						{ user: newUser?._id },
+						{ budpayAccount: resBudpay?.data?.data }
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorBudpay: error.response?.data });
+				}
+			}
+
 			await UserModel.findByIdAndUpdate(
 				newUser?._id,
 				{ wallet: newWallet?._id },
@@ -929,6 +968,45 @@ export const confirmEmail2 = async (req, res) => {
 				}
 			}
 
+			let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
+
+			if (billerBudKey) {
+				try {
+					let data = {
+						last_name: otpCheck?.lastName,
+						first_name: otpCheck?.firstName,
+						phone: otpCheck?.telephone,
+						email: otpCheck?.email,
+					};
+
+					var resCustomer = await axios.post(`/customer`, data, {
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					});
+
+					var resBudpay = await axios.post(
+						`/dedicated_virtual_account`,
+						{ customer: resCustomer?.data?.data?.customer_code },
+						{
+							baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${billerBudKey}`,
+							},
+						}
+					);
+
+					await WalletModel.findOneAndUpdate(
+						{ user: otpCheck?._id },
+						{ budpayAccount: resBudpay?.data?.data }
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorBudpay: error.response?.data });
+				}
+			}
+
 			await UserModel.findByIdAndUpdate(
 				otpCheck?._id,
 				{ wallet: newWallet?._id },
@@ -1422,8 +1500,6 @@ export const updateUserProfile = async (req, res) => {
 				}
 			}
 		}
-
-		
 
 		await UserModel.findOneAndUpdate(
 			{ _id: req?.user?._id },
@@ -2233,10 +2309,50 @@ export const RegisterAdmin = async (req, res) => {
 			}
 		}
 
+		let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
+
+		if (billerBudKey) {
+			try {
+				let data = {
+					last_name: newUser?.lastName,
+					first_name: newUser?.firstName,
+					phone: newUser?.telephone,
+					email: newUser?.email,
+				};
+
+				var resCustomer = await axios.post(`/customer`, data, {
+					baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+					headers: {
+						Authorization: `Bearer ${billerBudKey}`,
+					},
+				});
+
+				var resBudpay = await axios.post(
+					`/dedicated_virtual_account`,
+					{ customer: resCustomer?.data?.data?.customer_code },
+					{
+						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${billerBudKey}`,
+						},
+					}
+				);
+
+				await WalletModel.findOneAndUpdate(
+					{ user: newUser?._id },
+					{ budpayAccount: resBudpay?.data?.data }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorBudpay: error.response?.data });
+			}
+		}
+
 		try {
 			let mailSend = await mailProcessUser({
 				...newUser?._doc,
 				type: "admin",
+				fullname: `${firstName || ""} ${lastName || ""}`,
 			});
 
 			if (!mailSend && typeof mailSend !== "undefined")

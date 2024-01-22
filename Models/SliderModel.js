@@ -21,6 +21,10 @@ const SliderSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
+		linkURL: {
+			type: String,
+			default: "",
+		},
 	},
 	{ timestamps: true }
 );
