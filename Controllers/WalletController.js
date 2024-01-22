@@ -3390,6 +3390,11 @@ export const WebhookMonnify = async (req, res) => {
 	}
 };
 
+const computeHashBudpay = async (requestBody, billerKey) => {
+	const result = sha512.sha512.hmac(billerKey, requestBody);
+	return result;
+};
+
 export const WebhookBudpay = async (req, res) => {
 	try {
 		let { data } = req?.body;
