@@ -61,6 +61,7 @@ const WalletSchema = new mongoose.Schema(
 		wallet_pin_date: { type: Date, default: null },
 		wallet_pin_date_disabled: { type: Date, default: null },
 		monnifyAccount: { type: Object, default: null },
+		budpayAccount: { type: Object, default: null },
 		cgBalance: [{ type: ObjectId, ref: "CgBalance", autopopulate: true }],
 	},
 	{ timestamps: true }
