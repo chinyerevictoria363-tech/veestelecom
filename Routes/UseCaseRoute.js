@@ -88,6 +88,7 @@ router
 					fundWalletPaystack,
 					fundWalletFlutterwave,
 					fundWalletBudpay,
+					fundWalletCharges,
 					fundWalletMonnify,
 					fundWalletMonnifyCard,
 					bizReseller,
@@ -231,6 +232,16 @@ router
 								suggestions: valueArr,
 							},
 						]);
+				}
+				if (fundWalletCharges) {
+					caseStudy = "Wallet Funding Charges";
+					if (Number(fundWalletCharges) < 1)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"fundWalletCharges"
+						);
 				}
 				if (otpRegistration) {
 					caseStudy = "OTP registration";
@@ -560,6 +571,8 @@ router
 						fundWalletBudpay: fundWalletBudpay
 							? fundWalletBudpay
 							: newUseCase?.fundWalletBudpay,
+						fundWalletCharges:
+							fundWalletCharges || newUseCase?.fundWalletCharges,
 						fundWalletMonnify: fundWalletMonnify
 							? fundWalletMonnify
 							: newUseCase?.fundWalletMonnify,

@@ -3425,7 +3425,16 @@ export const WebhookBudpay = async (req, res) => {
 		var walletId = await WalletModel.findOne({
 				user: userFind?._id,
 			}),
-			mainAmount = data?.amount;
+			mainAmount = data?.amount,
+			fundCharge = 0;
+
+		if (
+			!isNaN(usecase?.[0]?.fundWalletCharges) &&
+			Number(mainAmount) > Number(usecase?.[0]?.fundWalletCharges)
+		) {
+			mainAmount = Number(mainAmount) - Number(usecase?.[0]?.fundWalletCharges);
+			fundCharge = Number(usecase?.[0]?.fundWalletCharges);
+		}
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.reference": data?.reference,
@@ -3471,7 +3480,7 @@ export const WebhookBudpay = async (req, res) => {
 				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
 				wallet: newWallet,
 				provider: "budpay",
-				// gain: fundCharge,
+				gain: fundCharge,
 				reference: data?.reference,
 			});
 
@@ -3483,7 +3492,7 @@ export const WebhookBudpay = async (req, res) => {
 				recipients: [walletId?.user],
 				message: `Wallet funding ${data?.channel} of NGN ${numberWithCommas(
 					mainAmount
-				)} ${data?.status || ""}: ${data?.message || ""}`,
+				)} ${data?.status}: ${data?.message}`,
 			});
 
 			await newNotification?.save();
