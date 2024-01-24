@@ -8,7 +8,7 @@ import NotificationModel from "../Models/NotificationModel.js";
 import UserModel from "../Models/UserModel.js";
 import axios from "axios";
 import { createNotification } from "../Middlewares/Mailer.js";
-import { mailProcessUser } from "./UserController.js";
+import { dataValidationControl, mailProcessUser } from "./UserController.js";
 import { validationResult } from "express-validator";
 import { Paginator } from "../Middlewares/Paginator.js";
 
