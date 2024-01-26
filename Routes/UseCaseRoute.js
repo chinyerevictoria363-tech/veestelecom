@@ -88,6 +88,7 @@ router
 					fundWalletPaystack,
 					fundWalletFlutterwave,
 					fundWalletBudpay,
+					fundWalletBudpayCard,
 					fundWalletCharges,
 					fundWalletMonnify,
 					fundWalletMonnifyCard,
@@ -223,12 +224,23 @@ router
 						]);
 				}
 				if (fundWalletBudpay) {
-					caseStudy = "Budpay card option";
+					caseStudy = "Budpay visibility option";
 					if (!valueArr?.includes(fundWalletBudpay))
 						return ErrorResponse(res, 400, null, null, [
 							{
 								msg: "Request type not valid",
 								param: "fundWalletBudpay",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletBudpayCard) {
+					caseStudy = "Budpay card option";
+					if (!valueArr?.includes(fundWalletBudpayCard))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletBudpayCard",
 								suggestions: valueArr,
 							},
 						]);
@@ -568,9 +580,9 @@ router
 							: newUseCase?.fundWalletFlutterwave,
 						bizReseller: bizReseller ? bizReseller : newUseCase?.bizReseller,
 						bizUser: bizUser ? bizUser : newUseCase?.bizUser,
-						fundWalletBudpay: fundWalletBudpay
-							? fundWalletBudpay
-							: newUseCase?.fundWalletBudpay,
+						fundWalletBudpay: fundWalletBudpay || newUseCase?.fundWalletBudpay,
+						fundWalletBudpayCard:
+							fundWalletBudpayCard || newUseCase?.fundWalletBudpayCard,
 						fundWalletCharges:
 							fundWalletCharges || newUseCase?.fundWalletCharges,
 						fundWalletMonnify: fundWalletMonnify
