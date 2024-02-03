@@ -15,7 +15,11 @@ import {
 	getHonourworldDataPlans,
 	getHusmoBalance,
 	getHusmoPlans,
+	getKemtechBalance,
+	getKemtechDataPlans,
 	getMCDBalance,
+	getMoavoxpayBalance,
+	getMoavoxpayDataPlans,
 	getOgdamsBalance,
 	getOgdamsDataPlans,
 	getRingoBalance,
@@ -224,6 +228,42 @@ router
 router
 	.route("/teetop/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getTeetopBalance);
+
+router
+	.route("/moavoxpay")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getMoavoxpayDataPlans
+	);
+
+router
+	.route("/moavoxpay/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getMoavoxpayBalance
+	);
+
+router
+	.route("/kemtech")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getKemtechDataPlans
+	);
+
+router
+	.route("/kemtech/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getKemtechBalance);
 
 router
 	.route("/mcd/balance")

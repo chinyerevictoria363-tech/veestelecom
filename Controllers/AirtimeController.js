@@ -177,6 +177,12 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+			nameType = "moavoxpay";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
+			nameType = "kemtech";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -1592,7 +1598,9 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
-			if (["teetop", "honourworld"]?.includes(nameType)) {
+			if (
+				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+			) {
 				try {
 					let resOne = await axios.post(
 						`/airtime/buy`,
@@ -1612,6 +1620,18 @@ export const buyAirtime = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.HONOURWORLD_API_KEY
 										  }`
+										: nameType === "moavoxpay"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MOAVOXPAY_API_KEY
+										  }`
+										: nameType === "kemtech"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KEMTECH_API_KEY
+										  }`
 										: "",
 							},
 							baseURL:
@@ -1619,6 +1639,10 @@ export const buyAirtime = async (req, res) => {
 									? process.env.TEETOP_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
+									: nameType === "moavoxpay"
+									? process.env.MOAVOXPAY_API_ENDPOINT
+									: nameType === "kemtech"
+									? process.env.KEMTECH_API_ENDPOINT
 									: "",
 						}
 					);

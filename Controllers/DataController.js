@@ -246,6 +246,12 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("kemtech")) {
+			nameType = "kemtech";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+			nameType = "moavoxpay";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -1017,6 +1023,12 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+			nameType = "moavoxpay";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
+			nameType = "kemtech";
 		}
 
 		if (!nameType)
@@ -2634,7 +2646,9 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
-			if (["teetop", "honourworld"]?.includes(nameType)) {
+			if (
+				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+			) {
 				try {
 					let resOne = await axios.post(
 						`/data/buy`,
@@ -2658,6 +2672,18 @@ export const buyDataBundle = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.HONOURWORLD_API_KEY
 										  }`
+										: nameType === "kemtech"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KEMTECH_API_KEY
+										  }`
+										: nameType === "moavoxpay"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MOAVOXPAY_API_KEY
+										  }`
 										: "",
 							},
 							baseURL:
@@ -2665,6 +2691,10 @@ export const buyDataBundle = async (req, res) => {
 									? process.env.TEETOP_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
+									: nameType === "kemtech"
+									? process.env.KEMTECH_API_ENDPOINT
+									: nameType === "moavoxpay"
+									? process.env.MOAVOXPAY_API_ENDPOINT
 									: "",
 						}
 					);
@@ -3352,6 +3382,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+			nameType = "moavoxpay";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("kemtech")) {
+			nameType = "kemtech";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -3527,6 +3563,7 @@ export const scheduledUpdateProviderPrice = async () => {
 		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
 			returnedDataVtpass = [],
 			returnedDataHonour = [],
+			returnedDataMoavox = [],
 			returnedDataTeetop = [];
 
 		let tokenBillerVtpass = await BillerModel.findOne({
@@ -3606,7 +3643,11 @@ export const scheduledUpdateProviderPrice = async () => {
 			});
 		}
 
-		if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+		if (
+			["Vickybest Telecom", "Moavox Pay"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
 			try {
 				let tokenBillerTeetop = await BillerModel.findOne({
 					billerId: { $regex: "teetop", $options: "i" },
@@ -3622,6 +3663,37 @@ export const scheduledUpdateProviderPrice = async () => {
 					baseURL: process?.env?.TEETOP_API_ENDPOINT,
 				});
 				returnedDataTeetop = [
+					...resData?.data?.data?.map(item => {
+						return { ...item, networkId: item?.name };
+					}),
+				];
+			} catch (error) {
+				let er = error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message;
+				console.log({
+					errorAPI: error.response?.data,
+					message: error?.message,
+					er,
+				});
+			}
+
+		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+			try {
+				let tokenBillerTeetop = await BillerModel.findOne({
+					billerId: { $regex: "moavoxpay", $options: "i" },
+				});
+				var resData = await axios.get(`/data`, {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBillerTeetop?.apiKey
+								? tokenBillerTeetop?.apiKey
+								: process.env.MOAVOXPAY_API_KEY
+						}`,
+					},
+					baseURL: process?.env?.MOAVOXPAY_API_ENDPOINT,
+				});
+				returnedDataMoavox = [
 					...resData?.data?.data?.map(item => {
 						return { ...item, networkId: item?.name };
 					}),
@@ -4072,6 +4144,43 @@ export const scheduledUpdateProviderPrice = async () => {
 				}
 			}
 
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("moavoxpay")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataMoavox?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.price,
+							platform: "moavoxpay",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price: findPlan2?.price || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.price || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
 			if (allDataPrices?.[al]?.biller?.billerId?.includes("teetop")) {
 				let dataPlan = await DataBundleModel.findById(
 					allDataPrices?.[al]?.dataplan

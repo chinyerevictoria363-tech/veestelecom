@@ -228,7 +228,7 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld"]?.includes(
+				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(
 					checkDSTV?.biller?.billerId?.toLowerCase()
 				)
 			) {
@@ -400,7 +400,7 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 			if (
-				["honourworld", "teetop"]?.includes(
+				["honourworld", "teetop", "moavoxpay", "kemtech"]?.includes(
 					checkGOTV?.biller?.billerId?.toLowerCase()
 				)
 			) {
@@ -552,7 +552,7 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				["honourworld", "teetop"]?.includes(
+				["honourworld", "teetop", "moavoxpay", "kemtech"]?.includes(
 					checkSTARTV?.biller?.billerId?.toLowerCase()
 				)
 			) {
@@ -1066,6 +1066,12 @@ export const buyCablesPlan = async (req, res) => {
 			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 				nameType = "teetop";
 			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+				nameType = "moavoxpay";
+			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
+				nameType = "kemtech";
+			}
 		}
 
 		if (!nameType)
@@ -1160,8 +1166,14 @@ export const buyCablesPlan = async (req, res) => {
 			  );
 
 		var findThis =
-			["ringo", "honourworld", "vtpass", "teetop"]?.includes(nameType) &&
-			Array.isArray(data)
+			[
+				"ringo",
+				"honourworld",
+				"vtpass",
+				"teetop",
+				"moavoxpay",
+				"kemtech",
+			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
 				  )
@@ -2470,7 +2482,9 @@ export const buyCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (["teetop", "honourworld"]?.includes(nameType)) {
+			if (
+				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+			) {
 				try {
 					let resOne = await axios.post(
 						`/cables/buy`,
@@ -2496,6 +2510,18 @@ export const buyCablesPlan = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.HONOURWORLD_API_KEY
 										  }`
+										: nameType === "moavoxpay"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MOAVOXPAY_API_KEY
+										  }`
+										: nameType === "kemtech"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KEMTECH_API_KEY
+										  }`
 										: "",
 							},
 							baseURL:
@@ -2503,6 +2529,10 @@ export const buyCablesPlan = async (req, res) => {
 									? process.env.TEETOP_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
+									: nameType === "kemtech"
+									? process.env.KEMTECH_API_ENDPOINT
+									: nameType === "moavoxpay"
+									? process.env.MOAVOXPAY_API_ENDPOINT
 									: "",
 						}
 					);
