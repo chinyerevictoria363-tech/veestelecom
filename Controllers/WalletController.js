@@ -1621,8 +1621,9 @@ export const getWalletUser = async (req, res) => {
 			var tokenBiller = await BillerModel.findOne({
 					billerId: { $regex: "monnify", $options: "i" },
 				}),
-				billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
-				billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+				billerKey =
+					tokenBiller?.secondApiKey || process.env?.MONNIFY_SECRET_KEY,
+				billerApi = tokenBiller?.apiKey || process.env?.MONNIFY_API_KEY;
 
 			if (billerKey && !wallet?.monnifyAccount) {
 				try {
@@ -1659,7 +1660,6 @@ export const getWalletUser = async (req, res) => {
 							},
 						}
 					);
-
 					await WalletModel.findByIdAndUpdate(wallet?._id, {
 						monnifyAccount: resMon?.data?.responseBody,
 					});
@@ -1676,45 +1676,50 @@ export const getWalletUser = async (req, res) => {
 				}
 			}
 		}
-		let getHistory = await WalletHistory?.find({
-			type: "debit",
-			title: "wallet",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-			usage: { $nin: ["wallet"] },
-		});
-		let getHistoryCommission = await WalletHistory?.find({
-			type: "credit",
-			title: "commission",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let getHistoryWallet = await WalletHistory?.find({
-			type: "credit",
-			title: "wallet",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let getHistoryBonus = await WalletHistory?.find({
-			type: "credit",
-			title: "bonus",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
-		// console.log({ getHistory, purchase });
-		let commissionTotal = getHistoryCommission?.reduce(
-			(ac, i) => (ac += i?.amount),
-			0
-		);
-		let walletTotal = getHistoryWallet?.reduce((ac, i) => (ac += i?.amount), 0);
-		let bonusTotal = getHistoryBonus?.reduce((ac, i) => (ac += i?.amount), 0);
+		let purchase, walletTotal, commissionTotal, bonusTotal;
+		// if (!req?.query?.notransact) {
+		// 	let getHistory = await WalletHistory?.find({
+		// 		type: "debit",
+		// 		title: "wallet",
+		// 		user: req?.user?._id,
+		// 		domain: req?.userDomain,
+		// 		usage: { $nin: ["wallet"] },
+		// 	});
+		// 	let getHistoryCommission = await WalletHistory?.find({
+		// 		type: "credit",
+		// 		title: "commission",
+		// 		user: req?.user?._id,
+		// 		domain: req?.userDomain,
+		// 	});
+		// 	let getHistoryWallet = await WalletHistory?.find({
+		// 		type: "credit",
+		// 		title: "wallet",
+		// 		user: req?.user?._id,
+		// 		domain: req?.userDomain,
+		// 	});
+		// 	let getHistoryBonus = await WalletHistory?.find({
+		// 		type: "credit",
+		// 		title: "bonus",
+		// 		user: req?.user?._id,
+		// 		domain: req?.userDomain,
+		// 	});
+		// 	purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
+		// 	// console.log({ getHistory, purchase });
+		// 	commissionTotal = getHistoryCommission?.reduce(
+		// 		(ac, i) => (ac += i?.amount),
+		// 		0
+		// 	);
+		// 	walletTotal = getHistoryWallet?.reduce((ac, i) => (ac += i?.amount), 0);
+		// 	bonusTotal = getHistoryBonus?.reduce((ac, i) => (ac += i?.amount), 0);
+		// }
 		let nFind = [
 				{
 					$group: {
 						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
+							month: {
+								$month: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1723,7 +1728,7 @@ export const getWalletUser = async (req, res) => {
 			],
 			mFind = {
 				$match: {
-					user: mongoose.Types.ObjectId(req?.user._id),
+					user: new mongoose.Types.ObjectId(req?.user._id),
 					domain: req?.userDomain,
 					status: true,
 				},
@@ -1735,7 +1740,7 @@ export const getWalletUser = async (req, res) => {
 				},
 			},
 			find1 =
-				req?.user?.isAdmin && ["webadmin", "webuser"]?.includes(req?.userAuth)
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? [lFind, ...nFind]
 					: [mFind, ...nFind],
 			find1F = [mFind, ...nFind];
@@ -1744,9 +1749,13 @@ export const getWalletUser = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
+							day: {
+								$dayOfYear: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							month: {
+								$month: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1754,7 +1763,7 @@ export const getWalletUser = async (req, res) => {
 				},
 			],
 			find2 =
-				req?.user?.isAdmin && ["webadmin", "webuser"]?.includes(req?.userAuth)
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? [lFind, ...nFind2]
 					: [mFind, ...nFind2],
 			find2F = [mFind, ...nFind2];
@@ -1765,8 +1774,11 @@ export const getWalletUser = async (req, res) => {
 		let dash4 = await TransactionModel.aggregate(find2F),
 			general,
 			totalGeneral;
-		let today = moment();
-		let date = today.startOf("day").subtract(1, "hours").toISOString(),
+		let today = moment().utcOffset("+0100");
+		let date = today
+				.startOf("day")
+				// .subtract(1, "hours")
+				.toISOString(),
 			todayCount = await TransactionModel.find(
 				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? {
@@ -1775,6 +1787,7 @@ export const getWalletUser = async (req, res) => {
 							createdAt: {
 								$gte: date,
 							},
+							code: 200,
 					  }
 					: {
 							domain: req?.userDomain,
@@ -1783,55 +1796,87 @@ export const getWalletUser = async (req, res) => {
 							createdAt: {
 								$gte: date,
 							},
+							code: 200,
+					  }
+			),
+			todayDataCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: date,
+							},
+							type: "data",
+							code: 200,
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: date,
+							},
+							type: "data",
+							code: 200,
 					  }
 			);
 
 		if (
 			req?.user?.isAdmin &&
-			["webadmin", "webuser"]?.includes(req?.userAuth)
+			!req?.query?.notransact &&
+			req?.userAuth === "webadmin"
 		) {
-			let findAllWallet = await WalletModel.find();
+			let nFindin = [
+					{
+						$group: {
+							_id: null,
+							available: { $sum: "$available" },
+							commission: { $sum: "$commission" },
+							bonus: { $sum: "$bonus" },
+							referral: { $sum: "$referral" },
+							count: { $sum: 1 },
+						},
+					},
+				],
+				find1in = [...nFindin];
 
-			let wallet = findAllWallet?.reduce((ac, i) => (ac += i?.available), 0);
-			let commission = findAllWallet?.reduce(
-				(ac, i) => (ac += i?.commission),
-				0
-			);
-			let bonus = findAllWallet?.reduce((ac, i) => (ac += i?.bonus), 0);
+			let dash1in = await WalletModel.aggregate(find1in);
 
-			general = { wallet, commission, bonus };
+			general = { ...dash1in?.[0] };
 
-			let getHistory = await WalletHistory?.find({
-				type: "debit",
-				title: "wallet",
-				domain: req?.userDomain,
-				usage: { $nin: ["wallet"] },
-			});
-			let getHistoryCommission = await WalletHistory?.find({
-				type: "credit",
-				title: "commission",
-				domain: req?.userDomain,
-			});
-			let getHistoryWallet = await WalletHistory?.find({
-				type: "credit",
-				title: "wallet",
-				domain: req?.userDomain,
-			});
+			// 	// let getHistory = await WalletHistory?.find({
+			// 	// 	type: "debit",
+			// 	// 	title: "wallet",
+			// 	// 	domain: req?.userDomain,
+			// 	// 	usage: { $nin: ["wallet"] },
+			// 	// });
+			// 	// let getHistoryCommission = await WalletHistory?.find({
+			// 	// 	type: "credit",
+			// 	// 	title: "commission",
+			// 	// 	domain: req?.userDomain,
+			// 	// });
+			// 	// let getHistoryWallet = await WalletHistory?.find({
+			// 	// 	type: "credit",
+			// 	// 	title: "wallet",
+			// 	// 	domain: req?.userDomain,
+			// 	// });
 
-			let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
-			// console.log({ getHistory, purchase });
-			let commissionTotal = getHistoryCommission?.reduce(
-				(ac, i) => (ac += i?.amount),
-				0
-			);
-			let walletTotal = getHistoryWallet?.reduce(
-				(ac, i) => (ac += i?.amount),
-				0
-			);
+			// 	// let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
+			// 	// // console.log({ getHistory, purchase });
+			// 	// let commissionTotal = getHistoryCommission?.reduce(
+			// 	// 	(ac, i) => (ac += i?.amount),
+			// 	// 	0
+			// 	// );
+			// 	// let walletTotal = getHistoryWallet?.reduce(
+			// 	// 	(ac, i) => (ac += i?.amount),
+			// 	// 	0
+			// 	// );
 
-			totalGeneral = { purchase, commissionTotal, walletTotal };
+			// 	// totalGeneral = { purchase, commissionTotal, walletTotal };
 		}
 		// console.log({ dash2, dash1 });
+
 		let main = {
 			msg: "Wallet details successfully retrieved",
 			data: {
@@ -1844,8 +1889,8 @@ export const getWalletUser = async (req, res) => {
 						: null
 					: null,
 				purchase,
-				commissionTotal,
 				wallet_pin: wallet?.wallet_pin ? true : false,
+				commissionTotal,
 				walletTotal,
 				bonusTotal,
 				transactions: {
@@ -1862,31 +1907,34 @@ export const getWalletUser = async (req, res) => {
 					)?.total,
 					total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
 					dayCount: todayCount?.length,
-					agent: req?.user?.isAdmin
-						? {
-								day: dash4?.find(
-									item =>
-										item?._id?.day == moment().dayOfYear() &&
-										item?._id?.month == moment().format("M") &&
-										item?._id?.year == moment().format("YYYY")
-								)?.total,
-								month: dash3?.find(
-									item =>
-										item?._id?.month == moment().format("M") &&
-										item?._id?.year == moment().format("YYYY")
-								)?.total,
-								total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
-						  }
-						: null,
+					dayDataCount: todayDataCount?.reduce((ac, i) => (ac += i?.volume), 0),
+					agent:
+						req?.user?.isAdmin && req?.userAuth === "webadmin"
+							? {
+									day: dash4?.find(
+										item =>
+											item?._id?.day == moment().dayOfYear() &&
+											item?._id?.month == moment().format("M") &&
+											item?._id?.year == moment().format("YYYY")
+									)?.total,
+									month: dash3?.find(
+										item =>
+											item?._id?.month == moment().format("M") &&
+											item?._id?.year == moment().format("YYYY")
+									)?.total,
+									total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
+							  }
+							: null,
 				},
 				general,
 				totalGeneral,
 			},
 		};
+
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 10
+		// 	60 * 10
 		// );
 
 		res.json(main);
@@ -1904,8 +1952,10 @@ export const getWalletStat = async (req, res) => {
 				{
 					$group: {
 						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
+							month: {
+								$month: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
@@ -1914,7 +1964,7 @@ export const getWalletStat = async (req, res) => {
 			],
 			mFind = {
 				$match: {
-					user: mongoose.Types.ObjectId(req?.user._id),
+					user: new mongoose.Types.ObjectId(req?.user._id),
 					domain: req?.userDomain,
 					status: true,
 				},
@@ -1925,31 +1975,44 @@ export const getWalletStat = async (req, res) => {
 					status: true,
 				},
 			},
-			find1 = req?.user?.isAdmin ? [lFind, ...nFind] : [mFind, ...nFind],
+			find1 =
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? [lFind, ...nFind]
+					: [mFind, ...nFind],
 			find1F = [mFind, ...nFind];
 
 		let nFind2 = [
 				{
 					$group: {
 						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
+							day: {
+								$dayOfYear: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							month: {
+								$month: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
 						},
 						total: { $sum: "$amount" },
 						count: { $sum: 1 },
 					},
 				},
 			],
-			find2 = req?.user?.isAdmin ? [lFind, ...nFind2] : [mFind, ...nFind2],
+			find2 =
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? [lFind, ...nFind2]
+					: [mFind, ...nFind2],
 			find2F = [mFind, ...nFind2];
 
 		let dash1 = await TransactionModel.aggregate(find1);
 		let dash2 = await TransactionModel.aggregate(find2);
 		let dash3 = await TransactionModel.aggregate(find1F);
 		let dash4 = await TransactionModel.aggregate(find2F);
-		let today = moment();
-		let date = today.startOf("day").subtract(1, "hours").toISOString(),
+		let today = moment().utcOffset("+0100");
+		let date = today
+				.startOf("day")
+				// .subtract(1, "hours")
+				.toISOString(),
 			todayCount = await TransactionModel.find(
 				req?.user?.isAdmin && req?.userAuth === "webadmin"
 					? {
@@ -1958,6 +2021,7 @@ export const getWalletStat = async (req, res) => {
 							createdAt: {
 								$gte: date,
 							},
+							code: 200,
 					  }
 					: {
 							domain: req?.userDomain,
@@ -1966,6 +2030,29 @@ export const getWalletStat = async (req, res) => {
 							createdAt: {
 								$gte: date,
 							},
+							code: 200,
+					  }
+			),
+			todayDataCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: date,
+							},
+							type: "data",
+							code: 200,
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: date,
+							},
+							type: "data",
+							code: 200,
 					  }
 			);
 
@@ -1986,28 +2073,133 @@ export const getWalletStat = async (req, res) => {
 				)?.total,
 				total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
 				dayCount: todayCount?.length,
-				agent: req?.user?.isAdmin
-					? {
-							day: dash4?.find(
-								item =>
-									item?._id?.day == moment().dayOfYear() &&
-									item?._id?.month == moment().format("M") &&
-									item?._id?.year == moment().format("YYYY")
-							)?.total,
-							month: dash3?.find(
-								item =>
-									item?._id?.month == moment().format("M") &&
-									item?._id?.year == moment().format("YYYY")
-							)?.total,
-							total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
-					  }
-					: null,
+				dayDataCount: todayDataCount?.reduce((ac, i) => (ac += i?.volume), 0),
+				agent:
+					req?.user?.isAdmin && req?.userAuth === "webadmin"
+						? {
+								day: dash4?.find(
+									item =>
+										item?._id?.day == moment().dayOfYear() &&
+										item?._id?.month == moment().format("M") &&
+										item?._id?.year == moment().format("YYYY")
+								)?.total,
+								month: dash3?.find(
+									item =>
+										item?._id?.month == moment().format("M") &&
+										item?._id?.year == moment().format("YYYY")
+								)?.total,
+								total: dash3?.reduce?.((a, i) => (a += i?.total), 0),
+						  }
+						: null,
 			},
 		};
 		// let success = client.set(
 		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
 		// 	main,
-		// 	60 * 60 * 10
+		// 	60 * 10
+		// );
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getWalletStatDay = async (req, res) => {
+	try {
+		let today = moment().utcOffset("+0100");
+		let date = today
+				.startOf("day")
+				// .subtract(1, "hours")
+				.toISOString(),
+			todayCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: date,
+							},
+							code: 200,
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: date,
+							},
+							code: 200,
+					  }
+			);
+
+		let main = {
+			msg: "Transaction details successfully retrieved",
+			data: {
+				dayCount: todayCount?.length,
+				dayAmount: todayCount?.reduce((ac, i) => (ac += i?.amount), 0),
+				dayDataCount: todayCount
+					?.filter(it => it?.type === "data")
+					?.reduce((ac, i) => (ac += i?.volume), 0),
+			},
+		};
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 10
+		// );
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+export const getWalletStatMonth = async (req, res) => {
+	try {
+		let today = moment().utcOffset("+0100");
+		let dateMonth = today
+				.startOf("month")
+				// .subtract(1, "hours")
+				.toISOString(),
+			monthCount = await TransactionModel.find(
+				req?.user?.isAdmin && req?.userAuth === "webadmin"
+					? {
+							domain: req?.userDomain,
+							status: true,
+							createdAt: {
+								$gte: dateMonth,
+							},
+							code: 200,
+					  }
+					: {
+							domain: req?.userDomain,
+							status: true,
+							user: req?.user?._id,
+							createdAt: {
+								$gte: dateMonth,
+							},
+							code: 200,
+					  }
+			);
+
+		let main = {
+			msg: "Transaction details successfully retrieved",
+			data: {
+				monthAmount: monthCount?.reduce((ac, i) => (ac += i?.amount), 0),
+			},
+		};
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 10
 		// );
 
 		res.json(main);
@@ -7208,6 +7400,304 @@ export const initiateMonnifyFunding = async (req, res) => {
 			msg: resp?.data?.responseMessage,
 			data: resp?.data?.responseBody,
 		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const getCommissionStat = async (req, res) => {
+	try {
+		let { year } = req?.query;
+
+		if (!year) year = moment().format("YYYY");
+
+		let nFind = [
+				{
+					$group: {
+						_id: {
+							month: {
+								$month: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			nFindDaily = [
+				{
+					$group: {
+						_id: {
+							day: {
+								$dayOfYear: { date: "$createdAt", timezone: "Africa/Lagos" },
+							},
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			nFindWeekly = [
+				{
+					$group: {
+						_id: {
+							week: { $week: { date: "$createdAt", timezone: "Africa/Lagos" } },
+							year: { $year: { date: "$createdAt", timezone: "Africa/Lagos" } },
+						},
+						total: { $sum: "$amount" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			mainMatch = {
+				domain: "live",
+				type: "credit",
+				title: "commission",
+			},
+			mFind = {
+				$match: {
+					...mainMatch,
+					usage: "airtime",
+				},
+			},
+			mFindAirtimePin = {
+				$match: {
+					...mainMatch,
+					usage: "airtime_pin",
+				},
+			},
+			mFindCables = {
+				$match: {
+					...mainMatch,
+					usage: "cables",
+				},
+			},
+			mFindEducation = {
+				$match: {
+					...mainMatch,
+					usage: "education",
+				},
+			},
+			mFindElectricity = {
+				$match: {
+					...mainMatch,
+					usage: "electricity",
+				},
+			},
+			find1F = [mFindCables, ...nFind],
+			find2F = [mFindCables, ...nFindDaily],
+			find3F = [mFindCables, ...nFindWeekly],
+			find1M = [mFind, ...nFind],
+			find2M = [mFind, ...nFindDaily],
+			find3M = [mFind, ...nFindWeekly],
+			find1P = [mFindAirtimePin, ...nFind],
+			find2P = [mFindAirtimePin, ...nFindDaily],
+			find3P = [mFindAirtimePin, ...nFindWeekly],
+			find1B = [mFindEducation, ...nFind],
+			find2B = [mFindEducation, ...nFindDaily],
+			find3B = [mFindEducation, ...nFindWeekly],
+			find1I = [mFindElectricity, ...nFind],
+			find2I = [mFindElectricity, ...nFindDaily],
+			find3I = [mFindElectricity, ...nFindWeekly];
+
+		let dash1Cables = await WalletHistory.aggregate(find1F),
+			dash2Cables = await WalletHistory.aggregate(find2F),
+			dash3Cables = await WalletHistory.aggregate(find3F),
+			dash1Airtime = await WalletHistory.aggregate(find1M),
+			dash2Airtime = await WalletHistory.aggregate(find2M),
+			dash3Airtime = await WalletHistory.aggregate(find3M),
+			dash1AirtimePin = await WalletHistory.aggregate(find1P),
+			dash2AirtimePin = await WalletHistory.aggregate(find2P),
+			dash3AirtimePin = await WalletHistory.aggregate(find3P),
+			dash1Education = await WalletHistory.aggregate(find1B),
+			dash2Education = await WalletHistory.aggregate(find2B),
+			dash3Education = await WalletHistory.aggregate(find3B),
+			dash1Electricity = await WalletHistory.aggregate(find1I),
+			dash2Electricity = await WalletHistory.aggregate(find2I),
+			dash3Electricity = await WalletHistory.aggregate(find3I);
+
+		let daily = [],
+			weekly = [],
+			monthly = [];
+
+		for (let m = 1; m < 13; m++) {
+			let findCablesMonthly = dash1Cables?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimeMonthly = dash1Airtime?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimePinMonthly = dash1AirtimePin?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findEducationMonthly = dash1Education?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findElectricityMonthly = dash1Electricity?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			monthly?.push({
+				month: m,
+				airtimeCount: findAirtimeMonthly?.count ? findAirtimeMonthly?.count : 0,
+				airtimeTotal: findAirtimeMonthly?.total ? findAirtimeMonthly?.total : 0,
+				cablesCount: findCablesMonthly?.count ? findCablesMonthly?.count : 0,
+				cablesTotal: findCablesMonthly?.total ? findCablesMonthly?.total : 0,
+				airtime_pinCount: findAirtimePinMonthly?.count
+					? findAirtimePinMonthly?.count
+					: 0,
+				airtime_pinTotal: findAirtimePinMonthly?.total
+					? findAirtimePinMonthly?.total
+					: 0,
+				educationCount: findEducationMonthly?.count
+					? findEducationMonthly?.count
+					: 0,
+				educationTotal: findEducationMonthly?.total
+					? findEducationMonthly?.total
+					: 0,
+				electricityCount: findElectricityMonthly?.count
+					? findElectricityMonthly?.count
+					: 0,
+				electricityTotal: findElectricityMonthly?.total
+					? findElectricityMonthly?.total
+					: 0,
+			});
+		}
+		for (let w = 1; w < 53; w++) {
+			let findCablesWeekly = dash3Cables?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimeWeekly = dash3Airtime?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimePinWeekly = dash3AirtimePin?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findEducationWeekly = dash3Education?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findElectricityWeekly = dash3Electricity?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			weekly?.push({
+				week: w,
+				airtimeCount: findAirtimeWeekly?.count ? findAirtimeWeekly?.count : 0,
+				airtimeTotal: findAirtimeWeekly?.total ? findAirtimeWeekly?.total : 0,
+				cablesCount: findCablesWeekly?.count ? findCablesWeekly?.count : 0,
+				cablesTotal: findCablesWeekly?.total ? findCablesWeekly?.total : 0,
+				airtime_pinCount: findAirtimePinWeekly?.count
+					? findAirtimePinWeekly?.count
+					: 0,
+				airtime_pinTotal: findAirtimePinWeekly?.total
+					? findAirtimePinWeekly?.total
+					: 0,
+				educationCount: findEducationWeekly?.count
+					? findEducationWeekly?.count
+					: 0,
+				educationTotal: findEducationWeekly?.total
+					? findEducationWeekly?.total
+					: 0,
+				electricityCount: findElectricityWeekly?.count
+					? findElectricityWeekly?.count
+					: 0,
+				electricityTotal: findElectricityWeekly?.total
+					? findElectricityWeekly?.total
+					: 0,
+			});
+		}
+		for (let d = 1; d < 367; d++) {
+			let findCablesDaily = dash2Cables?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimeDaily = dash2Airtime?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findAirtimePinDaily = dash2AirtimePin?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findEducationDaily = dash2Education?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findElectricityDaily = dash2Electricity?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			daily?.push({
+				day: d,
+				airtimeCount: findAirtimeDaily?.count ? findAirtimeDaily?.count : 0,
+				airtimeTotal: findAirtimeDaily?.total ? findAirtimeDaily?.total : 0,
+				cablesCount: findCablesDaily?.count ? findCablesDaily?.count : 0,
+				cablesTotal: findCablesDaily?.total ? findCablesDaily?.total : 0,
+				airtime_pinCount: findAirtimePinDaily?.count
+					? findAirtimePinDaily?.count
+					: 0,
+				airtime_pinTotal: findAirtimePinDaily?.total
+					? findAirtimePinDaily?.total
+					: 0,
+				educationCount: findEducationDaily?.count
+					? findEducationDaily?.count
+					: 0,
+				educationTotal: findEducationDaily?.total
+					? findEducationDaily?.total
+					: 0,
+				electricityCount: findElectricityDaily?.count
+					? findElectricityDaily?.count
+					: 0,
+				electricityTotal: findElectricityDaily?.total
+					? findElectricityDaily?.total
+					: 0,
+			});
+		}
+
+		let main = {
+			msg: "Wallet commission statistics successfully retrieved",
+			data: {
+				monthly,
+				weekly,
+				daily,
+			},
+		};
+
+		// let success = client.set(
+		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
+		// 	main,
+		// 	60 * 5
+		// );
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

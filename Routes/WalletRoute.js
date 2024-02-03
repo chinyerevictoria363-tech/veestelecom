@@ -16,6 +16,7 @@ import {
 	generateVirtualAccount,
 	generateWalletAccount,
 	getCardSaved,
+	getCommissionStat,
 	getManualApproval,
 	getWalletBalance,
 	getWalletBonusHistory,
@@ -24,6 +25,8 @@ import {
 	getWalletManualHistory,
 	getWalletProviderStat,
 	getWalletStat,
+	getWalletStatDay,
+	getWalletStatMonth,
 	getWalletUser,
 	giveBonus,
 	initiateBudpayFunding,
@@ -156,16 +159,16 @@ router
 		fundWalletFlutterwave
 	);
 
-	router
-		.route("/manage-budpay")
-		.put(
-			UserAuth,
-			UserActive,
-			UserNonApiAuth,
-			[check("amount", "Amount required").isNumeric()],
-			initiateBudpayFunding
-		)
-		.post(verifyBudpay);
+router
+	.route("/manage-budpay")
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		[check("amount", "Amount required").isNumeric()],
+		initiateBudpayFunding
+	)
+	.post(verifyBudpay);
 
 router
 	.route("/manage-referral")
@@ -238,6 +241,13 @@ router
 
 router
 	.route("/manage-commission")
+	.get(
+		UserAuth,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProduct,
+		getCommissionStat
+	)
 	.post(
 		UserAuth,
 		UserAdminAuth,
@@ -270,13 +280,13 @@ router
 	.route("/manage-wallet-stat")
 	.get(UserAuth, UserNonApiAuth, getWalletStat);
 
-// router
-// 	.route("/manage-wallet-stat-monthly")
-// 	.get(UserAuth, UserNonApiAuth, getWalletStatMonth);
+router
+	.route("/manage-wallet-stat-monthly")
+	.get(UserAuth, UserNonApiAuth, getWalletStatMonth);
 
-// router
-// 	.route("/manage-wallet-stat-daily")
-// 	.get(UserAuth, UserNonApiAuth, getWalletStatDay);
+router
+	.route("/manage-wallet-stat-daily")
+	.get(UserAuth, UserNonApiAuth, getWalletStatDay);
 
 router
 	.route("/manage-wallet-debit-user")
