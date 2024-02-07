@@ -35,6 +35,14 @@ const WalletSchema = new mongoose.Schema(
 			type: Number,
 			default: 0,
 		},
+		pending_deficit: {
+			type: Number,
+			default: 0,
+		},
+		pending_reason: {
+			type: String,
+			default: "",
+		},
 		referral: {
 			type: Number,
 			default: 0,

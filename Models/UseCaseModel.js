@@ -158,6 +158,14 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 100,
 		},
+		bvnCharge: {
+			type: Number,
+			default: 10,
+		},
+		ninCharge: {
+			type: Number,
+			default: 60,
+		},
 	},
 	{ timestamps: true }
 );

@@ -27,6 +27,7 @@ import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
 import { Paginator } from "../Middlewares/Paginator.js";
 import BillerModel from "../Models/BillerModel.js";
+import { getSerialNo } from "./DataController.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -1367,7 +1368,8 @@ export const updateUserProfile = async (req, res) => {
 			ninNumber,
 		} = req.body;
 
-		let findUser = await UserModel.findById(req?.user?._id);
+		let findUser = await UserModel.findById(req?.user?._id),
+			usecase = await UseCaseModel.find();
 
 		if (date_of_birth) {
 			var date = moment(date_of_birth);
@@ -1441,59 +1443,77 @@ export const updateUserProfile = async (req, res) => {
 							"monnify"
 						);
 
-					try {
-						var resAuth = await axios.post(
-							`/api/v1/auth/login`,
-							{},
-							{
-								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-								auth: {
-									username: billerApi,
-									password: billerKey,
-								},
-							}
-						);
-					} catch (error) {
-						console.log({ error: error.message });
-						console.log({ errorAPIMonnify: error.response?.data });
-						return ErrorResponse(
-							res,
-							400,
-							error?.response?.data?.error_description
-								? error?.response?.data?.error_description
-								: error?.message
-						);
-					}
-					try {
-						let data = {
-							bvn: bvnNumber || checkReverseConvertBVN,
-							nin: ninNumber || checkReverseConvertNIN,
-						};
+					let data = {},
+						pending_deficit = 0,
+						bvnCharge = 0,
+						ninCharge = 0;
 
-						var resMon = await axios.put(
-							`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
-							data,
-							{
-								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-								headers: {
-									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-								},
-							}
-						);
-						console.log({
-							resMon: resMon?.data,
-							responseBody: resMon?.data?.responseBody,
-						});
-					} catch (error) {
-						console.log({ error: error.message });
-						console.log({ errorAPIMonnify: error.response?.data });
-						return ErrorResponse(
-							res,
-							400,
-							error?.response?.data?.responseMessage ||
-								error?.response?.data?.message ||
-								error?.message
-						);
+					if (!checkReverseConvertBVN)
+						if (bvnNumber) {
+							let amt = Number(usecase?.[0]?.bvnCharge) || 10;
+							bvnCharge = amt;
+							pending_deficit += amt;
+							data.bvn = bvnNumber;
+						}
+					if (!checkReverseConvertNIN)
+						if (ninNumber) {
+							data.nin = ninNumber;
+							let amt = Number(usecase?.[0]?.ninCharge) || 60;
+							ninCharge = amt;
+							pending_deficit += amt;
+						}
+
+					if (data.bvn || data?.nin) {
+						try {
+							var resAuth = await axios.post(
+								`/api/v1/auth/login`,
+								{},
+								{
+									baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+									auth: {
+										username: billerApi,
+										password: billerKey,
+									},
+								}
+							);
+						} catch (error) {
+							console.log({ error: error.message });
+							console.log({ errorAPIMonnify: error.response?.data });
+							return ErrorResponse(
+								res,
+								400,
+								error?.response?.data?.error_description
+									? error?.response?.data?.error_description
+									: error?.message
+							);
+						}
+						try {
+							var resMon = await axios.put(
+								`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
+								data,
+								{
+									baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+									headers: {
+										Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+									},
+								}
+							);
+							console.log({
+								resMon: resMon?.data,
+								responseBody: resMon?.data?.responseBody,
+							});
+							AccountLinkingDebit(req, res, pending_deficit);
+						} catch (error) {
+							console.log({ error: error.message });
+							console.log({ errorAPIMonnify: error.response?.data });
+							return ErrorResponse(
+								res,
+								400,
+								error?.response?.data?.responseMessage ||
+									error?.response?.data?.message ||
+									error?.message
+							);
+						}
 					}
 				}
 			}
@@ -3224,5 +3244,60 @@ export const resendOtp = async (req, res) => {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
+	}
+};
+
+export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
+	try {
+		let today = moment(moment().subtract(2, "hours"));
+		let date = today.toISOString();
+
+		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		try {
+			var item_id = await getSerialNo(res, WalletHistory, "WH|W", {
+				user: req?.user?._id,
+				title: "wallet",
+				createdAt: {
+					$gte: date,
+				},
+			});
+		} catch (error) {
+			console.log({ error: error.message });
+		}
+
+		var debitAvail =
+			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		var newHistory2 = new WalletHistory({
+			user: req?.user?._id,
+			prevBalance: Number(debitAvail),
+			balance: Number(debitAvail) - Number(returnValue),
+			title: "wallet",
+			type: "debit",
+			usage: "linking",
+			description: `BVN/NIN Account Linking`,
+			amount: returnValue,
+			item_id: item_id || getUniquePasscode(24, "a"),
+			domain: req?.userDomain || "live",
+			deviceProperties: req?.deviceInfo,
+			channel: req?.userAuth || "auth",
+		});
+
+		await newHistory2?.save();
+
+		let update =
+			req?.userDomain === "test"
+				? {
+						test_available:
+							Number(wallet?.test_available) - Number(returnValue),
+				  }
+				: {
+						available: Number(wallet?.available) - Number(returnValue),
+				  };
+		if (pender) update.pending_deficit = 0;
+
+		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+	} catch (error) {
+		console.log({ error: error?.message }, "account linking");
 	}
 };

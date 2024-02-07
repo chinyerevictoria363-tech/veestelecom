@@ -31,6 +31,7 @@ import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { Paginator } from "../Middlewares/Paginator.js";
+import { AccountLinkingDebit } from "./UserController.js";
 
 export const delay = (t, val) =>
 	new Promise(resolve => setTimeout(resolve, t, val));
@@ -2892,49 +2893,8 @@ export const generateVirtualAccount = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"monnify"
 			);
-
-		try {
-			var resAuth = await axios.post(
-				`/api/v1/auth/login`,
-				{},
-				{
-					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-					auth: {
-						username: billerApi,
-						password: billerKey,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ error: error.message });
-			console.log({ errorAPIMonnify: error.response?.data });
-			return ErrorResponse(
-				res,
-				400,
-				error?.response?.data?.error_description
-					? error?.response?.data?.error_description
-					: error?.message
-			);
-		}
-
-		try {
-			var resMonCheck = await axios.get(
-				`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
-				{
-					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-					headers: {
-						Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-					},
-				}
-			);
-		} catch (error) {
-			console.log({ error: error.message });
-			console.log({ errorAPIMonnify: error.response?.data });
-		}
-
-		if (!resMonCheck?.data?.responseBody) {
-			try {
-				let data = {
+			
+			let data = {
 					accountReference: wallet?.wallet_id,
 					accountName: `${lastName} ${firstName}`,
 					currencyCode: "NGN",
@@ -2942,32 +2902,96 @@ export const generateVirtualAccount = async (req, res) => {
 					customerEmail: email,
 					customerName: `${lastName} ${firstName}`,
 					getAllAvailableBanks: true,
-					bvn: reverseConvertBVN,
-					nin: reverseConvertNIN,
-				};
+				},
+				pending_deficit = 0,
+				bvnCharge = 0,
+				ninCharge = 0;
 
-				var resMon = await axios.post(
-					`/api/v2/bank-transfer/reserved-accounts`,
-					data,
-					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-						headers: {
-							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({ error: error.message });
-				console.log({ errorAPIMonnify: error.response?.data });
-				return ErrorResponse(
-					res,
-					400,
-					error?.response?.data?.responseMessage
-						? error?.response?.data?.responseMessage
-						: error?.message
-				);
+			if (reverseConvertBVN) {
+				data.bvn = reverseConvertBVN;
+				let amt = Number(usecase?.[0]?.bvnCharge) || 10;
+				bvnCharge = amt;
+				pending_deficit += amt;
 			}
-		}
+			if (reverseConvertNIN) {
+				data.nin = reverseConvertNIN;
+				let amt = Number(usecase?.[0]?.ninCharge) || 60;
+				ninCharge = amt;
+				pending_deficit += amt;
+			}
+
+			if (data?.bvn || data?.nin) {
+				try {
+					var resAuth = await axios.post(
+						`/api/v1/auth/login`,
+						{},
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							auth: {
+								username: billerApi,
+								password: billerKey,
+							},
+						}
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.error_description
+							? error?.response?.data?.error_description
+							: error?.message
+					);
+				}
+
+				try {
+					var resMonCheck = await axios.get(
+						`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+						{
+							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							headers: {
+								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+							},
+						}
+					);
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIMonnify: error.response?.data });
+				}
+
+				if (!resMonCheck?.data?.responseBody) {
+					try {
+						var resMon = await axios.post(
+							`/api/v2/bank-transfer/reserved-accounts`,
+							data,
+							{
+								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+								headers: {
+									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+						console.log({ errorAPIMonnify: error.response?.data });
+						return ErrorResponse(
+							res,
+							400,
+							error?.response?.data?.responseMessage
+								? error?.response?.data?.responseMessage
+								: error?.message
+						);
+					}
+				}
+			}
+
+			if (pending_deficit > 0) {
+				await WalletModel.findByIdAndUpdate(wallet?._id, {
+					pending_deficit,
+					pending_reason: "Account BVN/NIN Linking",
+				});
+			}
 
 		res.status(201).json({
 			status: "Okay",
@@ -3162,6 +3186,9 @@ export const WebhookFlutterwave = async (req, res) => {
 					"flutterwave",
 					"wallet"
 				);
+
+				if (walletId?.pending_deficit > 0)
+					AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
 
 				let newNotification = new NotificationModel({
 					user: walletId?.user,
@@ -3379,6 +3406,9 @@ export const WebhookLinkPaystack = async (req, res) => {
 						"wallet"
 					);
 
+					if (walletId?.pending_deficit > 0)
+						AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
+
 					let pender = new PendingHistoryModel({
 						data: data,
 						user: userFind?._id,
@@ -3544,6 +3574,10 @@ export const WebhookMonnify = async (req, res) => {
 				"monnify",
 				"wallet"
 			);
+
+			if (walletId?.pending_deficit > 0)
+				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
+
 			let pender = new PendingHistoryModel({
 				data: eventData,
 				user: walletId?.user,
@@ -3696,6 +3730,9 @@ export const WebhookBudpay = async (req, res) => {
 			req.user = userFind;
 
 			await referralSystem(req, res, usecase, mainAmount, "budpay", "wallet");
+
+			if (walletId?.pending_deficit > 0)
+				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
 		}
 		res.json({ msg: "Viola" });
 	} catch (error) {
