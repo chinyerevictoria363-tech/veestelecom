@@ -3678,7 +3678,11 @@ export const scheduledUpdateProviderPrice = async () => {
 				});
 			}
 
-		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+		if (
+			["Kemtech Enterprises", "V12 Pay"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
 			try {
 				let tokenBillerTeetop = await BillerModel.findOne({
 					billerId: { $regex: "moavoxpay", $options: "i" },
