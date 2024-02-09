@@ -1464,6 +1464,14 @@ export const updateUserProfile = async (req, res) => {
 						}
 
 					if (data.bvn || data?.nin) {
+						if (Number(wallet?.available) < Number(pending_deficit))
+							return ErrorResponse(
+								res,
+								400,
+								"Insufficient wallet fund",
+								"wallet"
+							);
+
 						try {
 							var resAuth = await axios.post(
 								`/api/v1/auth/login`,
@@ -3252,7 +3260,16 @@ export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
 		let today = moment(moment().subtract(2, "hours"));
 		let date = today.toISOString();
 
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			amount = returnValue,
+			pending = 0;
+
+		if (Number(returnValue) < Number(wallet?.available)) {
+			amount = Number(wallet?.available);
+			pending = Number(returnValue) - Number(wallet?.available);
+			if (pender) wallet.pending_deficit = 0;
+		}
+
 		try {
 			var item_id = await getSerialNo(res, WalletHistory, "WH|W", {
 				user: req?.user?._id,
@@ -3264,39 +3281,50 @@ export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
 		} catch (error) {
 			console.log({ error: error.message });
 		}
+		if (amount > 0) {
+			var debitAvail =
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
-		var debitAvail =
-			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+			var newHistory2 = new WalletHistory({
+				user: req?.user?._id,
+				prevBalance: Number(debitAvail),
+				balance: Number(debitAvail) - Number(amount),
+				title: "wallet",
+				type: "debit",
+				usage: "linking",
+				description: `BVN/NIN Account Linking`,
+				amount,
+				item_id: item_id || getUniquePasscode(24, "a"),
+				domain: req?.userDomain || "live",
+				deviceProperties: req?.deviceInfo,
+				channel: req?.userAuth || "auth",
+			});
 
-		var newHistory2 = new WalletHistory({
-			user: req?.user?._id,
-			prevBalance: Number(debitAvail),
-			balance: Number(debitAvail) - Number(returnValue),
-			title: "wallet",
-			type: "debit",
-			usage: "linking",
-			description: `BVN/NIN Account Linking`,
-			amount: returnValue,
-			item_id: item_id || getUniquePasscode(24, "a"),
-			domain: req?.userDomain || "live",
-			deviceProperties: req?.deviceInfo,
-			channel: req?.userAuth || "auth",
-		});
+			await newHistory2?.save();
 
-		await newHistory2?.save();
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_available: Number(wallet?.test_available) - Number(amount),
+					  }
+					: {
+							available: Number(wallet?.available) - Number(amount),
+					  };
+			if (pending > 0)
+				update.pending_deficit =
+					Number(pending) + Number(wallet?.pending_deficit);
 
-		let update =
-			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(returnValue),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(returnValue),
-				  };
-		if (pender) update.pending_deficit = 0;
+			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+		} else {
+			if (!pender) {
+				let update = {};
+				if (pending > 0)
+					update.pending_deficit =
+						Number(pending) + Number(wallet?.pending_deficit);
 
-		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+				await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
+			}
+		}
 	} catch (error) {
 		console.log({ error: error?.message }, "account linking");
 	}
