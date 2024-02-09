@@ -2720,6 +2720,7 @@ export const buyDataBundle = async (req, res) => {
 							? resBuy?.data?.reference
 							: item_id,
 						msg: resBuy?.data?.message || resBuy?.data?.msg,
+						message: resBuy?.data?.message || resBuy?.data?.msg,
 					};
 
 					if (resBuy?.data?.code?.toString() === "300") {
@@ -2788,12 +2789,9 @@ export const buyDataBundle = async (req, res) => {
 									? wallet?.test_available
 									: wallet?.available,
 							status: false,
-							reference: resBuy?.data?.reference
-								? resBuy?.data?.reference
-								: item_id,
-							statusText: resBuy?.data?.message
-								? resBuy?.data?.message
-								: "failed",
+							reference: resBuy?.data?.reference || item_id,
+							statusText:
+								resBuy?.data?.message || resBuy?.data?.msg || "failed",
 							description: `${
 								findPlanId?.network
 							} Data purchase of NGN ${factorPrice} for ${phone
@@ -2801,7 +2799,7 @@ export const buyDataBundle = async (req, res) => {
 								?.join("")} | ${findPlanId?.validity} | ${
 								findPlanId?.allowance
 							}`,
-							code: dataRes?.code ? dataRes?.code : 300,
+							code: dataRes?.code || 300,
 						});
 
 						newTransactionFailed?.save();
@@ -2877,10 +2875,8 @@ export const buyDataBundle = async (req, res) => {
 							resData: resErr,
 						},
 						status: false,
-						code: resErr?.code ? resErr?.code : 300,
-						reference: resErr?.reference
-							? resErr?.reference
-							: getUniquePasscode(10),
+						code: resErr?.code || 300,
+						reference: resErr?.reference || getUniquePasscode(10),
 						statusText: resErr?.error?.[0]?.msg
 							? Array.isArray(resErr?.error?.[0]?.msg)
 								? resErr?.error?.[0]?.msg?.[0]
@@ -3049,10 +3045,12 @@ export const buyDataBundle = async (req, res) => {
 			},
 			amount: factorPrice,
 			actualAmount,
-			reference: dataRes?.reference
-				? dataRes?.reference
-				: getUniquePasscode(10),
-			statusText: dataRes?.message ? dataRes?.message?.toString() : "success",
+			reference: dataRes?.reference || getUniquePasscode(10),
+			statusText: dataRes?.message
+				? dataRes?.message?.toString()
+				: dataRes?.msg
+				? dataRes?.msg?.toString()
+				: "success",
 			description: `${findPlanId?.network} Data purchase ${
 				walletType === "CG_WALLET" && req?.userDomain === "live"
 					? ``

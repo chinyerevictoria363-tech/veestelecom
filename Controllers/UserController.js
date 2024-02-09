@@ -463,7 +463,7 @@ export const LoginUser = async (req, res) => {
 			{ attempt: 0 },
 			{ new: true }
 		);
-		console.log({ reqAuth: req?.userAuth, body: req?.body });
+		console.log({ reqAuth: req?.userAuth, body: { email } });
 		let userJwt = await JwtToken.findOne({
 			user: userData?._id,
 			// channel: req?.userAuth,
