@@ -8,6 +8,7 @@ import {
 	getAllUsers,
 	getBankManual,
 	getReferrals,
+	getSingleUser,
 	getUserDetails,
 	getUsers,
 	getUsersWalletPurchase,
@@ -328,6 +329,19 @@ router
 
 		[query("type", "User privilege case required").notEmpty()],
 		getUserTotalAmount
+	);
+
+router
+	.route("/manage-users/retrieve-detail")
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		[
+			check("type", "Action type is required").notEmpty(),
+			check("user", "Valid user id is required").notEmpty(),
+		],
+		getSingleUser
 	);
 
 router

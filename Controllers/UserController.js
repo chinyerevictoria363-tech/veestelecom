@@ -3309,3 +3309,63 @@ export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
 		console.log({ error: error?.message }, "account linking");
 	}
 };
+
+export const getSingleUser = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { user, type } = req?.body;
+
+		let typeArr = ["wallet", "email", "telephone"];
+
+		if (!typeArr?.includes(type))
+			return ErrorResponse(res, 400, "ID type not", "type", [
+				{
+					msg: "ID type not valid",
+					param: "type",
+					suggestions: typeArr,
+				},
+			]);
+
+		let findUser;
+		if (type !== "wallet") {
+			findUser = await UserModel.findOne(
+				type === "email" ? { email: user } : { telephone: user }
+			)
+				.select("wallet firstName lastName privilege email telephone")
+				.populate("wallet", "wallet_id");
+
+			if (!findUser) return ErrorResponse(res, 404, "User not found", "user");
+		} else {
+			let findUse = await WalletModel.findOne({ wallet_id: user });
+
+			if (!findUse)
+				return ErrorResponse(res, 404, "User wallet ID not found", "user");
+
+			findUser = await UserModel?.findById(findUse?.user)
+				.select("wallet firstName lastName privilege email telephone")
+				.populate("wallet", "wallet_id");
+		}
+
+		if (findUser?._id?.toString() === req?.user?._id?.toString())
+			return ErrorResponse(
+				res,
+				404,
+				"Request denied, you cannot transfer to yourself",
+				"user"
+			);
+		console.log({ findUser });
+		res.json({
+			msg: "User retrieved successfully",
+			data: findUser,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
