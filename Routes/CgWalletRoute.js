@@ -1015,13 +1015,13 @@ router.route("/history").get(UserAuth, UserNonApiAuth, async (req, res) => {
 			...req?.query,
 			populate: [
 				{
-					param:
+					path:
 						req?.user?.isAdmin && req?.userAuth === "webadmin"
 							? "user authorizer"
 							: "user",
 					select: "firstName lastName email telephone privilege",
 				},
-				{ param: "transaction", select: "type properties" },
+				{ path: "transaction", select: "type properties" },
 			],
 			sort: "-createdAt",
 		});
