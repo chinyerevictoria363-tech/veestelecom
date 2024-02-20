@@ -739,13 +739,13 @@ export const moveBonus = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.fundWallet !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"fundWallet"
-			);
+		// if (usecase?.[0]?.fundWallet !== "enable")
+		// 	return ErrorResponse(
+		// 		res,
+		// 		400,
+		// 		"This service is currently not available, please try again later",
+		// 		"fundWallet"
+		// 	);
 		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
 			{ amount } = req?.body,
 			mainAmount = Number(amount) || Number(findWallet?.bonus);
@@ -867,13 +867,13 @@ export const moveCommission = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.fundWallet !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"fundWallet"
-			);
+		// if (usecase?.[0]?.fundWallet !== "enable")
+		// 	return ErrorResponse(
+		// 		res,
+		// 		400,
+		// 		"This service is currently not available, please try again later",
+		// 		"fundWallet"
+		// 	);
 		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
 			{ amount } = req?.body,
 			mainAmount = Number(amount) || Number(findWallet?.commission);
@@ -2893,61 +2893,78 @@ export const generateVirtualAccount = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"monnify"
 			);
-			
-			let data = {
-					accountReference: wallet?.wallet_id,
-					accountName: `${lastName} ${firstName}`,
-					currencyCode: "NGN",
-					contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
-					customerEmail: email,
-					customerName: `${lastName} ${firstName}`,
-					getAllAvailableBanks: true,
-				},
-				pending_deficit = 0,
-				bvnCharge = 0,
-				ninCharge = 0;
 
-			if (reverseConvertBVN) {
-				data.bvn = reverseConvertBVN;
-				let amt = Number(usecase?.[0]?.bvnCharge) || 10;
-				bvnCharge = amt;
-				pending_deficit += amt;
+		let data = {
+				accountReference: wallet?.wallet_id,
+				accountName: `${lastName} ${firstName}`,
+				currencyCode: "NGN",
+				contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+				customerEmail: email,
+				customerName: `${lastName} ${firstName}`,
+				getAllAvailableBanks: true,
+			},
+			pending_deficit = 0,
+			bvnCharge = 0,
+			ninCharge = 0;
+
+		if (reverseConvertBVN) {
+			data.bvn = reverseConvertBVN;
+			let amt = Number(usecase?.[0]?.bvnCharge) || 10;
+			bvnCharge = amt;
+			pending_deficit += amt;
+		}
+		if (reverseConvertNIN) {
+			data.nin = reverseConvertNIN;
+			let amt = Number(usecase?.[0]?.ninCharge) || 60;
+			ninCharge = amt;
+			pending_deficit += amt;
+		}
+
+		if (data?.bvn || data?.nin) {
+			try {
+				var resAuth = await axios.post(
+					`/api/v1/auth/login`,
+					{},
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						auth: {
+							username: billerApi,
+							password: billerKey,
+						},
+					}
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.error_description
+						? error?.response?.data?.error_description
+						: error?.message
+				);
 			}
-			if (reverseConvertNIN) {
-				data.nin = reverseConvertNIN;
-				let amt = Number(usecase?.[0]?.ninCharge) || 60;
-				ninCharge = amt;
-				pending_deficit += amt;
+
+			try {
+				var resMonCheck = await axios.get(
+					`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
 			}
 
-			if (data?.bvn || data?.nin) {
+			if (!resMonCheck?.data?.responseBody) {
 				try {
-					var resAuth = await axios.post(
-						`/api/v1/auth/login`,
-						{},
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							auth: {
-								username: billerApi,
-								password: billerKey,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-					return ErrorResponse(
-						res,
-						400,
-						error?.response?.data?.error_description
-							? error?.response?.data?.error_description
-							: error?.message
-					);
-				}
-
-				try {
-					var resMonCheck = await axios.get(
-						`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+					var resMon = await axios.post(
+						`/api/v2/bank-transfer/reserved-accounts`,
+						data,
 						{
 							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
@@ -2958,40 +2975,23 @@ export const generateVirtualAccount = async (req, res) => {
 				} catch (error) {
 					console.log({ error: error.message });
 					console.log({ errorAPIMonnify: error.response?.data });
-				}
-
-				if (!resMonCheck?.data?.responseBody) {
-					try {
-						var resMon = await axios.post(
-							`/api/v2/bank-transfer/reserved-accounts`,
-							data,
-							{
-								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-								headers: {
-									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-								},
-							}
-						);
-					} catch (error) {
-						console.log({ error: error.message });
-						console.log({ errorAPIMonnify: error.response?.data });
-						return ErrorResponse(
-							res,
-							400,
-							error?.response?.data?.responseMessage
-								? error?.response?.data?.responseMessage
-								: error?.message
-						);
-					}
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.responseMessage
+							? error?.response?.data?.responseMessage
+							: error?.message
+					);
 				}
 			}
+		}
 
-			if (pending_deficit > 0) {
-				await WalletModel.findByIdAndUpdate(wallet?._id, {
-					pending_deficit,
-					pending_reason: "Account BVN/NIN Linking",
-				});
-			}
+		if (pending_deficit > 0) {
+			await WalletModel.findByIdAndUpdate(wallet?._id, {
+				pending_deficit,
+				pending_reason: "Account BVN/NIN Linking",
+			});
+		}
 
 		res.status(201).json({
 			status: "Okay",
@@ -4793,13 +4793,13 @@ export const moveReferral = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
 
-		if (usecase?.[0]?.fundWallet !== "enable")
-			return ErrorResponse(
-				res,
-				400,
-				"This service is currently not available, please try again later",
-				"fundWallet"
-			);
+		// if (usecase?.[0]?.fundWallet !== "enable")
+		// 	return ErrorResponse(
+		// 		res,
+		// 		400,
+		// 		"This service is currently not available, please try again later",
+		// 		"fundWallet"
+		// 	);
 		var findWallet = await WalletModel.findOne({ user: req?.user?._id }),
 			{ amount } = req?.body,
 			mainAmount = Number(amount) || Number(findWallet?.referral);
