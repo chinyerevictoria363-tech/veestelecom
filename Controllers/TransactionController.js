@@ -3153,7 +3153,7 @@ export const manageWebhookCalls = async (user, transaction) => {
 
 export const manageClubKonnectCallback = async (req, res) => {
 	try {
-		console.log({ body: req?.body, headers: req?.headers });
+		console.log({ body: req?.body, headers: req?.headers, query: req?.query });
 		res.json({ msg: "Viola" });
 	} catch (error) {
 		console.log(error.message);

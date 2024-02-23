@@ -140,7 +140,7 @@ router
 	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getTransactionsStat)
 	.post(UserAuth, UserNonApiAuth, UserAdminAuth, findTransactionsStat);
 
-router.route("/manage-clubkonnect-webhook").post(manageClubKonnectCallback);
+router.route("/manage-clubkonnect-webhook").get(manageClubKonnectCallback);
 
 router
 	.route("/:id")
