@@ -1537,19 +1537,125 @@ export const buyDataBundle = async (req, res) => {
 							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
 						}&MobileNetwork=${findPlanId?.providerNetworkId}&DataPlan=${
 							findPlanId?.providerPlanId
-						}&MobileNumber${phone?.split(" ")?.join("")}${
+						}&MobileNumber=${phone?.split(" ")?.join("")}${
 							process.env.CLUBKONNECT_CALLBACK
 								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
 								: ""
 						}&RequestID=${item_id}`
 					);
 
-					var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+					var data = resBuy?.data?.data ? resBuy?.data?.data : resBuy?.data;
 					dataRes = {
-						code: 400,
+						code: data?.status === "ORDER_RECEIVED" ? 400 : 300,
 						message: data?.status,
+						msg: data?.status,
 						reference: data?.orderid,
 					};
+					console.log({ data, dataRes, resBuy: resBuy?.data });
+					if (data?.status !== "ORDER_RECEIVED") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								volume: Number(findCgWallet?.volume) + Number(volume),
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							let wallet2 = await WalletModel.findOne({
+								user: req?.user?._id,
+							});
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							transactionType: findPlanId?.category?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: dataRes?.code,
+							volume,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "data", nameType);
+						let er = resBuy?.data?.status;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
 				} catch (error) {
 					let resErr = error?.response?.data,
 						code = resErr?.status === "ORDER_RECEIVED" ? 400 : 300;
