@@ -1151,6 +1151,7 @@ export const buyDataBundle = async (req, res) => {
 					},
 				]);
 		}
+
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datastation", $options: "i" },
@@ -1188,6 +1189,40 @@ export const buyDataBundle = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on datastation account",
+					},
+				]);
+		}
+
+		if (nameType === "clubkonnect") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "clubkonnect", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
+						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+					}&APIKey=${
+						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+					}`
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
 					},
 				]);
 		}
@@ -1487,6 +1522,156 @@ export const buyDataBundle = async (req, res) => {
 							},
 						],
 					});
+				}
+			}
+
+			if (nameType === "clubkonnect") {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "clubkonnect", $options: "i" },
+				});
+				try {
+					resBuy = await axios.get(
+						`https://www.nellobytesystems.com/APIDatabundleV1.asp?UserID=${
+							tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+						}&APIKey=${
+							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+						}&MobileNetwork=${findPlanId?.providerNetworkId}&DataPlan=${
+							findPlanId?.providerPlanId
+						}&MobileNumber${phone?.split(" ")?.join("")}${
+							process.env.CLUBKONNECT_CALLBACK
+								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+								: ""
+						}&RequestID=${item_id}`
+					);
+
+					var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+					dataRes = {
+						code: 400,
+						message: data?.status,
+						reference: data?.orderid,
+					};
+				} catch (error) {
+					let resErr = error?.response?.data,
+						code = resErr?.status === "ORDER_RECEIVED" ? 400 : 300;
+
+					if (code === 300) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								volume: Number(findCgWallet?.volume) + Number(volume),
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+
+						dataRes = {
+							code: resErr?.status === "ORDER_RECEIVED" ? 400 : 300,
+							reference: resErr?.orderid,
+							message: resErr?.status || "failed",
+							msg: resErr?.status || "failed",
+						};
+
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							transactionType: findPlanId?.category?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							code: dataRes?.code || 300,
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							volume,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.status || error?.message || error;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = dataRes;
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
 				}
 			}
 

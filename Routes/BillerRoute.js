@@ -7,6 +7,8 @@ import {
 	getBillerFunding,
 	getChosenBalance,
 	getChosenPlans,
+	getClubKonnectBalance,
+	getClubKonnectDataPlans,
 	getDataMeSolutionBalance,
 	getDataMeSolutionPlans,
 	getDataStationBalance,
@@ -139,6 +141,27 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getDataMeSolutionBalance
+	);
+
+router
+	.route("/clubkonnect")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getClubKonnectDataPlans
+	);
+
+router
+	.route("/clubkonnect/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getClubKonnectBalance
 	);
 
 router

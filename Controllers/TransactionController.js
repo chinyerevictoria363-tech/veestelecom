@@ -3154,6 +3154,180 @@ export const manageWebhookCalls = async (user, transaction) => {
 export const manageClubKonnectCallback = async (req, res) => {
 	try {
 		console.log({ body: req?.body, headers: req?.headers, query: req?.query });
+
+		let data = req?.query,
+			findTransaction = await TransactionModel.findOne({
+				item_id: data?.requestid,
+				reference: data?.orderid,
+				code: 400,
+			});
+
+		if (!findTransaction)
+			return ErrorResponse(res, 400, "Invalid Id", "reference");
+
+		if (["ORDER_CANCELLED"]?.includes(data?.orderstatus?.toString())) {
+			let wallet = await WalletModel.findOne({
+				user: findTransaction?.user?._id || findTransaction?.user,
+			});
+			await TransactionModel.findByIdAndUpdate(findTransaction?._id, {
+				code: 300,
+				properties: {
+					...findTransaction?.properties,
+					resData: data,
+				},
+				statusText: data?.orderremark,
+				status: false,
+			});
+			let today = moment(moment().subtract(2, "hours"));
+			let date = today.toISOString();
+
+			if (findTransaction?.walletType === "MAIN_WALLET") {
+				await WalletModel.findByIdAndUpdate(wallet?._id, {
+					available: wallet?.available + findTransaction?.amount,
+				});
+				try {
+					var wallet_item_id = await getSerialNo(null, WalletHistory, "WH|W", {
+						user: findTransaction?.user?._id || findTransaction?.user,
+						title: "wallet",
+						createdAt: {
+							$gte: date,
+						},
+					});
+				} catch (error) {
+					console.log({ error: error.message });
+				}
+
+				let datum = {
+					transaction: findTransaction?._id,
+					user: findTransaction?.user?._id || findTransaction?.user,
+					prevBalance: wallet?.available,
+					balance: wallet?.available + Number(findTransaction?.amount),
+					amount: findTransaction?.amount,
+					item_id: wallet_item_id,
+					domain: findTransaction?.domain,
+					channel: findTransaction?.channel,
+					deviceProperties: findTransaction?.deviceProperties,
+					usage: findTransaction?.type,
+					type: "credit",
+				};
+
+				if (findTransaction?.type === "electricity")
+					datum = {
+						...datum,
+						description: `${findTransaction?.properties?.disco} Electricity Purchase Reversal`,
+					};
+				if (findTransaction?.type === "airtime")
+					datum = {
+						...datum,
+						description: `${findTransaction?.properties?.network} Airtime Purchase Reversal`,
+					};
+				if (findTransaction?.type === "data") {
+					var findPlanId = await DataPlanModel.findOne({
+						planId: findTransaction?.properties?.planId?.toString(),
+					}).populate("category biller");
+					datum = {
+						...datum,
+						description: `${
+							findPlanId?.network || findTransaction?.transactionType || ""
+						} ${findPlanId?.allowance || ""}${
+							findPlanId?.size || ""
+						} Data Purchase Reversal`,
+					};
+				}
+				if (findTransaction?.type === "education")
+					datum = {
+						...datum,
+						description: `${findTransaction?.properties?.type} Education Purchase Reversal`,
+					};
+				if (findTransaction?.type === "cables")
+					datum = {
+						...datum,
+						description: `${findTransaction?.properties?.packagename} Cable Purchase Reversal`,
+					};
+
+				var newHistory = new WalletHistory({ ...datum });
+				await newHistory?.save();
+				console.log({ newHistory }, "main_wallet", {
+					findTransaction: findTransaction,
+				});
+			} else if (findTransaction?.walletType === "CG_WALLET") {
+				if (findTransaction?.type === "data") {
+					var findPlanId = await DataPlanModel.findOne({
+						planId: findTransaction?.properties?.planId?.toString(),
+					}).populate("category biller");
+					var volume;
+
+					if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
+					else if (findPlanId?.size === "MB")
+						volume = findPlanId?.allowance / 1000;
+					else if (findPlanId?.size === "TB")
+						volume = findPlanId?.allowance * 1000;
+
+					var findCgWallet = await CgBalanceModel.findOne({
+						user: findTransaction?.user?._id || findTransaction?.user,
+						category: findPlanId?.category?._id,
+					});
+					let update1 = {
+						volume: Number(findCgWallet?.volume) + Number(volume),
+					};
+					await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
+						new: true,
+					});
+					try {
+						var wallet_item_id = await getSerialNo(
+							null,
+							CgHistoryModel,
+							"CG|W",
+							{
+								user: findTransaction?.user?._id || findTransaction?.user,
+								title: "wallet",
+								createdAt: {
+									$gte: date,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+					}
+
+					var newHistory = new CgHistoryModel({
+						transaction: findTransaction?._id,
+						user: findTransaction?.user?._id || findTransaction?.user,
+						prevBalance: findCgWallet?.volume,
+						balance: findCgWallet?.volume + Number(volume),
+						amount: volume,
+						description: `${
+							findPlanId?.network || findTransaction?.transactionType || ""
+						} ${findPlanId?.allowance || ""}${
+							findPlanId?.size || ""
+						} CG Data Purchase Reversal`,
+						item_id: wallet_item_id,
+						domain: findTransaction?.domain,
+						channel: findTransaction?.channel,
+						deviceProperties: findTransaction?.deviceProperties,
+						usage: "data",
+					});
+
+					await newHistory?.save();
+				}
+			}
+		}
+		if (["ORDER_COMPLETED"]?.includes(data?.orderstatus?.toString())) {
+			await TransactionModel.findByIdAndUpdate(findTransaction?._id, {
+				code: 200,
+				properties: {
+					...findTransaction?.properties,
+					resData: data,
+					dataRes: {
+						...findTransaction?.properties?.dataRes,
+						code: 200,
+					},
+				},
+				status: true,
+				statusText: data?.orderremark,
+			});
+		}
+
 		res.json({ msg: "Viola" });
 	} catch (error) {
 		console.log(error.message);

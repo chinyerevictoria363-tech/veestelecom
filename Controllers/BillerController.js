@@ -924,6 +924,7 @@ export const addBiller = async (req, res) => {
 				"datamesolution",
 				"moavoxpay",
 				"kemtech",
+				"clubkonnect",
 			],
 			checked = [],
 			checkedName = [];
@@ -2726,21 +2727,21 @@ export const getClubKonnectBalance = async (req, res) => {
 	}
 };
 
-export const getDataBalance = async (req, res) => {
+export const getClubKonnectDataPlans = async (req, res) => {
 	try {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "clubkonnect", $options: "i" },
 		});
 		try {
 			var resp = await axios.get(
-				`https://www.nellobytesystems.com/APIAirtimeDiscountV1.asp?UserID=${
+				`https://www.nellobytesystems.com/APIDatabundlePlansV2.asp?UserID=${
 					tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
 				}`
 			);
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data,
 				returnedData = {};
-
+			console.log({ data });
 			if (data?.MOBILE_NETWORK?.MTN) {
 				returnedData = {
 					...returnedData,
