@@ -11,6 +11,7 @@ import {
 	getDataTransactionsStat,
 	getTransactions,
 	getTransactionsStat,
+	manageClubKonnectCallback,
 	successMultipleTransaction,
 	successTransaction,
 } from "../Controllers/TransactionController.js";
@@ -138,6 +139,8 @@ router
 	.route("/manage-transactions")
 	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getTransactionsStat)
 	.post(UserAuth, UserNonApiAuth, UserAdminAuth, findTransactionsStat);
+
+router.route("/manage-clubkonnect-webhook").post(manageClubKonnectCallback);
 
 router
 	.route("/:id")

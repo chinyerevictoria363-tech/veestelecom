@@ -3149,3 +3149,16 @@ export const manageWebhookCalls = async (user, transaction) => {
 		}
 	}
 };
+
+
+export const manageClubKonnectCallback = async (req, res) => {
+	try {
+		console.log({ body: req?.body, headers: req?.headers });
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

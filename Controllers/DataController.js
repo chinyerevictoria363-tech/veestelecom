@@ -252,6 +252,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 			nameType = "moavoxpay";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			nameType = "clubkonnect";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -286,6 +289,7 @@ export const addDataBundle = async (req, res) => {
 				"husmo",
 				"datastation",
 				"datamesolution",
+				"clubkonnect",
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -1029,6 +1033,9 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
 			nameType = "kemtech";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			nameType = "clubkonnect";
 		}
 
 		if (!nameType)
@@ -3386,6 +3393,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("kemtech")) {
 			nameType = "kemtech";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			nameType = "clubkonnect";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -3420,6 +3430,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"husmo",
 				"datastation",
 				"datamesolution",
+				"clubkonnect",
 			]?.includes(nameType)
 				? data?.all
 				: data;

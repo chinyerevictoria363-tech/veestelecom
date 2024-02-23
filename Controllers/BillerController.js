@@ -2691,3 +2691,140 @@ export const getHonourworldDataPlans = async (req, res) => {
 		});
 	}
 };
+
+export const getClubKonnectBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "clubkonnect", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
+					tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+				}&APIKey=${
+					tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+				}`
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Club Konnect balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getDataBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "clubkonnect", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`https://www.nellobytesystems.com/APIAirtimeDiscountV1.asp?UserID=${
+					tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+				}`
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedData = {};
+
+			if (data?.MOBILE_NETWORK?.MTN) {
+				returnedData = {
+					...returnedData,
+					mtn: [
+						...data?.MOBILE_NETWORK?.MTN?.[0]?.PRODUCT?.map(item => {
+							return {
+								...item,
+								networkId: data?.MOBILE_NETWORK?.MTN?.[0]?.ID,
+								planId: item?.PRODUCT_ID,
+								network: "MTN",
+							};
+						}),
+					],
+				};
+			}
+			if (data?.MOBILE_NETWORK?.Glo) {
+				returnedData = {
+					...returnedData,
+					glo: [
+						...data?.MOBILE_NETWORK?.Glo?.[0]?.PRODUCT?.map(item => {
+							return {
+								...item,
+								networkId: data?.MOBILE_NETWORK?.Glo?.[0]?.ID,
+								planId: item?.PRODUCT_ID,
+								network: "GLO",
+							};
+						}),
+					],
+				};
+			}
+			if (data?.MOBILE_NETWORK?.Airtel) {
+				returnedData = {
+					...returnedData,
+					airtel: [
+						...data?.MOBILE_NETWORK?.Airtel?.[0]?.PRODUCT?.map(item => {
+							return {
+								...item,
+								networkId: data?.MOBILE_NETWORK?.Airtel?.[0]?.ID,
+								planId: item?.PRODUCT_ID,
+								network: "AIRTEL",
+							};
+						}),
+					],
+				};
+			}
+			if (data?.MOBILE_NETWORK?.m_9mobile) {
+				returnedData = {
+					...returnedData,
+					["9mobile"]: [
+						...data?.MOBILE_NETWORK?.m_9mobile?.[0]?.PRODUCT?.map(item => {
+							return {
+								...item,
+								networkId: data?.MOBILE_NETWORK?.m_9mobile?.[0]?.ID,
+								planId: item?.PRODUCT_ID,
+								network: "9MOBILE",
+							};
+						}),
+					],
+				};
+			}
+			returnedData = {
+				...returnedData,
+				all: [
+					...returnedData?.mtn,
+					...returnedData?.glo,
+					...returnedData?.airtel,
+					...returnedData?.["9mobile"],
+				],
+			};
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Club Konnect data plans successfully",
+			data: returnedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
