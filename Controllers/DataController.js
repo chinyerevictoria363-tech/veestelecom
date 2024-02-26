@@ -1085,18 +1085,18 @@ export const buyDataBundle = async (req, res) => {
 				properties: {
 					phone: phone?.split(" ")?.join(""),
 					network,
-					amount: factorPrice,
+					amount: 100,
 				},
-				amount: factorPrice,
+				amount: 100,
 				reference: getUniquePasscode(10),
 				statusText: "pending",
 				description: `${network} Data purchase of NGN ${numberWithCommas(
-					Number(factorPrice).toFixed(2)
+					Number(100).toFixed(2)
 				)} for ${phone?.split(" ")?.join("")}`,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
-				prevBalance: Number(debitWallet),
-				balance: Number(debitWallet) - Number(factorPrice),
+				prevBalance: Number(200),
+				balance: Number(200) - Number(100),
 				transactionType: findPlanId?.categoryId,
 			});
 			newPendingTransaction?.save();
