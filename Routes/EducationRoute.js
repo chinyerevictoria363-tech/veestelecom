@@ -5,6 +5,8 @@ import {
 	UserAdminAuth,
 	UserAdminManagerAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import {
@@ -50,6 +52,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		EducationPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("type", "Type required").notEmpty(),
 			check("price", "Price required").isNumeric(),
@@ -76,6 +80,8 @@ router.post(
 	"/buy",
 	UserAuth,
 	UserActive,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	[
 		check("numberOfPin", "Number of pin required").isNumeric(),
 		check("type", "Type required").notEmpty(),
@@ -87,6 +93,8 @@ router.post(
 	"/validate",
 	UserAuth,
 	UserActive,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	[
 		check("subType", "Education subType required").notEmpty(),
 		check("jambID", "JambID required").notEmpty(),
@@ -102,6 +110,8 @@ router.post(
 	UserNonApiAuth,
 	UserAdminAuth,
 	EducationPermission,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	[
 		check("type", "Valid mongo id required").isMongoId(),
 		check("pin", "Pin required").notEmpty(),
@@ -117,6 +127,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		EducationPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Valid mongo id required").isMongoId()],
 		deleteEducationPin
 	);
@@ -130,6 +142,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		EducationPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			param("id", "Valid mongo id required").isMongoId(),
 			check("price", "Price required").isNumeric(),
@@ -143,6 +157,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		EducationPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Valid mongo id required").isMongoId()],
 		deleteEducationPlan
 	);

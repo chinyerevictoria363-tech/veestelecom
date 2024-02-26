@@ -3,6 +3,8 @@ import {
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
@@ -59,6 +61,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UseCasePermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		async (req, res) => {
 			try {
 				let {
@@ -100,6 +104,10 @@ router
 					referralBonusValue,
 					referralBonusLimit,
 					referralCommission,
+					apiStatus,
+					appStatus,
+					webStatus,
+					adminStatus,
 				} = req.body;
 
 				let usecase = await UseCaseModel.find();
@@ -262,6 +270,50 @@ router
 							{
 								msg: "Request type not valid",
 								param: "otpRegistration",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (apiStatus) {
+					caseStudy = "API Request";
+					if (!valueArr?.includes(apiStatus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "apiStatus",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (appStatus) {
+					caseStudy = "APP Request";
+					if (!valueArr?.includes(appStatus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "appStatus",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (webStatus) {
+					caseStudy = "Website Request";
+					if (!valueArr?.includes(webStatus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "webStatus",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (adminStatus) {
+					caseStudy = "Admin Request";
+					if (!valueArr?.includes(adminStatus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "adminStatus",
 								suggestions: valueArr,
 							},
 						]);
@@ -585,6 +637,10 @@ router
 							fundWalletBudpayCard || newUseCase?.fundWalletBudpayCard,
 						fundWalletCharges:
 							fundWalletCharges || newUseCase?.fundWalletCharges,
+						apiStatus: apiStatus || newUseCase?.apiStatus,
+						appStatus: appStatus || newUseCase?.appStatus,
+						webStatus: webStatus || newUseCase?.webStatus,
+						adminStatus: adminStatus || newUseCase?.adminStatus,
 						fundWalletMonnify: fundWalletMonnify
 							? fundWalletMonnify
 							: newUseCase?.fundWalletMonnify,

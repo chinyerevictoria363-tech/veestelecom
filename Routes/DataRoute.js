@@ -14,6 +14,8 @@ import {
 	UserAdminAuth,
 	UserAdminManagerAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { check, param, query } from "express-validator";
@@ -62,6 +64,8 @@ if (
 		"Houseaid",
 		"Moavox Pay",
 		"Kemtech Enterprises",
+		"Fantastic Fisayo",
+		"V12 Pay",
 	]?.includes(process.env?.AGENT_ACCOUNT_NAME)
 ) {
 	checker = [
@@ -195,6 +199,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		checker,
 		addDataBundle
 	)
@@ -204,28 +210,30 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllDataPlan
-	)
-	// .patch(async (req, res) => {
-	// 	let allData = await DataBundleModel.find().populate("biller"),
-	// 		newData = [];
+	);
+// .patch(async (req, res) => {
+// 	let allData = await DataBundleModel.find().populate("biller"),
+// 		newData = [];
 
-	// 	for (let b = 0; b < allData.length; b++) {
-	// 		let allowance = allData?.[b];
-	// 		if (!allowance?.biller) {
-	// 			await DataBundleModel.findByIdAndDelete(allowance?._id);
-	// 			await DataPriceModel.deleteMany({ dataplan: allowance?._id });
-	// 		}
-	// 	}
-	// 	allData = await DataBundleModel.find();
-	// 	for (let b = 0; b < allData.length; b++) {
-	// 		let allowance = allData?.[b];
-	// 		newData?.push(allowance?.billerList);
-	// 	}
+// 	for (let b = 0; b < allData.length; b++) {
+// 		let allowance = allData?.[b];
+// 		if (!allowance?.biller) {
+// 			await DataBundleModel.findByIdAndDelete(allowance?._id);
+// 			await DataPriceModel.deleteMany({ dataplan: allowance?._id });
+// 		}
+// 	}
+// 	allData = await DataBundleModel.find();
+// 	for (let b = 0; b < allData.length; b++) {
+// 		let allowance = allData?.[b];
+// 		newData?.push(allowance?.billerList);
+// 	}
 
-	// 	res.json({ newData });
-	// });
+// 	res.json({ newData });
+// });
 
 router
 	.route("/direct-bundles")
@@ -242,6 +250,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("planId", "Provider Plan Id required").notEmpty(),
 			check("phone", "Phone number is required").isMobilePhone("en-NG"),
@@ -257,6 +267,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("price", "Data price is required").isNumeric(),
 			check("provider_price", "Data provider price is required").isNumeric(),
@@ -276,6 +288,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Data Plan Id required").isMongoId()],
 		editDataBundle
 	)
@@ -285,6 +299,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Data Plan Id required").isMongoId()],
 		deleteDataBundle
 	);
@@ -297,6 +313,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Data price Id required").isMongoId()],
 		editDataBundlePrice
 	);

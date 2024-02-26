@@ -1047,95 +1047,107 @@ export const buyDataBundle = async (req, res) => {
 				},
 			]);
 
-		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: nameType, $options: "i" },
-		});
-
-		var volume;
-
-		if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
-		else if (findPlanId?.size === "MB") volume = findPlanId?.allowance / 1000;
-		else if (findPlanId?.size === "TB") volume = findPlanId?.allowance * 1000;
-
-		var findCgWallet = await CgBalanceModel.findOne({
+			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+			let todayInitP = moment(moment().subtract(timerP, "minutes"));
+			let dateInitP = todayInitP.toISOString();
+			let checker2 = {
 				user: req?.user?._id,
-				category: findPlanId?.category?._id,
-				// network: findPlanId?.network?._id,
-				volume: { $gte: Number(volume) },
-			}),
-			walletType = "MAIN_WALLET";
-		// console.log({ findCgWallet, volume, findPlanId });
-		// return res.json({ msg: "Done", data: findCgWallet });
-		if (findCgWallet && req?.userDomain === "live") walletType = "CG_WALLET";
+				createdAt: {
+					$gte: dateInitP,
+				},
+			};
+			let findTransPendingInit = await PendingTransactionModel.find(checker2);
+			if (findTransPendingInit?.length > 0) {
+				let newTimer = timerP * 60,
+					initOne = newTimer % 60,
+					initTwo = Math.floor(newTimer / 60);
+				let newTimer2 = (1 + timerP) * 60,
+					init2One = newTimer2 % 60,
+					init2Two = Math.floor(newTimer2 / 60);
 
-		if (walletType === "MAIN_WALLET") {
-			if (req?.userDomain === "test") {
-				if (Number(factorPrice) > Number(wallet?.test_available))
-					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate active transaction, please try again in ${
+						initTwo ? `${initTwo}m` : ``
+					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+						init2Two ? `${init2Two}m` : ``
+					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+					"timer"
+				);
 			}
-
-			if (req?.userDomain === "live") {
-				if (Number(factorPrice) > Number(wallet?.available))
-					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
-			}
-		}
-
-		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-		let todayInitP = moment(moment().subtract(timerP, "minutes"));
-		let dateInitP = todayInitP.toISOString();
-		let checker2 = {
-			user: req?.user?._id,
-			createdAt: {
-				$gte: dateInitP,
-			},
-		};
-		let findTransPendingInit = await PendingTransactionModel.find(checker2);
-		if (findTransPendingInit?.length > 0) {
-			let newTimer = timerP * 60,
-				initOne = newTimer % 60,
-				initTwo = Math.floor(newTimer / 60);
-			let newTimer2 = (1 + timerP) * 60,
-				init2One = newTimer2 % 60,
-				init2Two = Math.floor(newTimer2 / 60);
-
-			return ErrorResponse(
-				res,
-				400,
-				`Possible duplicate active transaction, please try again in ${
-					initTwo ? `${initTwo}m` : ``
-				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-					init2Two ? `${init2Two}m` : ``
-				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-				"timer"
-			);
-		}
-		var debitWallet =
-			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
-
-		var newPendingTransaction = new PendingTransactionModel({
-			item_id,
-			user: req?.user?._id,
-			provider: nameType,
-			type: "data",
-			deviceProperties: req?.deviceInfo,
-			properties: {
-				phone: phone?.split(" ")?.join(""),
-				network,
+			var newPendingTransaction = new PendingTransactionModel({
+				item_id,
+				user: req?.user?._id,
+				provider: nameType,
+				type: "data",
+				deviceProperties: req?.deviceInfo,
+				properties: {
+					phone: phone?.split(" ")?.join(""),
+					network,
+					amount: factorPrice,
+				},
 				amount: factorPrice,
-			},
-			amount: factorPrice,
-			reference: getUniquePasscode(10),
-			statusText: "pending",
-			description: `${network} Data purchase of NGN ${numberWithCommas(
-				Number(factorPrice).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")}`,
-			domain: req?.userDomain,
-			channel: req?.userAuth,
-			prevBalance: Number(debitWallet),
-			balance: Number(debitWallet) - Number(factorPrice),
-			transactionType: findPlanId?.categoryId,
-		});
-		newPendingTransaction?.save();
+				reference: getUniquePasscode(10),
+				statusText: "pending",
+				description: `${network} Data purchase of NGN ${numberWithCommas(
+					Number(factorPrice).toFixed(2)
+				)} for ${phone?.split(" ")?.join("")}`,
+				domain: req?.userDomain,
+				channel: req?.userAuth,
+				prevBalance: Number(debitWallet),
+				balance: Number(debitWallet) - Number(factorPrice),
+				transactionType: findPlanId?.categoryId,
+			});
+			newPendingTransaction?.save();
+
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: nameType, $options: "i" },
+			});
+
+			var volume;
+
+			if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
+			else if (findPlanId?.size === "MB") volume = findPlanId?.allowance / 1000;
+			else if (findPlanId?.size === "TB") volume = findPlanId?.allowance * 1000;
+
+			var findCgWallet = await CgBalanceModel.findOne({
+					user: req?.user?._id,
+					category: findPlanId?.category?._id,
+					// network: findPlanId?.network?._id,
+					volume: { $gte: Number(volume) },
+				}),
+				walletType = "MAIN_WALLET";
+			// console.log({ findCgWallet, volume, findPlanId });
+			// return res.json({ msg: "Done", data: findCgWallet });
+			if (findCgWallet && req?.userDomain === "live") walletType = "CG_WALLET";
+
+			if (walletType === "MAIN_WALLET") {
+				if (req?.userDomain === "test") {
+					if (Number(factorPrice) > Number(wallet?.test_available))
+						return ErrorResponse(
+							res,
+							400,
+							"Insufficient wallet fund",
+							"wallet"
+						);
+				}
+
+				if (req?.userDomain === "live") {
+					if (Number(factorPrice) > Number(wallet?.available))
+						return ErrorResponse(
+							res,
+							400,
+							"Insufficient wallet fund",
+							"wallet"
+						);
+				}
+			}
+
+			var debitWallet =
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		
 
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({

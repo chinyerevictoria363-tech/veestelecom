@@ -166,6 +166,22 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 60,
 		},
+		apiStatus: {
+			type: String,
+			default: "enable",
+		},
+		appStatus: {
+			type: String,
+			default: "enable",
+		},
+		webStatus: {
+			type: String,
+			default: "enable",
+		},
+		adminStatus: {
+			type: String,
+			default: "enable",
+		},
 	},
 	{ timestamps: true }
 );

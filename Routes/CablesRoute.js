@@ -4,6 +4,8 @@ import {
 	UserAdminAuth,
 	UserAdminManagerAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { check, param } from "express-validator";
@@ -49,6 +51,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		CablesPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("name", "Name required").notEmpty(),
 			check("image", "Image required").isObject(),
@@ -64,6 +68,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("smartCardNo", "Smart card number is required").isNumeric(),
 			check("type", "Cables type is required").notEmpty(),
@@ -76,6 +82,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("smartCardNo", "Smart card number is required").isNumeric(),
 			check("type", "Cables type is required").notEmpty(),
@@ -93,6 +101,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		CablesPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			param("cables", "Cables id is required").isMongoId(),
 			check("name", "Name required").notEmpty(),
@@ -108,6 +118,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		CablesPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("cables", "Cables id is required").isMongoId()],
 		deleteCablesTypes
 	);

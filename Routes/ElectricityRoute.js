@@ -4,6 +4,8 @@ import {
 	UserAdminAuth,
 	UserAdminManagerAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import { check, param, query } from "express-validator";
@@ -42,12 +44,14 @@ export const ElectricityPermission = async (req, res, next) => {
 
 router
 	.route("/")
-	.get(UserAuth,getCachedProductGeneral, getELectricityDisco)
+	.get(UserAuth, getCachedProductGeneral, getELectricityDisco)
 	.post(
 		UserAuth,
 		UserActive,
 		UserAdminAuth,
 		ElectricityPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("disco", "Disco conventional name is required").notEmpty(),
 			check("fullname", "Disco full name is required").notEmpty(),
@@ -63,6 +67,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		ElectricityPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[query("enabler", "Enabler option required").notEmpty()],
 		toggleAllDiscoPlan
 	);
@@ -72,6 +78,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("type", "Meter Type is required").notEmpty(),
 			check("disco", "Disco type is required").notEmpty(),
@@ -87,6 +95,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("meterNo", "Meter number is required").isNumeric(),
 			check("disco", "Disco is required").notEmpty(),
@@ -114,6 +124,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		ElectricityPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		editDiscoType
 	)
@@ -123,6 +135,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		ElectricityPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("electricity", "Electricity disco Id required").isMongoId()],
 		deleteELectricityPlan
 	);

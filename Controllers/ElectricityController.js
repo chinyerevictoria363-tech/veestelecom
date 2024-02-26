@@ -145,6 +145,46 @@ export const buyElectricity = async (req, res) => {
 			);
 		}
 
+		let nameType = "datastation",
+			resBuy,
+			dataRes;
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+			nameType = "ringo";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
+			nameType = "rpi";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
+			nameType = "chosen";
+		}
+		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+		// 	nameType = "uzobest";
+		// }
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
+			nameType = "honourworld";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
+			nameType = "vtpass";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
+			nameType = "teetop";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
+			nameType = "kemtech";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
+			nameType = "moavoxpay";
+		}
+
+		if (!nameType)
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Service is not available at the moment, kindly check back later",
+					param: "biller",
+					details: "No biller available for this service",
+				},
+			]);
+
 		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
 		let todayInitP = moment(moment().subtract(timerP, "minutes"));
 		let dateInitP = todayInitP.toISOString();
@@ -185,14 +225,14 @@ export const buyElectricity = async (req, res) => {
 				type,
 				meterNo,
 				phoneNumber,
-				amount: factorPrice,
+				amount: amount,
 			},
-			amount: factorPrice,
+			amount: amount,
 			description: `${type} ${findDiscoId?.disco} electricity purchase of NGN ${amount} for ${meterNo}`,
 			domain: req?.userDomain,
 			channel: req?.userAuth,
-			prevBalance: Number(debitWallet),
-			balance: Number(debitWallet) - Number(factorPrice),
+			prevBalance: Number(200),
+			balance: Number(200) - Number(100),
 			transactionType: findPlanId?.categoryId,
 			reference: getUniquePasscode(10),
 		});
@@ -216,45 +256,6 @@ export const buyElectricity = async (req, res) => {
 			}
 		}
 
-		let nameType = "datastation",
-			resBuy,
-			dataRes;
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
-			nameType = "ringo";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rpi")) {
-			nameType = "rpi";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
-			nameType = "chosen";
-		}
-		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
-		// 	nameType = "uzobest";
-		// }
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("honourworld")) {
-			nameType = "honourworld";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
-			nameType = "vtpass";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
-			nameType = "teetop";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
-			nameType = "kemtech";
-		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
-			nameType = "moavoxpay";
-		}
-
-		if (!nameType)
-			return ErrorResponse(res, 400, null, null, [
-				{
-					msg: "Service is not available at the moment, kindly check back later",
-					param: "biller",
-					details: "No biller available for this service",
-				},
-			]);
 
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: nameType, $options: "i" },

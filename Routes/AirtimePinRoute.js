@@ -1,5 +1,10 @@
 import express from "express";
-import { UserActive, UserAuth } from "../Middlewares/Auth.js";
+import {
+	UserActive,
+	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
+} from "../Middlewares/Auth.js";
 import { check } from "express-validator";
 import { generateAirtimePin } from "../Controllers/AirtimeController.js";
 
@@ -10,6 +15,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("quantity", "Quantity to be generated is required").isNumeric(),

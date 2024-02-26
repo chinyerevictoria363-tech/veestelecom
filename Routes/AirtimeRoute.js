@@ -3,6 +3,8 @@ import {
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonAdminAuth,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
@@ -48,6 +50,8 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("network", "Network is required").notEmpty(),
@@ -64,6 +68,8 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserNonAdminAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("network", "Network type required").notEmpty(),
 			check("credit_mode", "Credit mode required").notEmpty(),
@@ -80,6 +86,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		AirtimeToCashPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			param("id", "Valid mongo id re required").isMongoId(),
 			check("reason", "Reason for decline required").notEmpty(),
@@ -91,6 +99,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		AirtimeToCashPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[param("id", "Valid mongo id re required").isMongoId()],
 		successUpdate
 	);
@@ -103,6 +113,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		AirtimeToCashPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("network", "Network type is required").notEmpty(),
 			check("telephone", "Mobile number is required").isMobilePhone("any"),
@@ -117,6 +129,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		AirtimeToCashPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			param("id", "Valid mongo id re required").isMongoId(),
 			check("telephone", "Mobile number required").isMobilePhone("any"),

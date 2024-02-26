@@ -3,6 +3,8 @@ import {
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 	isValidObjectId,
 } from "../Middlewares/Auth.js";
@@ -109,6 +111,8 @@ router
 		UserAuth,
 		UserAdminAuth,
 		CgWalletPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("volume", "CgWallet volume is required").isFloat({ min: 0 }),
 			check("amount", "CgWallet amount is required").isFloat({ min: 0 }),
@@ -244,6 +248,8 @@ router
 		UserAuth,
 		UserAdminAuth,
 		CgWalletPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[query("cgwallet", "CgWallet id is required").isMongoId()],
 		async (req, res) => {
 			try {
@@ -340,6 +346,8 @@ router
 		UserAuth,
 		UserAdminAuth,
 		CgWalletPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[query("cgwallet", "CgWallet id is required").isMongoId()],
 		async (req, res) => {
 			try {
@@ -401,6 +409,8 @@ router
 		UserNonApiAuth,
 		UserActive,
 		CgWalletPurchasePermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("cgwallet", "CgWallet id is required").isMongoId()],
 		async (req, res) => {
 			try {
@@ -588,6 +598,8 @@ router
 		UserActive,
 		UserAdminAuth,
 		CgWalletCreditDebitPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("volume", "CgWallet volume is required").isFloat({ min: 0 }),
 			check("size", "CgWallet size is required").notEmpty(),
@@ -762,6 +774,8 @@ router
 		UserActive,
 		UserAdminAuth,
 		CgWalletCreditDebitPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("volume", "CgWallet volume is required").isFloat({ min: 0 }),
 			check("size", "CgWallet size is required").notEmpty(),

@@ -9,6 +9,7 @@ import moment from "moment";
 import JwtToken from "../Models/JwtToken.js";
 import DeviceDetector from "node-device-detector";
 import ClientHints from "node-device-detector/client-hints.js";
+import UseCaseModel from "../Models/UseCaseModel.js";
 
 export const UserAuth = async (req, res, next) => {
 	try {
@@ -492,12 +493,99 @@ export const UserAuthNonNecessary = async (req, res, next) => {
 
 export const UserAuthSouceNecessary = async (req, res, next) => {
 	try {
-		let sourceArr = ["web admin", "web user", "app", "api"];
+		let sourceArr = ["webadmin", "webuser", "app", "api"];
 
 		if (!sourceArr?.includes(req?.userAuth))
 			return ErrorResponse(res, 400, null, null, [
 				{ msg: `Invalid source header`, param: "frontend-source" },
 			]);
+
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
+export const UserAuthSouceNecessaryChecker = async (req, res, next) => {
+	try {
+		let sourceArr = ["webadmin", "webuser", "app", "api"],
+			usecase = await UseCaseModel.find();
+
+		if (req?.user) {
+			if (req?.user?.privilege !== "superadmin") {
+				if (req?.userAuth === "app" && usecase?.[0]?.appStatus !== "enable")
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: `Service is currently unavailable, please contact admin`,
+							param: "channel",
+						},
+					]);
+
+				if (req?.userAuth === "api" && usecase?.[0]?.apiStatus !== "enable")
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: `Service is currently unavailable, please contact admin`,
+							param: "channel",
+						},
+					]);
+
+				if (req?.userAuth === "webuser" && usecase?.[0]?.webStatus !== "enable")
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: `Service is currently unavailable, please contact admin`,
+							param: "channel",
+						},
+					]);
+
+				if (
+					req?.userAuth === "webadmin" &&
+					usecase?.[0]?.adminStatus !== "enable"
+				)
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: `Service is currently unavailable, please contact admin`,
+							param: "channel",
+						},
+					]);
+			}
+		} else {
+			if (req?.userAuth === "app" && usecase?.[0]?.appStatus !== "enable")
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: `Service is currently unavailable, please contact admin`,
+						param: "channel",
+					},
+				]);
+
+			if (req?.userAuth === "api" && usecase?.[0]?.apiStatus !== "enable")
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: `Service is currently unavailable, please contact admin`,
+						param: "channel",
+					},
+				]);
+
+			if (req?.userAuth === "webuser" && usecase?.[0]?.webStatus !== "enable")
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: `Service is currently unavailable, please contact admin`,
+						param: "channel",
+					},
+				]);
+
+			if (
+				req?.userAuth === "webadmin" &&
+				usecase?.[0]?.adminStatus !== "enable"
+			)
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: `Service is currently unavailable, please contact admin`,
+						param: "channel",
+					},
+				]);
+		}
 
 		next();
 	} catch (error) {

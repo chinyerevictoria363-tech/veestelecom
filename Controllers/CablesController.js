@@ -1033,62 +1033,6 @@ export const buyCablesPlan = async (req, res) => {
 			);
 		}
 
-		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-		let todayInitP = moment(moment().subtract(timerP, "minutes"));
-		let dateInitP = todayInitP.toISOString();
-		let checker2 = {
-			user: req?.user?._id,
-			createdAt: {
-				$gte: dateInitP,
-			},
-		};
-		let findTransPendingInit = await PendingTransactionModel.find(checker2);
-		if (findTransPendingInit?.length > 0) {
-			let newTimer = timerP * 60,
-				initOne = newTimer % 60,
-				initTwo = Math.floor(newTimer / 60);
-			let newTimer2 = (1 + timerP) * 60,
-				init2One = newTimer2 % 60,
-				init2Two = Math.floor(newTimer2 / 60);
-
-			return ErrorResponse(
-				res,
-				400,
-				`Possible duplicate active transaction, please try again in ${
-					initTwo ? `${initTwo}m` : ``
-				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-					init2Two ? `${init2Two}m` : ``
-				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-				"timer"
-			);
-		}
-		var newPendingTransaction = new PendingTransactionModel({
-			amount: factorPrice,
-			reference: getUniquePasscode(10),
-			statusText: "pending",
-			domain: req?.userDomain,
-			channel: req?.userAuth,
-			prevBalance: Number(debitWallet),
-			balance: Number(debitWallet) - Number(factorPrice),
-			transactionType: findPlanId?.categoryId,
-			item_id,
-			user: req?.user?._id,
-			type: "cables",
-			provider: nameType,
-			deviceProperties: req?.deviceInfo,
-			properties: {
-				type,
-				smartCardNo,
-				amount: factorPrice,
-				productsCode,
-				packagename,
-			},
-			description: `${type} cable purchase of NGN ${factorPrice} ${
-				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
-			} for ${smartCardNo}`,
-		});
-		newPendingTransaction?.save();
-
 		let nameType = "",
 			dataRes;
 		if (type?.toUpperCase() === "SHOWMAX") {
@@ -1138,6 +1082,63 @@ export const buyCablesPlan = async (req, res) => {
 					details: "No biller available for this service",
 				},
 			]);
+
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0) {
+			let newTimer = timerP * 60,
+				initOne = newTimer % 60,
+				initTwo = Math.floor(newTimer / 60);
+			let newTimer2 = (1 + timerP) * 60,
+				init2One = newTimer2 % 60,
+				init2Two = Math.floor(newTimer2 / 60);
+
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate active transaction, please try again in ${
+					initTwo ? `${initTwo}m` : ``
+				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+					init2Two ? `${init2Two}m` : ``
+				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+				"timer"
+			);
+		}
+		var newPendingTransaction = new PendingTransactionModel({
+			amount: 100,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(200),
+			balance: Number(200) - Number(100),
+			transactionType: findPlanId?.categoryId,
+			item_id,
+			user: req?.user?._id,
+			type: "cables",
+			provider: nameType,
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				type,
+				smartCardNo,
+				amount: 100,
+				productsCode,
+				packagename,
+			},
+			description: `${type} cable purchase of NGN ${100} ${
+				type?.toUpperCase() !== "STARTIMES" ? `of ${packagename}` : ""
+			} for ${smartCardNo}`,
+		});
+		newPendingTransaction?.save();
+
 
 		if (type?.toUpperCase() === "SHOWMAX") {
 			let errArr = [];

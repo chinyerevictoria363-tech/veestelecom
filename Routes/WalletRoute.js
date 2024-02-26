@@ -47,6 +47,8 @@ import {
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
 import PermissionModel from "../Models/PermissionModel.js";
@@ -172,7 +174,14 @@ router
 
 router
 	.route("/manage-referral")
-	.put(UserAuth, UserActive, UserNonApiAuth, moveReferral);
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		moveReferral
+	);
 
 router
 	.route("/manual-funding")
@@ -213,6 +222,8 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		updateManualApproval
 	);
 
@@ -224,6 +235,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		WalletGiveBonusPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("amount", "Amount required").isNumeric()],
 		giveBonus
 	)
@@ -233,10 +246,19 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		WalletGiveBonusPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("amount", "Amount required").isNumeric()],
 		debitBonus
 	)
-	.put(UserAuth, UserActive, UserNonApiAuth, moveBonus)
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		moveBonus
+	)
 	.get(UserAuth, UserAdminAuth, UserNonApiAuth, getWalletBonusHistory);
 
 router
@@ -253,6 +275,8 @@ router
 		UserAdminAuth,
 		UserNonApiAuth,
 		WalletDebitCreditPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -265,6 +289,8 @@ router
 		UserAdminAuth,
 		UserNonApiAuth,
 		WalletDebitCreditPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -272,7 +298,14 @@ router
 		],
 		debitCommission
 	)
-	.put(UserAuth, UserActive, UserNonApiAuth, moveCommission);
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		moveCommission
+	);
 
 router.route("/manage-wallet-balance").get(UserAuth, getWalletBalance);
 
@@ -295,6 +328,8 @@ router
 		UserAdminAuth,
 		UserNonApiAuth,
 		WalletDebitCreditPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -308,18 +343,24 @@ router
 	.post(
 		UserAuth,
 		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("pin", "Pin is required").isNumeric()],
 		setWalletPin
 	)
 	.delete(
 		UserAuth,
 		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("pin", "Pin is required").isNumeric()],
 		disableWalletPin
 	)
 	.put(
 		UserAuth,
 		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("pin", "Pin is required").isNumeric(),
 			check("oldPin", "Old Pin is required").isNumeric(),
@@ -334,6 +375,8 @@ router
 		UserAuth,
 		UserActive,
 		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -347,6 +390,8 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		WalletDebitCreditPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -358,6 +403,8 @@ router
 		UserActive,
 		UserNonApiAuth,
 		UserAdminAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[check("email", "Email is required").isEmail()],
 		generateWalletAccount
 	);
@@ -375,12 +422,31 @@ router
 
 router
 	.route("/generate-virtual-account")
-	.post(UserAuth, UserActive, UserNonApiAuth, generateVirtualAccount)
-	.put(UserAuth, UserActive, UserNonApiAuth, generateBudpayVirtualAccount);
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generateVirtualAccount
+	)
+	.put(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generateBudpayVirtualAccount
+	);
 
 router
 	.route("/generate-wallet-reference")
-	.get(UserAuth, generateTransactionReference);
+	.get(
+		UserAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generateTransactionReference
+	);
 
 router.route("/manage-webhook").post(WebhookLinkPaystack);
 
