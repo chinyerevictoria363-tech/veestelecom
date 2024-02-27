@@ -111,17 +111,27 @@ export const buyElectricity = async (req, res) => {
 		let dateInit = todayInit.toISOString();
 
 		let checker = {
-			"user": req?.user?._id,
-			"type": "electricity",
-			"createdAt": {
+			user: req?.user?._id,
+			type: "electricity",
+			createdAt: {
 				$gte: dateInit,
 			},
-			"properties.meterNo": meterNo?.split(" ")?.join(""),
-			"properties.disco": disco,
-			"properties.amount": amount,
-			"properties.type": type,
-			"channel": req?.userAuth,
+			channel: req?.userAuth,
 		};
+		if (req?.userAuth === "api") {
+			checker = {
+				...checker,
+				"properties.meterNo": meterNo?.split(" ")?.join(""),
+				"properties.disco": disco,
+				"properties.amount": amount,
+				"properties.type": type,
+			};
+		} else {
+			checker = {
+				...checker,
+				"deviceProperties.ip": req?.deviceInfo?.ip,
+			};
+		}
 
 		let findTransInit = await TransactionModel.find(checker);
 

@@ -103,16 +103,26 @@ export const buyAirtime = async (req, res) => {
 		let dateInit = todayInit.toISOString();
 
 		let checker = {
-			"user": req?.user?._id,
-			"type": "airtime",
-			"createdAt": {
+			user: req?.user?._id,
+			type: "airtime",
+			createdAt: {
 				$gte: dateInit,
 			},
-			"properties.phone": phone?.split(" ")?.join(""),
-			"properties.network": network,
-			"properties.amount": amount,
-			"channel": req?.userAuth,
+			channel: req?.userAuth,
 		};
+		if (req?.userAuth === "api") {
+			checker = {
+				...checker,
+				"properties.network": network,
+				"properties.phone": phone?.split(" ")?.join(""),
+				"properties.amount": amount,
+			};
+		} else {
+			checker = {
+				...checker,
+				"deviceProperties.ip": req?.deviceInfo?.ip,
+			};
+		}
 
 		let findTransInit = await TransactionModel.find(checker);
 

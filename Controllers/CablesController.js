@@ -1001,15 +1001,25 @@ export const buyCablesPlan = async (req, res) => {
 		let dateInit = todayInit.toISOString();
 
 		let checker = {
-			"user": req?.user?._id,
-			"type": "cables",
-			"createdAt": {
+			user: req?.user?._id,
+			type: "cables",
+			createdAt: {
 				$gte: dateInit,
 			},
-			"properties.smartCardNo": smartCardNo?.split(" ")?.join(""),
-			"properties.type": type,
-			"channel": req?.userAuth,
+			channel: req?.userAuth,
 		};
+		if (req?.userAuth === "api") {
+			checker = {
+				...checker,
+				"properties.smartCardNo": smartCardNo?.split(" ")?.join(""),
+				"properties.type": type,
+			};
+		} else {
+			checker = {
+				...checker,
+				"deviceProperties.ip": req?.deviceInfo?.ip,
+			};
+		}
 
 		let findTransInit = await TransactionModel.find(checker);
 

@@ -918,16 +918,26 @@ export const buyDataBundle = async (req, res) => {
 		let dateInit = todayInit.toISOString();
 
 		let checker = {
-			"user": req?.user?._id,
-			"type": "data",
-			"createdAt": {
+			user: req?.user?._id,
+			type: "data",
+			createdAt: {
 				$gte: dateInit,
 			},
-			"properties.phone": phone?.split(" ")?.join(""),
-			"properties.network": network,
-			"properties.planId": findPlanId?.providerPlanId,
-			"channel": req?.userAuth,
+			channel: req?.userAuth,
 		};
+		if (req?.userAuth === "api") {
+			checker = {
+				...checker,
+				"properties.phone": phone?.split(" ")?.join(""),
+				"properties.network": network,
+				"properties.planId": findPlanId?.providerPlanId,
+			};
+		} else {
+			checker = {
+				...checker,
+				"deviceProperties.ip": req?.deviceInfo?.ip,
+			};
+		}
 
 		let findTransInit = await TransactionModel.find(checker);
 
