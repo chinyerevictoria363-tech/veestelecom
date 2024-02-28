@@ -106,6 +106,7 @@ export const getTransactions = async (req, res) => {
 			"education",
 			"biz",
 			"airtime_pin",
+			"bulk_sms",
 		];
 
 		if (!typeArr?.includes(type))

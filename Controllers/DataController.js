@@ -5016,3 +5016,363 @@ export const updateVtpassCronJobs = async () => {
 		console.log({ err: error.message });
 	}
 };
+
+export const VtpassWebhookUpdate = async (req, res) => {
+	try {
+		console.log({ query: req?.query, body: req?.body, headers: req?.headers });
+		let findTransaction = await TransactionModel.findOne({
+			provider: "vtpass",
+			item_id: req?.body?.data?.requestId,
+			code: 400,
+		});
+		let data = req?.body?.data?.contents,
+			resp = req?.body;
+
+		if (!findTransaction)
+			return ErrorResponse(res, 400, "Transaction not found", "requestId");
+
+		if (
+			["failed", "reversal", "reversed"]?.includes(data?.transactions?.status)
+		) {
+			if (
+				moment
+					.duration(
+						moment(findTransaction?.createdAt).diff(moment("01-08-2024"))
+					)
+					.asDays() <= 0
+			) {
+				await TransactionModel.findByIdAndUpdate(
+					findTransaction?._id,
+					{
+						statusText: resp?.data?.response_description || "failed",
+						properties: {
+							...findTransaction?.properties,
+							resData: {
+								...findTransaction?.properties?.resData,
+								code: 300,
+							},
+						},
+						code: 300,
+					},
+					{ new: true }
+				);
+			} else {
+				let wallet = await WalletModel.findOne({
+					user: findTransaction?.user?._id || findTransaction?.user,
+				});
+				await TransactionModel.findByIdAndUpdate(findTransaction?._id, {
+					code: 300,
+					properties: {
+						...findTransaction?.properties,
+						resData: resp?.data,
+					},
+					statusText: resp?.data?.response_description || "failed",
+					status: false,
+				});
+				let today = moment(moment().subtract(2, "hours"));
+				let date = today.toISOString();
+
+				if (findTransaction?.walletType === "MAIN_WALLET") {
+					await WalletModel.findByIdAndUpdate(wallet?._id, {
+						available: wallet?.available + findTransaction?.amount,
+					});
+					try {
+						var wallet_item_id = await getSerialNo(
+							null,
+							WalletHistory,
+							"WH|W",
+							{
+								user: findTransaction?.user?._id || findTransaction?.user,
+								title: "wallet",
+								createdAt: {
+									$gte: date,
+								},
+							}
+						);
+					} catch (error) {
+						console.log({ error: error.message });
+					}
+
+					let datum = {
+						transaction: findTransaction?._id,
+						user: findTransaction?.user?._id || findTransaction?.user,
+						prevBalance: wallet?.available,
+						balance: wallet?.available + Number(findTransaction?.amount),
+						amount: findTransaction?.amount,
+						item_id: wallet_item_id,
+						domain: findTransaction?.domain,
+						channel: findTransaction?.channel,
+						deviceProperties: findTransaction?.deviceProperties,
+						usage: findTransaction?.type,
+						type: "credit",
+					};
+
+					if (findTransaction?.type === "electricity")
+						datum = {
+							...datum,
+							description: `${findTransaction?.properties?.disco} Electricity Purchase Reversal`,
+						};
+					if (findTransaction?.type === "airtime")
+						datum = {
+							...datum,
+							description: `${findTransaction?.properties?.network} Airtime Purchase Reversal`,
+						};
+					if (findTransaction?.type === "data") {
+						var findPlanId = await DataPlanModel.findOne({
+							planId: findTransaction?.properties?.planId?.toString(),
+						}).populate("category biller");
+						datum = {
+							...datum,
+							description: `${
+								findPlanId?.network ||
+								findTransaction?.transactionType ||
+								findTransaction?.properties?.network ||
+								""
+							} ${findPlanId?.allowance || ""}${
+								findPlanId?.size || ""
+							} Data Purchase Reversal`,
+						};
+					}
+					if (findTransaction?.type === "education")
+						datum = {
+							...datum,
+							description: `${findTransaction?.properties?.type} Education Purchase Reversal`,
+						};
+					if (findTransaction?.type === "cables")
+						datum = {
+							...datum,
+							description: `${findTransaction?.properties?.packagename} Cable Purchase Reversal`,
+						};
+
+					var newHistory = new WalletHistory({ ...datum });
+					await newHistory?.save();
+					console.log({ newHistory }, "main_wallet", {
+						findTransaction,
+					});
+				} else if (findTransaction?.walletType === "CG_WALLET") {
+					if (findTransaction?.type === "data") {
+						var findPlanId = await DataPlanModel.findOne({
+							planId: findTransaction?.properties?.planId?.toString(),
+						}).populate("category biller");
+						var volume;
+
+						if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
+						else if (findPlanId?.size === "MB")
+							volume = findPlanId?.allowance / 1000;
+						else if (findPlanId?.size === "TB")
+							volume = findPlanId?.allowance * 1000;
+
+						var findCgWallet = await CgBalanceModel.findOne({
+							user: findTransaction?.user?._id || findTransaction?.user,
+							category: findPlanId?.category?._id,
+						});
+						let update1 = {
+							volume: Number(findCgWallet?.volume) + Number(volume),
+						};
+						await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
+							new: true,
+						});
+						try {
+							var wallet_item_id = await getSerialNo(
+								null,
+								CgHistoryModel,
+								"CG|W",
+								{
+									user: findTransaction?.user?._id || findTransaction?.user,
+									title: "wallet",
+									createdAt: {
+										$gte: date,
+									},
+								}
+							);
+						} catch (error) {
+							console.log({ error: error.message });
+						}
+
+						var newHistory = new CgHistoryModel({
+							transaction: findTransaction?._id,
+							user: findTransaction?.user?._id || findTransaction?.user,
+							prevBalance: findCgWallet?.volume,
+							balance: findCgWallet?.volume + Number(volume),
+							amount: volume,
+							description: `${findPlanId?.network || ""} ${
+								findPlanId?.allowance || ""
+							}${findPlanId?.size || ""} CG Data Purchase Reversal`,
+							item_id: wallet_item_id,
+							domain: findTransaction?.domain,
+							channel: findTransaction?.channel,
+							deviceProperties: findTransaction?.deviceProperties,
+							usage: "data",
+						});
+
+						await newHistory?.save();
+					}
+				}
+			}
+			await manageWebhookCalls(findTransaction?.user, findTransaction?._id);
+		}
+		if (["delivered"]?.includes(data?.transactions?.status)) {
+			if (
+				moment
+					.duration(
+						moment(findTransaction?.createdAt).diff(moment("01-08-2024"))
+					)
+					.asDays() <= 0
+			) {
+				let findWallet = await WalletModel.findOne({
+					user: findTransaction?.user,
+				});
+
+				let findWallHistory = await WalletHistory.findOne({
+					transaction: findTransaction?._id,
+				});
+
+				await WalletHistory.findByIdAndUpdate(
+					findWallHistory?._id,
+					{
+						prevBalance: Number(findWallet?.available),
+						balance:
+							Number(findWallet?.available) - Number(findTransaction?.amount),
+					},
+					{ new: true }
+				);
+
+				await TransactionModel.findByIdAndUpdate(
+					findTransaction?._id,
+					{
+						balance:
+							Number(findWallet?.available) - Number(findTransaction?.amount),
+						prevBalance: Number(findWallet?.available),
+						description: `Reversal ${findWallet?.description}`,
+						status: true,
+						statusText: "successful",
+						properties: {
+							...findTransaction?.properties,
+							resData: {
+								...findTransaction?.properties?.resData,
+								code: 200,
+							},
+							token:
+								resp?.data?.Token ||
+								resp?.data?.token ||
+								resBuy?.data?.purchased_code,
+							unit: resp?.data?.Units || resp?.data?.units || resp?.data?.unit,
+							dataRes: {
+								...findTransaction?.properties?.dataRes,
+								code: 200,
+								message: resp?.data?.response_description,
+								msg: resp?.data?.response_description,
+							},
+							statusText: resp?.data?.response_description,
+							status: true,
+							purchased_code:
+								resp?.data?.purchased_code ||
+								resp?.data?.pins ||
+								resp?.data?.data_pin ||
+								null,
+							data_pin:
+								resp?.data?.Pin ||
+								resp?.data?.cards ||
+								resp?.data?.tokens ||
+								resp?.data?.data_pin ||
+								resp?.data?.pins ||
+								resp?.data?.purchased_code ||
+								null,
+							token:
+								resp?.data?.Token ||
+								resp?.data?.token ||
+								resBuy?.data?.purchased_code,
+							unit: resp?.data?.Units || resp?.data?.units || resp?.data?.unit,
+							dataRes: {
+								...findTransaction?.properties?.dataRes,
+								code: 200,
+								message: resp?.data?.response_description,
+								msg: resp?.data?.response_description,
+							},
+							purchased_code:
+								resp?.data?.purchased_code ||
+								resp?.data?.pins ||
+								resp?.data?.data_pin ||
+								null,
+							data_pin:
+								resp?.data?.Pin ||
+								resp?.data?.cards ||
+								resp?.data?.tokens ||
+								resp?.data?.data_pin ||
+								resp?.data?.pins ||
+								resp?.data?.purchased_code ||
+								null,
+						},
+						code: 200,
+						statusText: resp?.data?.response_description,
+						status: true,
+					},
+					{ new: true }
+				);
+
+				let update =
+					req?.userDomain === "test"
+						? {
+								test_available:
+									Number(findWallet?.test_available) -
+									Number(findTransaction?.amount),
+						  }
+						: {
+								available:
+									Number(findWallet?.available) -
+									Number(findTransaction?.amount),
+						  };
+
+				await WalletModel.findOneAndUpdate(
+					{ user: findTransaction?.user },
+					update,
+					{
+						new: true,
+					}
+				);
+			} else {
+				await TransactionModel.findByIdAndUpdate(findTransaction?._id, {
+					code: 200,
+					properties: {
+						...findTransaction?.properties,
+						resData: resp?.data,
+						token:
+							resp?.data?.Token ||
+							resp?.data?.token ||
+							resBuy?.data?.purchased_code,
+						unit: resp?.data?.Units || resp?.data?.units || resp?.data?.unit,
+						dataRes: {
+							...findTransaction?.properties?.dataRes,
+							code: 200,
+							message: resp?.data?.response_description,
+							msg: resp?.data?.response_description,
+						},
+						purchased_code:
+							resp?.data?.purchased_code ||
+							resp?.data?.pins ||
+							resp?.data?.data_pin ||
+							null,
+						data_pin:
+							resp?.data?.Pin ||
+							resp?.data?.cards ||
+							resp?.data?.tokens ||
+							resp?.data?.data_pin ||
+							resp?.data?.pins ||
+							resp?.data?.purchased_code ||
+							null,
+					},
+					statusText: resp?.data?.response_description,
+					status: true,
+				});
+			}
+			await manageWebhookCalls(findTransaction?.user, findTransaction?._id);
+		}
+
+		res.json({ response: "success" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

@@ -23,6 +23,7 @@ import {
 } from "../Middlewares/Auth.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import PermissionModel from "../Models/PermissionModel.js";
+import { VtpassWebhookUpdate } from "../Controllers/DataController.js";
 let router = express.Router();
 
 export const DeleteTransPermission = async (req, res, next) => {
@@ -141,6 +142,8 @@ router
 	.post(UserAuth, UserNonApiAuth, UserAdminAuth, findTransactionsStat);
 
 router.route("/manage-clubkonnect-webhook").get(manageClubKonnectCallback);
+
+router.route("/manage-vtpass-webhook").post(VtpassWebhookUpdate);
 
 router
 	.route("/:id")

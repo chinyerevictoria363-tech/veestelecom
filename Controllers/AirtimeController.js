@@ -79,7 +79,7 @@ export const buyAirtime = async (req, res) => {
 				"amount"
 			);
 
-		if (usecase?.[0]?.airtimeMini > Number(amount))
+		if (Number(usecase?.[0]?.airtimeMini) > Number(amount))
 			return ErrorResponse(
 				res,
 				400,
@@ -88,7 +88,7 @@ export const buyAirtime = async (req, res) => {
 				)}`,
 				"airtimeMini"
 			);
-		if (usecase?.[0]?.airtimeMax < Number(amount))
+		if (Number(usecase?.[0]?.airtimeMax) < Number(amount))
 			return ErrorResponse(
 				res,
 				400,

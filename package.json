@@ -28,6 +28,7 @@
 		"express-validator": "^6.15.0",
 		"flutterwave-node-v3": "^1.0.12",
 		"hbs": "^4.2.0",
+		"helmet": "^7.1.0",
 		"js-sha512": "^0.8.0",
 		"jsonwebtoken": "^9.0.0",
 		"moment": "^2.29.4",

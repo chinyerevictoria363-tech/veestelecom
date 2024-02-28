@@ -925,6 +925,7 @@ export const addBiller = async (req, res) => {
 				"moavoxpay",
 				"kemtech",
 				"clubkonnect",
+				"consultsms",
 			],
 			checked = [],
 			checkedName = [];
@@ -2821,6 +2822,39 @@ export const getClubKonnectDataPlans = async (req, res) => {
 		res.json({
 			msg: "Club Konnect data plans successfully",
 			data: returnedData,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getConsultSMSBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "consultsms", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`http://dconsultsms.com/api/v1/http.php?api_key=${
+					tokenBiller?.apiKey || process.env.CONSULTSMS_API_KEY
+				}&balance=true`
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			console.log({ consult: resp?.data });
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Consult SMS balance retrieved successfully",
+			data,
 		});
 	} catch (error) {
 		console.log(error.message);

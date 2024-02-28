@@ -257,6 +257,29 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
+			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+				try {
+					var resp = await axios.get(
+							`https://www.nellobytesystems.com/APICableTVPackagesV2.asp`
+						),
+						data = resp?.data?.TV_ID?.DStv;
+					returnData = {
+						...returnData,
+						dstv: data?.[0]?.PRODUCT?.map(it=> {
+							return {
+								...it,
+								code: it?.PACKAGE_ID,
+								price: it?.PACKAGE_AMOUNT,
+								cable: "dstv",
+								name: it?.PACKAGE_NAME,
+							};
+						}),
+					};
+				} catch (error) {
+					console.log({ error });
+				}
+			}
+			
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
@@ -319,6 +342,29 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, gotv: data };
 				} catch (error) {
 					console.log(error.message);
+				}
+			}
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+				try {
+					var resp = await axios.get(
+							`https://www.nellobytesystems.com/APICableTVPackagesV2.asp`
+						),
+						data = resp?.data?.TV_ID?.GOtv;
+					returnData = {
+						...returnData,
+						gotv: data?.[0]?.PRODUCT?.map(it => {
+							return {
+								...it,
+								code: it?.PACKAGE_ID,
+								price: it?.PACKAGE_AMOUNT,
+								cable: "gotv",
+								name: it?.PACKAGE_NAME,
+							};
+						}),
+					};
+				} catch (error) {
+					console.log({ error });
 				}
 			}
 
@@ -467,6 +513,29 @@ export const getCablesPlan = async (req, res) => {
 					returnData = { ...returnData, startimes: data };
 				} catch (error) {
 					console.log(error.message);
+				}
+			}
+
+			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+				try {
+					var resp = await axios.get(
+							`https://www.nellobytesystems.com/APICableTVPackagesV2.asp`
+						),
+						data = resp?.data?.TV_ID?.Startimes;
+					returnData = {
+						...returnData,
+						startimes: data?.[0]?.PRODUCT?.map(it => {
+							return {
+								...it,
+								code: it?.PACKAGE_ID,
+								price: it?.PACKAGE_AMOUNT,
+								cable: "startimes",
+								name: it?.PACKAGE_NAME
+							};
+						}),
+					};
+				} catch (error) {
+					console.log({ error });
 				}
 			}
 
@@ -1082,6 +1151,9 @@ export const buyCablesPlan = async (req, res) => {
 			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
 				nameType = "kemtech";
 			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+				nameType = "clubkonnect";
+			}
 		}
 
 		if (!nameType)
@@ -1240,6 +1312,7 @@ export const buyCablesPlan = async (req, res) => {
 				"teetop",
 				"moavoxpay",
 				"kemtech",
+				"clubkonnect"
 			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
@@ -1323,6 +1396,40 @@ export const buyCablesPlan = async (req, res) => {
 			}
 
 			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
+		if (nameType === "clubkonnect") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "clubkonnect", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
+						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+					}&APIKey=${
+						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+					}`
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
 				return ErrorResponse(res, 400, null, null, [
 					{
 						msg: "Service is not available at the moment, kindly check back later",
@@ -1988,6 +2095,209 @@ export const buyCablesPlan = async (req, res) => {
 							},
 						],
 					});
+				}
+			}
+
+			if (nameType === "clubkonnect") {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "clubkonnect", $options: "i" },
+				});
+				let product_id = "01";
+				newType = type === "share&sell" ? "sns" : type;
+				newType = type === "awuf4u" ? "awuf4u" : type;
+				if (network === networkArr[1]) product_id = "04";
+				if (network === networkArr[2]) product_id = "02";
+				if (network === networkArr[3]) product_id = "03";
+				try {
+					let url = `https://www.nellobytesystems.com/APICableTVV1.asp?UserID=${
+						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+					}&APIKey=${
+						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+					}&CableTV=${type?.toLowerCase()}&Package=${
+						findThis.code
+					}&SmartCardNo=${smartCardNo}&PhoneNo=${req?.user?.telephone}${
+						process.env.CLUBKONNECT_CALLBACK
+							? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+							: ""
+					}&RequestID=${item_id}`;
+					resBuy = await axios.get(url);
+
+					var data = resBuy?.data?.data ? resBuy?.data?.data : resBuy?.data;
+					dataRes = {
+						code: data?.status === "ORDER_RECEIVED" ? 400 : 300,
+						message: data?.status,
+						msg: data?.status,
+						reference: data?.orderid,
+					};
+					console.log({ data, dataRes, resBuy: resBuy?.data, url });
+					if (data?.status !== "ORDER_RECEIVED") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							code: dataRes?.code,
+							description: `${type} ${
+								packagename || ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+						let er = resBuy?.data?.status;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.status !== "ORDER_RECEIVED" || !resErr) {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr
+										? resErr?.status === "ORDER_RECEIVED"
+											? 400
+											: 300
+										: 300,
+									reference: resErr?.orderid,
+									msg: resErr?.status,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference || getUniquePasscode(10),
+							statusText: resErr?.status || "failed",
+							description: `${type} ${
+								packagename || ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							provider: nameType,
+							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "cables", nameType);
+						let er = resErr?.status || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr
+								? resErr?.status === "ORDER_RECEIVED"
+									? 400
+									: 300
+								: 300,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: 400,
+							msg: resErr?.status,
+							reference: resErr?.orderid,
+						};
+						resBuy = error?.response;
+					}
 				}
 			}
 
@@ -2983,3 +3293,24 @@ export const buyCablesPlan = async (req, res) => {
 		});
 	}
 };
+
+
+export const getClubKonnectCables = async () => {
+	try {
+		let resp = await axios.get(
+			`https://www.nellobytesystems.com/APICableTVPackagesV2.asp`
+		);
+
+		let newData = resp?.data?.TV_ID;
+
+		console.log({
+			data: newData,
+			dstv: newData?.DStv,
+			gotv: newData?.GOtv,
+			startimes: newData?.Startimes,
+		});
+	} catch (error) {
+		console.log({ error: error?.message }, "cables");
+	}
+};
+// getClubKonnectCables();

@@ -85,6 +85,7 @@ router
 					gloCardResellerCommission,
 					mtnCardResellerCommission,
 					minimumDeposit,
+					bulkSMSCharge,
 				} = req.body;
 
 				let settings = await SettingsModel.find();
@@ -176,6 +177,7 @@ router
 						mtnCardResellerCommission: mtnCardResellerCommission
 							? mtnCardResellerCommission
 							: newSet?.mtnCardResellerCommission,
+						bulkSMSCharge: bulkSMSCharge || newSet?.bulkSMSCharge,
 					},
 					{ new: true }
 				);

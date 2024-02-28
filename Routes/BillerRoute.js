@@ -9,6 +9,7 @@ import {
 	getChosenPlans,
 	getClubKonnectBalance,
 	getClubKonnectDataPlans,
+	getConsultSMSBalance,
 	getDataMeSolutionBalance,
 	getDataMeSolutionPlans,
 	getDataStationBalance,
@@ -141,6 +142,16 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getDataMeSolutionBalance
+	);
+
+router
+	.route("/connectsms/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getConsultSMSBalance
 	);
 
 router

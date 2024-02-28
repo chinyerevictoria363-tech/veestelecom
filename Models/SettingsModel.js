@@ -98,6 +98,10 @@ const SettingsSchema = new mongoose.Schema(
 			type: Number,
 			default: 80,
 		},
+		bulkSMSCharge: {
+			type: Number,
+			default: 4,
+		},
 	},
 	{ timestamps: true }
 );

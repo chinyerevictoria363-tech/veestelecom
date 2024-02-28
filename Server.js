@@ -10,6 +10,7 @@ import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
 import schedule from "node-schedule";
 import NodeCache from "node-cache";
+import helmet from "helmet";
 
 // Import
 import connectDB from "./Middlewares/Db.js";
@@ -49,6 +50,7 @@ import FaqRoute from "./Routes/FaqRoutes.js";
 import { scheduledUpdateProviderPrice } from "./Controllers/DataController.js";
 import PermissionRoute from "./Routes/PermissionRoute.js";
 import CgWalletRoute from "./Routes/CgWalletRoute.js";
+import BulkSMSRoute from "./Routes/BulkSMSRoute.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -64,6 +66,8 @@ app.use(
 		useTempFiles: true,
 	})
 );
+
+app.use(helmet());
 
 // Set Public Folder
 const __dirname = path.resolve();
@@ -111,6 +115,7 @@ app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);
 app.use("/api/v1/airtime_pin", apiLimiterFive, AirtimePinRoute);
 app.use("/api/v1/biller", apiLimiterTen, BillerRoute);
 app.use("/api/v1/biz", apiLimiter, BizVerification);
+app.use("/api/v1/bulk_sms", apiLimiter, BulkSMSRoute);
 app.use("/api/v1/category", apiLimiter, CategoryRoute);
 app.use("/api/v1/cables", apiLimiterFive, CablesRoute);
 app.use("/api/v1/cgwallet", apiLimiterDouble, CgWalletRoute);
