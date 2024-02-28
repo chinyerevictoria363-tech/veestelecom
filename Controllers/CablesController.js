@@ -516,7 +516,9 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 
-			if (checkGOTV?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			if (
+				checkSTARTV?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")
+			) {
 				try {
 					var resp = await axios.get(
 							`https://www.nellobytesystems.com/APICableTVPackagesV2.asp`
@@ -530,7 +532,7 @@ export const getCablesPlan = async (req, res) => {
 								code: it?.PACKAGE_ID,
 								price: it?.PACKAGE_AMOUNT,
 								cable: "startimes",
-								name: it?.PACKAGE_NAME
+								name: it?.PACKAGE_NAME,
 							};
 						}),
 					};
