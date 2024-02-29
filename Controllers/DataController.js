@@ -3935,40 +3935,49 @@ export const scheduledUpdateProviderPrice = async () => {
 			}
 		}
 
-		try {
-			let tokenBillerHonour = await BillerModel.findOne({
-				billerId: { $regex: "honourworld", $options: "i" },
-			});
-			var resData = await axios.get(`/data`, {
-				headers: {
-					Authorization: `Bearer ${
-						tokenBillerHonour?.apiKey
-							? tokenBillerHonour?.apiKey
-							: process.env.HONOURWORLD_API_KEY
-					}`,
-				},
-				baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
-			});
-			returnedDataHonour = [
-				...resData?.data?.data?.map(item => {
-					return { ...item, networkId: item?.name };
-				}),
-			];
-		} catch (error) {
-			let er = error?.response?.data?.message
-				? error?.response?.data?.message
-				: error?.message;
-			console.log({
-				errorAPI: error.response?.data,
-				message: error?.message,
-				er,
-			});
-		}
-
 		if (
-			["Vickybest Telecom", "Moavox Pay"]?.includes(
+			["Teetop Digitals", "Kemtech Enterprises"]?.includes(
 				process.env.AGENT_ACCOUNT_NAME
 			)
+		)
+			try {
+				let tokenBillerHonour = await BillerModel.findOne({
+					billerId: { $regex: "honourworld", $options: "i" },
+				});
+				var resData = await axios.get(`/data`, {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBillerHonour?.apiKey
+								? tokenBillerHonour?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+				});
+				returnedDataHonour = [
+					...resData?.data?.data?.map(item => {
+						return { ...item, networkId: item?.name };
+					}),
+				];
+			} catch (error) {
+				let er = error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message;
+				console.log({
+					errorAPI: error.response?.data,
+					message: error?.message,
+					er,
+				});
+			}
+
+		if (
+			[
+				"Vickybest Telecom",
+				"Moavox Pay",
+				"Fantastic Fisayo",
+				"Yema Telecom",
+				"Mel Data Services",
+			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
 				let tokenBillerTeetop = await BillerModel.findOne({
@@ -4038,91 +4047,96 @@ export const scheduledUpdateProviderPrice = async () => {
 		let tokenBillerHusmo = await BillerModel.findOne({
 			billerId: { $regex: "husmo", $options: "i" },
 		});
-		try {
-			var resp = await axios.get("https://husmodataapi.com/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBillerHusmo?.apiKey
-								? tokenBillerHusmo?.apiKey
-								: process.env.HUSMODATA_KEY
-						}`,
-					},
-				}),
-				data = resp?.data?.data ? resp?.data?.data : resp?.data,
-				returnedDataHusmo = {},
-				dataPLan = data?.Dataplans;
+		if (
+			["Kemtech Enterprises", "Teetop Digitals"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
+			try {
+				var resp = await axios.get("https://husmodataapi.com/api/user", {
+						headers: {
+							Authorization: `Token ${
+								tokenBillerHusmo?.apiKey
+									? tokenBillerHusmo?.apiKey
+									: process.env.HUSMODATA_KEY
+							}`,
+						},
+					}),
+					data = resp?.data?.data ? resp?.data?.data : resp?.data,
+					returnedDataHusmo = {},
+					dataPLan = data?.Dataplans;
 
-			// Data Sorting
-			if (dataPLan?.MTN_PLAN) {
-				returnedDataHusmo = {
-					...returnedDataHusmo,
-					mtn: [
-						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.GLO_PLAN) {
-				returnedDataHusmo = {
-					...returnedDataHusmo,
-					glo: [
-						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.AIRTEL_PLAN) {
-				returnedDataHusmo = {
-					...returnedDataHusmo,
-					airtel: [
-						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.["9MOBILE_PLAN"]) {
-				returnedDataHusmo = {
-					...returnedDataHusmo,
-					"9mobile": [
-						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
+				// Data Sorting
+				if (dataPLan?.MTN_PLAN) {
+					returnedDataHusmo = {
+						...returnedDataHusmo,
+						mtn: [
+							...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.GLO_PLAN) {
+					returnedDataHusmo = {
+						...returnedDataHusmo,
+						glo: [
+							...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.AIRTEL_PLAN) {
+					returnedDataHusmo = {
+						...returnedDataHusmo,
+						airtel: [
+							...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.["9MOBILE_PLAN"]) {
+					returnedDataHusmo = {
+						...returnedDataHusmo,
+						"9mobile": [
+							...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
 
-			returnedDataHusmo = [
-				...returnedDataHusmo?.mtn,
-				...returnedDataHusmo?.glo,
-				...returnedDataHusmo?.airtel,
-				...returnedDataHusmo?.["9mobile"],
-			];
-		} catch (error) {
-			console.log(error.message);
-		}
+				returnedDataHusmo = [
+					...returnedDataHusmo?.mtn,
+					...returnedDataHusmo?.glo,
+					...returnedDataHusmo?.airtel,
+					...returnedDataHusmo?.["9mobile"],
+				];
+			} catch (error) {
+				console.log(error.message);
+			}
 
 		let tokenBillerDataStation = await BillerModel.findOne({
 			billerId: { $regex: "datastation", $options: "i" },
@@ -4221,91 +4235,92 @@ export const scheduledUpdateProviderPrice = async () => {
 		let tokenBillerDataMeSolution = await BillerModel.findOne({
 			billerId: { $regex: "datamesolution", $options: "i" },
 		});
-		try {
-			var resp = await axios.get("https://datamesolution.com/api/user", {
-					headers: {
-						Authorization: `Token ${
-							tokenBillerDataMeSolution?.apiKey
-								? tokenBillerDataMeSolution?.apiKey
-								: process.env.DATAMESOLUTION_KEY
-						}`,
-					},
-				}),
-				data = resp?.data?.data ? resp?.data?.data : resp?.data,
-				returnedDatameSolution = {},
-				dataPLan = data?.Dataplans;
+		if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+						headers: {
+							Authorization: `Token ${
+								tokenBillerDataMeSolution?.apiKey
+									? tokenBillerDataMeSolution?.apiKey
+									: process.env.DATAMESOLUTION_KEY
+							}`,
+						},
+					}),
+					data = resp?.data?.data ? resp?.data?.data : resp?.data,
+					returnedDatameSolution = {},
+					dataPLan = data?.Dataplans;
 
-			// Data Sorting
-			if (dataPLan?.MTN_PLAN) {
-				returnedDatameSolution = {
-					...returnedDatameSolution,
-					mtn: [
-						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.GLO_PLAN) {
-				returnedDatameSolution = {
-					...returnedDatameSolution,
-					glo: [
-						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.AIRTEL_PLAN) {
-				returnedDatameSolution = {
-					...returnedDatameSolution,
-					airtel: [
-						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
-			if (dataPLan?.["9MOBILE_PLAN"]) {
-				returnedDatameSolution = {
-					...returnedDatameSolution,
-					"9mobile": [
-						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
-							return {
-								...item,
-								networkId: item?.network,
-								planId: item?.dataplan_id,
-								network: item?.plan_network,
-							};
-						}),
-					],
-				};
-			}
+				// Data Sorting
+				if (dataPLan?.MTN_PLAN) {
+					returnedDatameSolution = {
+						...returnedDatameSolution,
+						mtn: [
+							...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.GLO_PLAN) {
+					returnedDatameSolution = {
+						...returnedDatameSolution,
+						glo: [
+							...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.AIRTEL_PLAN) {
+					returnedDatameSolution = {
+						...returnedDatameSolution,
+						airtel: [
+							...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.["9MOBILE_PLAN"]) {
+					returnedDatameSolution = {
+						...returnedDatameSolution,
+						"9mobile": [
+							...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
 
-			returnedDatameSolution = [
-				...returnedDatameSolution?.mtn,
-				...returnedDatameSolution?.glo,
-				...returnedDatameSolution?.airtel,
-				...returnedDatameSolution?.["9mobile"],
-			];
-		} catch (error) {
-			console.log(error.message);
-		}
+				returnedDatameSolution = [
+					...returnedDatameSolution?.mtn,
+					...returnedDatameSolution?.glo,
+					...returnedDatameSolution?.airtel,
+					...returnedDatameSolution?.["9mobile"],
+				];
+			} catch (error) {
+				console.log(error.message);
+			}
 
 		let allDataPrices = await DataPriceModel.find().populate(
 				"biller",
