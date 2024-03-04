@@ -1867,7 +1867,7 @@ export const buyDataBundle = async (req, res) => {
 						code:
 							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
-								: resBuy?.data?.Status?.toLowerCase() === "pending"
+								: ["pending", "processing"]?.includes(resBuy?.data?.Status?.toLowerCase())
 								? 400
 								: 300,
 						reference: resBuy?.data?.ident,
@@ -1994,9 +1994,33 @@ export const buyDataBundle = async (req, res) => {
 
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
+					// let resErr = error?.response?.data,
+					// 	code = ["pending", "processing"]?.includes(resErr?.data?.Status?.toLowerCase())
+					// 			? 200
+					// 			: // resErr?.data?.Status?.toLowerCase() === "pending" ? 400
+					// 			  300;
+
 					let resErr = error?.response?.data,
-						code =
-							resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300;
+						code = ["pending", "processing"]?.includes(
+							resErr?.data?.Status?.toLowerCase()
+						)
+							? 400
+							: 300;
+					let message = resErr?.api_response?.split(". ");
+					dataRes = {
+						code: ["pending", "processing"]?.includes(
+							resErr?.data?.Status?.toLowerCase()
+						)
+							? 400
+							: 300,
+						reference: resErr?.data?.ident,
+						message: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
+						msg: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
+					};
 
 					if (code === 300) {
 						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
