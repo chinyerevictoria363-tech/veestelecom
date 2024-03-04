@@ -108,6 +108,7 @@ router
 					appStatus,
 					webStatus,
 					adminStatus,
+					duplicateTransactionTimerStatus,
 				} = req.body;
 
 				let usecase = await UseCaseModel.find();
@@ -129,6 +130,17 @@ router
 							{
 								msg: "Request type not valid",
 								param: "referralBonus",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (duplicateTransactionTimerStatus) {
+					caseStudy = "Duplicate Transaction Timer Status";
+					if (!valueArr?.includes(duplicateTransactionTimerStatus))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "duplicateTransactionTimerStatus",
 								suggestions: valueArr,
 							},
 						]);
@@ -640,6 +652,9 @@ router
 						apiStatus: apiStatus || newUseCase?.apiStatus,
 						appStatus: appStatus || newUseCase?.appStatus,
 						webStatus: webStatus || newUseCase?.webStatus,
+						duplicateTransactionTimerStatus:
+							duplicateTransactionTimerStatus ||
+							newUseCase?.duplicateTransactionTimerStatus,
 						adminStatus: adminStatus || newUseCase?.adminStatus,
 						fundWalletMonnify: fundWalletMonnify
 							? fundWalletMonnify

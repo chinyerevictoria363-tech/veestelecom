@@ -46,6 +46,10 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 2,
 		},
+		duplicateTransactionTimerStatus: {
+			type: String,
+			default: "enable",
+		},
 		autoFund: {
 			type: String,
 			default: "enable",

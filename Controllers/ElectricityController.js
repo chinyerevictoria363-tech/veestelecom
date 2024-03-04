@@ -106,53 +106,55 @@ export const buyElectricity = async (req, res) => {
 				"amount"
 			);
 
-		let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
-		let todayInit = moment(moment().subtract(timer, "minutes"));
-		let dateInit = todayInit.toISOString();
+		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
+			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+			let todayInit = moment(moment().subtract(timer, "minutes"));
+			let dateInit = todayInit.toISOString();
 
-		let checker = {
-			user: req?.user?._id,
-			type: "electricity",
-			createdAt: {
-				$gte: dateInit,
-			},
-			channel: req?.userAuth,
-		};
-		if (req?.userAuth === "api") {
-			checker = {
-				...checker,
-				"properties.meterNo": meterNo?.split(" ")?.join(""),
-				"properties.disco": disco,
-				"properties.amount": amount,
-				"properties.type": type,
+			let checker = {
+				user: req?.user?._id,
+				type: "electricity",
+				createdAt: {
+					$gte: dateInit,
+				},
+				channel: req?.userAuth,
 			};
-		} else {
-			checker = {
-				...checker,
-				"deviceProperties.ip": req?.deviceInfo?.ip,
-			};
-		}
+			if (req?.userAuth === "api") {
+				checker = {
+					...checker,
+					"properties.meterNo": meterNo?.split(" ")?.join(""),
+					"properties.disco": disco,
+					"properties.amount": amount,
+					"properties.type": type,
+				};
+			} else {
+				checker = {
+					...checker,
+					"deviceProperties.ip": req?.deviceInfo?.ip,
+				};
+			}
 
-		let findTransInit = await TransactionModel.find(checker);
+			let findTransInit = await TransactionModel.find(checker);
 
-		if (findTransInit?.length > 0) {
-			let newTimer = timer * 60,
-				initOne = newTimer % 60,
-				initTwo = Math.floor(newTimer / 60);
-			let newTimer2 = (1 + timer) * 60,
-				init2One = newTimer2 % 60,
-				init2Two = Math.floor(newTimer2 / 60);
+			if (findTransInit?.length > 0) {
+				let newTimer = timer * 60,
+					initOne = newTimer % 60,
+					initTwo = Math.floor(newTimer / 60);
+				let newTimer2 = (1 + timer) * 60,
+					init2One = newTimer2 % 60,
+					init2Two = Math.floor(newTimer2 / 60);
 
-			return ErrorResponse(
-				res,
-				400,
-				`Possible duplicate transaction, please try again in ${
-					initTwo ? `${initTwo}m` : ``
-				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-					init2Two ? `${init2Two}m` : ``
-				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-				"timer"
-			);
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate transaction, please try again in ${
+						initTwo ? `${initTwo}m` : ``
+					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+						init2Two ? `${init2Two}m` : ``
+					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+					"timer"
+				);
+			}
 		}
 
 		let nameType = "datastation",
