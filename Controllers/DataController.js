@@ -24,6 +24,9 @@ import CgBalanceModel from "../Models/CgBalanceModel.js";
 import CgHistoryModel from "../Models/CgHistoryModel.js";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { manageWebhookCalls } from "./TransactionController.js";
+import { DeleteData } from "./AirtimeController.js";
+
+let currentUsers = [];
 
 export const getNormalDataBundles = async (req, res) => {
 	try {
@@ -914,6 +917,25 @@ export const buyDataBundle = async (req, res) => {
 				);
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
+			if (req?.userAuth !== "api") {
+				let checkUser = currentUsers?.find(
+					it => it?.user?.toString() === req?.user?._id?.toString()
+				);
+
+				if (checkUser)
+					return ErrorResponse(
+						res,
+						400,
+						`Possible duplicate transaction, please try again in later`,
+						"timer"
+					);
+
+				currentUsers = [
+					...currentUsers,
+					{ user: req?.user?._id?.toString(), time: new Date() },
+				];
+			}
+
 			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 			let todayInit = moment(moment().subtract(timer, "minutes"));
 			let dateInit = todayInit.toISOString();
@@ -1059,107 +1081,95 @@ export const buyDataBundle = async (req, res) => {
 				},
 			]);
 
-			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-			let todayInitP = moment(moment().subtract(timerP, "minutes"));
-			let dateInitP = todayInitP.toISOString();
-			let checker2 = {
-				user: req?.user?._id,
-				createdAt: {
-					$gte: dateInitP,
-				},
-			};
-			let findTransPendingInit = await PendingTransactionModel.find(checker2);
-			if (findTransPendingInit?.length > 0) {
-				let newTimer = timerP * 60,
-					initOne = newTimer % 60,
-					initTwo = Math.floor(newTimer / 60);
-				let newTimer2 = (1 + timerP) * 60,
-					init2One = newTimer2 % 60,
-					init2Two = Math.floor(newTimer2 / 60);
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0) {
+			let newTimer = timerP * 60,
+				initOne = newTimer % 60,
+				initTwo = Math.floor(newTimer / 60);
+			let newTimer2 = (1 + timerP) * 60,
+				init2One = newTimer2 % 60,
+				init2Two = Math.floor(newTimer2 / 60);
 
-				return ErrorResponse(
-					res,
-					400,
-					`Possible duplicate active transaction, please try again in ${
-						initTwo ? `${initTwo}m` : ``
-					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-						init2Two ? `${init2Two}m` : ``
-					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-					"timer"
-				);
-			}
-			var newPendingTransaction = new PendingTransactionModel({
-				item_id,
-				user: req?.user?._id,
-				provider: nameType,
-				type: "data",
-				deviceProperties: req?.deviceInfo,
-				properties: {
-					phone: phone?.split(" ")?.join(""),
-					network,
-					amount: 100,
-				},
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate active transaction, please try again in ${
+					initTwo ? `${initTwo}m` : ``
+				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+					init2Two ? `${init2Two}m` : ``
+				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+				"timer"
+			);
+		}
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "data",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				phone: phone?.split(" ")?.join(""),
+				network,
 				amount: 100,
-				reference: getUniquePasscode(10),
-				statusText: "pending",
-				description: `${network} Data purchase of NGN ${numberWithCommas(
-					Number(100).toFixed(2)
-				)} for ${phone?.split(" ")?.join("")}`,
-				domain: req?.userDomain,
-				channel: req?.userAuth,
-				prevBalance: Number(200),
-				balance: Number(200) - Number(100),
-				transactionType: findPlanId?.categoryId,
-			});
-			newPendingTransaction?.save();
+			},
+			amount: 100,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `${network} Data purchase of NGN ${numberWithCommas(
+				Number(100).toFixed(2)
+			)} for ${phone?.split(" ")?.join("")}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(200),
+			balance: Number(200) - Number(100),
+			transactionType: findPlanId?.categoryId,
+		});
+		newPendingTransaction?.save();
 
-			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: nameType, $options: "i" },
-			});
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
 
-			var volume;
+		var volume;
 
-			if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
-			else if (findPlanId?.size === "MB") volume = findPlanId?.allowance / 1000;
-			else if (findPlanId?.size === "TB") volume = findPlanId?.allowance * 1000;
+		if (findPlanId?.size === "GB") volume = findPlanId?.allowance;
+		else if (findPlanId?.size === "MB") volume = findPlanId?.allowance / 1000;
+		else if (findPlanId?.size === "TB") volume = findPlanId?.allowance * 1000;
 
-			var findCgWallet = await CgBalanceModel.findOne({
-					user: req?.user?._id,
-					category: findPlanId?.category?._id,
-					// network: findPlanId?.network?._id,
-					volume: { $gte: Number(volume) },
-				}),
-				walletType = "MAIN_WALLET";
-			// console.log({ findCgWallet, volume, findPlanId });
-			// return res.json({ msg: "Done", data: findCgWallet });
-			if (findCgWallet && req?.userDomain === "live") walletType = "CG_WALLET";
+		var findCgWallet = await CgBalanceModel.findOne({
+				user: req?.user?._id,
+				category: findPlanId?.category?._id,
+				// network: findPlanId?.network?._id,
+				volume: { $gte: Number(volume) },
+			}),
+			walletType = "MAIN_WALLET";
+		// console.log({ findCgWallet, volume, findPlanId });
+		// return res.json({ msg: "Done", data: findCgWallet });
+		if (findCgWallet && req?.userDomain === "live") walletType = "CG_WALLET";
 
-			if (walletType === "MAIN_WALLET") {
-				if (req?.userDomain === "test") {
-					if (Number(factorPrice) > Number(wallet?.test_available))
-						return ErrorResponse(
-							res,
-							400,
-							"Insufficient wallet fund",
-							"wallet"
-						);
-				}
-
-				if (req?.userDomain === "live") {
-					if (Number(factorPrice) > Number(wallet?.available))
-						return ErrorResponse(
-							res,
-							400,
-							"Insufficient wallet fund",
-							"wallet"
-						);
-				}
+		if (walletType === "MAIN_WALLET") {
+			if (req?.userDomain === "test") {
+				if (Number(factorPrice) > Number(wallet?.test_available))
+					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 			}
 
-			var debitWallet =
-				req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+			if (req?.userDomain === "live") {
+				if (Number(factorPrice) > Number(wallet?.available))
+					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+			}
+		}
 
-		
+		var debitWallet =
+			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({
@@ -1529,6 +1539,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -1662,6 +1673,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = resBuy?.data?.status;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -1776,6 +1788,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resErr }, "data", nameType);
 						let er = resErr?.status || error?.message || error;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -1869,7 +1882,9 @@ export const buyDataBundle = async (req, res) => {
 						code:
 							resBuy?.data?.Status?.toLowerCase() === "successful"
 								? 200
-								: ["pending", "processing"]?.includes(resBuy?.data?.Status?.toLowerCase())
+								: ["pending", "processing"]?.includes(
+										resBuy?.data?.Status?.toLowerCase()
+								  )
 								? 400
 								: 300,
 						reference: resBuy?.data?.ident,
@@ -1975,6 +1990,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = resBuy?.data?.api_response;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2125,6 +2141,7 @@ export const buyDataBundle = async (req, res) => {
 							? error?.message
 							: error;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2283,6 +2300,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2388,6 +2406,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resErr }, "data", nameType);
 						let er = resErr?.message ? resErr?.message : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2547,6 +2566,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "data", nameType);
 						let er = dataRes?.msg;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2639,6 +2659,7 @@ export const buyDataBundle = async (req, res) => {
 					console.log({ errorAPI: resErr }, "data", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -2780,6 +2801,7 @@ export const buyDataBundle = async (req, res) => {
 						console.log({ errorAPI: resErr }, "data", nameType);
 						let er = resErr?.msg ? resErr?.msg : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2949,6 +2971,7 @@ export const buyDataBundle = async (req, res) => {
 						let er = resErr?.response || resErr?.message || error?.message;
 
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: ["pending", "processing"]?.includes(
 								resErr?.status?.toLowerCase()
@@ -3153,6 +3176,7 @@ export const buyDataBundle = async (req, res) => {
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
 						console.log({ er });
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -3251,6 +3275,7 @@ export const buyDataBundle = async (req, res) => {
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					console.log({ er });
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -3495,6 +3520,7 @@ export const buyDataBundle = async (req, res) => {
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
 		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+		currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -5416,4 +5442,10 @@ export const VtpassWebhookUpdate = async (req, res) => {
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
 	}
+};
+
+export const FilterDataCurrent = () => {
+	currentUsers = currentUsers?.filter(
+		it => moment.duration(moment(it?.time).diff(moment())).asMinutes() > 5
+	);
 };

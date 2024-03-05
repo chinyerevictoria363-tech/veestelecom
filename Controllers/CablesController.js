@@ -22,6 +22,9 @@ import ReferralModel from "../Models/ReferralModel.js";
 import { client } from "../Server.js";
 import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
+import { DeleteData } from "./AirtimeController.js";
+
+let currentUsers = [];
 
 export const validateCablesIUC = async (req, res) => {
 	try {
@@ -265,7 +268,7 @@ export const getCablesPlan = async (req, res) => {
 						data = resp?.data?.TV_ID?.DStv;
 					returnData = {
 						...returnData,
-						dstv: data?.[0]?.PRODUCT?.map(it=> {
+						dstv: data?.[0]?.PRODUCT?.map(it => {
 							return {
 								...it,
 								code: it?.PACKAGE_ID,
@@ -279,7 +282,7 @@ export const getCablesPlan = async (req, res) => {
 					console.log({ error });
 				}
 			}
-			
+
 			if (checkDSTV?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 				try {
 					var resp = await axios.get(
@@ -1068,6 +1071,25 @@ export const buyCablesPlan = async (req, res) => {
 				);
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
+			if (req?.userAuth !== "api") {
+				let checkUser = currentUsers?.find(
+					it => it?.user?.toString() === req?.user?._id?.toString()
+				);
+
+				if (checkUser)
+					return ErrorResponse(
+						res,
+						400,
+						`Possible duplicate transaction, please try again in later`,
+						"timer"
+					);
+
+				currentUsers = [
+					...currentUsers,
+					{ user: req?.user?._id?.toString(), time: new Date() },
+				];
+			}
+
 			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 			let todayInit = moment(moment().subtract(timer, "minutes"));
 			let dateInit = todayInit.toISOString();
@@ -1094,7 +1116,7 @@ export const buyCablesPlan = async (req, res) => {
 			}
 
 			let findTransInit = await TransactionModel.find(checker);
-
+			currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 			if (findTransInit?.length > 0) {
 				let newTimer = timer * 60,
 					initOne = newTimer % 60,
@@ -1155,12 +1177,15 @@ export const buyCablesPlan = async (req, res) => {
 			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
 				nameType = "kemtech";
 			}
-			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			if (
+				findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")
+			) {
 				nameType = "clubkonnect";
 			}
 		}
 
-		if (!nameType)
+		if (!nameType) {
+			currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 			return ErrorResponse(res, 400, null, null, [
 				{
 					msg: "Service is not available at the moment, kindly check back later",
@@ -1168,6 +1193,7 @@ export const buyCablesPlan = async (req, res) => {
 					details: "No biller available for this service",
 				},
 			]);
+		}
 
 		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
 		let todayInitP = moment(moment().subtract(timerP, "minutes"));
@@ -1186,7 +1212,7 @@ export const buyCablesPlan = async (req, res) => {
 			let newTimer2 = (1 + timerP) * 60,
 				init2One = newTimer2 % 60,
 				init2Two = Math.floor(newTimer2 / 60);
-
+			currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 			return ErrorResponse(
 				res,
 				400,
@@ -1224,7 +1250,6 @@ export const buyCablesPlan = async (req, res) => {
 			} for ${smartCardNo}`,
 		});
 		newPendingTransaction?.save();
-
 
 		if (type?.toUpperCase() === "SHOWMAX") {
 			let errArr = [];
@@ -1316,7 +1341,7 @@ export const buyCablesPlan = async (req, res) => {
 				"teetop",
 				"moavoxpay",
 				"kemtech",
-				"clubkonnect"
+				"clubkonnect",
 			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
@@ -1626,8 +1651,6 @@ export const buyCablesPlan = async (req, res) => {
 		var debitWallet =
 			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
-		
-
 		let update1 =
 			req?.userDomain === "test"
 				? {
@@ -1780,6 +1803,7 @@ export const buyCablesPlan = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
 						let er = resBuy?.data?.api_response;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1867,6 +1891,7 @@ export const buyCablesPlan = async (req, res) => {
 						? error?.message
 						: error;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2009,6 +2034,7 @@ export const buyCablesPlan = async (req, res) => {
 						await PendingTransactionModel.deleteMany(
 							newPendingTransaction?._id
 						);
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: newTransactionFailed?.code,
 							reference: item_id,
@@ -2082,6 +2108,7 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: newTransactionFailed?.code,
 						reference: item_id,
@@ -2190,6 +2217,7 @@ export const buyCablesPlan = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
 						let er = resBuy?.data?.status;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2273,6 +2301,7 @@ export const buyCablesPlan = async (req, res) => {
 						console.log({ errorAPI: resErr }, "cables", nameType);
 						let er = resErr?.status || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr
 								? resErr?.status === "ORDER_RECEIVED"
@@ -2396,6 +2425,7 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -2718,6 +2748,7 @@ export const buyCablesPlan = async (req, res) => {
 						await PendingTransactionModel.deleteMany(
 							newPendingTransaction?._id
 						);
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -2788,6 +2819,7 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ errorAPI: resErr }, "cables", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -2944,6 +2976,7 @@ export const buyCablesPlan = async (req, res) => {
 						await PendingTransactionModel.deleteMany(
 							newPendingTransaction?._id
 						);
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -3020,6 +3053,7 @@ export const buyCablesPlan = async (req, res) => {
 					console.log({ errorAPI: resErr, message: error?.message }, "cables");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -3246,7 +3280,10 @@ export const buyCablesPlan = async (req, res) => {
 				}
 			}
 		}
+
 		await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+		currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+
 		res.json({
 			msg: `${type} cables purchase NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -3298,7 +3335,6 @@ export const buyCablesPlan = async (req, res) => {
 	}
 };
 
-
 export const getClubKonnectCables = async () => {
 	try {
 		let resp = await axios.get(
@@ -3318,3 +3354,9 @@ export const getClubKonnectCables = async () => {
 	}
 };
 // getClubKonnectCables();
+
+export const FilterCablesCurrent = () => {
+	currentUsers = currentUsers?.filter(
+		it => moment.duration(moment(it?.time).diff(moment())).asMinutes() > 5
+	);
+};

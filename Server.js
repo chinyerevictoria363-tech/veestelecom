@@ -47,10 +47,16 @@ import ActivityRoute, {
 } from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
-import { scheduledUpdateProviderPrice } from "./Controllers/DataController.js";
+import {
+	FilterDataCurrent,
+	scheduledUpdateProviderPrice,
+} from "./Controllers/DataController.js";
 import PermissionRoute from "./Routes/PermissionRoute.js";
 import CgWalletRoute from "./Routes/CgWalletRoute.js";
 import BulkSMSRoute from "./Routes/BulkSMSRoute.js";
+import { FilterAirtimeCurrent } from "./Controllers/AirtimeController.js";
+import { FilterCablesCurrent } from "./Controllers/CablesController.js";
+import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -109,6 +115,13 @@ if (!process.env.MY_ENV_SKIPPED) {
 		scheduledUpdateProviderPrice()
 	);
 }
+
+schedule.scheduleJob("*/5 * * * *", async () => {
+	FilterAirtimeCurrent();
+	FilterDataCurrent();
+	FilterCablesCurrent();
+	FilterElectricityCurrent();
+});
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
 app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);

@@ -18,6 +18,14 @@ import UseCaseModel from "../Models/UseCaseModel.js";
 import moment from 'moment'
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 
+let currentUsers = [];
+
+export const DeleteData = (data = currentUsers, payload) => {
+	let filterItem =
+		data?.length > 0 ? [...data.filter(item => item.user !== payload)] : [];
+	return filterItem;
+};
+
 export const buyAirtime = async (req, res) => {
 	try {
 		let usecase = await UseCaseModel.find();
@@ -98,55 +106,74 @@ export const buyAirtime = async (req, res) => {
 				"airtimeMax"
 			);
 
-			if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
-				let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
-				let todayInit = moment(moment().subtract(timer, "minutes"));
-				let dateInit = todayInit.toISOString();
+		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
+			if (req?.userAuth !== "api") {
+				let checkUser = currentUsers?.find(
+					it => it?.user?.toString() === req?.user?._id?.toString()
+				);
 
-				let checker = {
-					user: req?.user?._id,
-					type: "airtime",
-					createdAt: {
-						$gte: dateInit,
-					},
-					channel: req?.userAuth,
-				};
-				if (req?.userAuth === "api") {
-					checker = {
-						...checker,
-						"properties.network": network,
-						"properties.phone": phone?.split(" ")?.join(""),
-						"properties.amount": amount,
-					};
-				} else {
-					checker = {
-						...checker,
-						"deviceProperties.ip": req?.deviceInfo?.ip,
-					};
-				}
-
-				let findTransInit = await TransactionModel.find(checker);
-
-				if (findTransInit?.length > 0) {
-					let newTimer = timer * 60,
-						initOne = newTimer % 60,
-						initTwo = Math.floor(newTimer / 60);
-					let newTimer2 = (1 + timer) * 60,
-						init2One = newTimer2 % 60,
-						init2Two = Math.floor(newTimer2 / 60);
-
+				if (checkUser)
 					return ErrorResponse(
 						res,
 						400,
-						`Possible duplicate transaction, please try again in ${
-							initTwo ? `${initTwo}m` : ``
-						}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-							init2Two ? `${init2Two}m` : ``
-						}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+						`Possible duplicate transaction, please try again in later`,
 						"timer"
 					);
-				}
+
+				currentUsers = [
+					...currentUsers,
+					{ user: req?.user?._id?.toString(), time: new Date() },
+				];
 			}
+
+			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
+			let todayInit = moment(moment().subtract(timer, "minutes"));
+			let dateInit = todayInit.toISOString();
+
+			let checker = {
+				user: req?.user?._id,
+				type: "airtime",
+				createdAt: {
+					$gte: dateInit,
+				},
+				channel: req?.userAuth,
+			};
+			if (req?.userAuth === "api") {
+				checker = {
+					...checker,
+					"properties.network": network,
+					"properties.phone": phone?.split(" ")?.join(""),
+					"properties.amount": amount,
+				};
+			} else {
+				checker = {
+					...checker,
+					"deviceProperties.ip": req?.deviceInfo?.ip,
+				};
+			}
+
+			let findTransInit = await TransactionModel.find(checker);
+
+			if (findTransInit?.length > 0) {
+				let newTimer = timer * 60,
+					initOne = newTimer % 60,
+					initTwo = Math.floor(newTimer / 60);
+				let newTimer2 = (1 + timer) * 60,
+					init2One = newTimer2 % 60,
+					init2Two = Math.floor(newTimer2 / 60);
+
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate transaction, please try again in ${
+						initTwo ? `${initTwo}m` : ``
+					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+						init2Two ? `${init2Two}m` : ``
+					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+					"timer"
+				);
+			}
+		}
 
 		let nameType = "",
 			resBuy,
@@ -209,109 +236,109 @@ export const buyAirtime = async (req, res) => {
 				},
 			]);
 
-			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-			let todayInitP = moment(moment().subtract(timerP, "minutes"));
-			let dateInitP = todayInitP.toISOString();
-			let checker2 = {
-				user: req?.user?._id,
-				createdAt: {
-					$gte: dateInitP,
-				},
-			};
-			let findTransPendingInit = await PendingTransactionModel.find(checker2);
-			if (findTransPendingInit?.length > 0) {
-				let newTimer = timerP * 60,
-					initOne = newTimer % 60,
-					initTwo = Math.floor(newTimer / 60);
-				let newTimer2 = (1 + timerP) * 60,
-					init2One = newTimer2 % 60,
-					init2Two = Math.floor(newTimer2 / 60);
+		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+		let todayInitP = moment(moment().subtract(timerP, "minutes"));
+		let dateInitP = todayInitP.toISOString();
+		let checker2 = {
+			user: req?.user?._id,
+			createdAt: {
+				$gte: dateInitP,
+			},
+		};
+		let findTransPendingInit = await PendingTransactionModel.find(checker2);
+		if (findTransPendingInit?.length > 0) {
+			let newTimer = timerP * 60,
+				initOne = newTimer % 60,
+				initTwo = Math.floor(newTimer / 60);
+			let newTimer2 = (1 + timerP) * 60,
+				init2One = newTimer2 % 60,
+				init2Two = Math.floor(newTimer2 / 60);
 
-				return ErrorResponse(
-					res,
-					400,
-					`Possible duplicate active transaction, please try again in ${
-						initTwo ? `${initTwo}m` : ``
-					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-						init2Two ? `${init2Two}m` : ``
-					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-					"timer"
-				);
-			}
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate active transaction, please try again in ${
+					initTwo ? `${initTwo}m` : ``
+				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+					init2Two ? `${init2Two}m` : ``
+				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+				"timer"
+			);
+		}
 
-			var newPendingTransaction = new PendingTransactionModel({
-				item_id,
-				user: req?.user?._id,
-				provider: nameType,
-				type: "airtime",
-				deviceProperties: req?.deviceInfo,
-				properties: {
-					phone: phone?.split(" ")?.join(""),
-					network,
-					amount: amount,
-					type,
-				},
+		var newPendingTransaction = new PendingTransactionModel({
+			item_id,
+			user: req?.user?._id,
+			provider: nameType,
+			type: "airtime",
+			deviceProperties: req?.deviceInfo,
+			properties: {
+				phone: phone?.split(" ")?.join(""),
+				network,
 				amount: amount,
-				reference: getUniquePasscode(10),
-				statusText: "pending",
-				description: `${network} Airtime purchase of NGN ${numberWithCommas(
-					Number(amount).toFixed(2)
-				)} for ${phone?.split(" ")?.join("")}`,
-				domain: req?.userDomain,
-				channel: req?.userAuth,
-				prevBalance: Number(200),
-				balance: Number(100) - Number(10),
-				transactionType: findPlanId?.categoryId,
+				type,
+			},
+			amount: amount,
+			reference: getUniquePasscode(10),
+			statusText: "pending",
+			description: `${network} Airtime purchase of NGN ${numberWithCommas(
+				Number(amount).toFixed(2)
+			)} for ${phone?.split(" ")?.join("")}`,
+			domain: req?.userDomain,
+			channel: req?.userAuth,
+			prevBalance: Number(200),
+			balance: Number(100) - Number(10),
+			transactionType: findPlanId?.categoryId,
+		});
+		newPendingTransaction?.save();
+
+		let today = moment(moment().subtract(24, "hours"));
+		let date = today.toISOString();
+
+		try {
+			var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
+				user: req?.user?._id,
+				type: "airtime",
+				createdAt: {
+					$gte: date,
+				},
 			});
-			newPendingTransaction?.save();
+		} catch (error) {
+			console.log({ error: error.message });
+			return ErrorResponse(res, 400, error.message);
+		}
 
-			let today = moment(moment().subtract(24, "hours"));
-			let date = today.toISOString();
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
+		});
 
-			try {
-				var item_id = await getSerialNo(res, TransactionModel, "TN|A", {
-					user: req?.user?._id,
-					type: "airtime",
-					createdAt: {
-						$gte: date,
-					},
-				});
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			factorPrice = Number(amount);
+
+		if (req?.userAuth !== "api") {
+			if (wallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
 			}
+		}
 
-			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: nameType, $options: "i" },
-			});
+		if (req?.userDomain === "test") {
+			if (Number(factorPrice) > Number(wallet?.test_available))
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
 
-			var wallet = await WalletModel.findOne({ user: req?.user?._id }),
-				factorPrice = Number(amount);
-
-			if (req?.userAuth !== "api") {
-				if (wallet?.wallet_pin) {
-					if (!pin)
-						return ErrorResponse(
-							res,
-							400,
-							"Wallet transaction pin required",
-							"wallet_pin"
-						);
-					let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
-					if (!isMatch)
-						return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
-				}
-			}
-
-			if (req?.userDomain === "test") {
-				if (Number(factorPrice) > Number(wallet?.test_available))
-					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
-			}
-
-			if (req?.userDomain === "live") {
-				if (Number(factorPrice) > Number(wallet?.available))
-					return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
-			}
+		if (req?.userDomain === "live") {
+			if (Number(factorPrice) > Number(wallet?.available))
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
 
 		if (nameType === "datastation") {
 			let tokenBiller = await BillerModel.findOne({
@@ -663,6 +690,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.data?.msg ? resErr?.data?.msg : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
 							reference: item_id,
@@ -775,6 +803,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.status;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -856,6 +885,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.status || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr
 								? resErr?.status === "ORDER_RECEIVED"
@@ -1033,6 +1063,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.api_response;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1123,6 +1154,7 @@ export const buyAirtime = async (req, res) => {
 							? error?.message
 							: error;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
@@ -1325,6 +1357,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.message ? resErr?.message : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr?.code ? resErr?.code : 300,
 							reference: item_id,
@@ -1464,6 +1497,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = dataRes?.msg;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1532,6 +1566,7 @@ export const buyAirtime = async (req, res) => {
 					console.log({ errorAPI: resErr }, "airtime", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1649,6 +1684,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.msg ? resErr?.msg : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr?.data?.current_status === "pending" ? 400 : 300,
 							reference: item_id,
@@ -1802,6 +1838,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.response || resErr?.message || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: ["pending", "processing"]?.includes(
 								resErr?.status?.toLowerCase()
@@ -1973,6 +2010,7 @@ export const buyAirtime = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "airtime");
 						let er = resBuy?.data?.message || resBuy?.data?.msg;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -2047,6 +2085,7 @@ export const buyAirtime = async (req, res) => {
 					console.log({ errorAPI: resErr, message: error?.message }, "airtime");
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -2228,6 +2267,7 @@ export const buyAirtime = async (req, res) => {
 				  };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+		currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 		res.json({
 			msg: `${network} Airtime purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -3197,4 +3237,10 @@ export const generateAirtimePin = async (req, res) => {
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
 	}
+};
+
+export const FilterAirtimeCurrent = () => {
+	currentUsers = currentUsers?.filter(
+		it => moment.duration(moment(it?.time).diff(moment())).asMinutes() > 5
+	);
 };

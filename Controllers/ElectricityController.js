@@ -23,6 +23,9 @@ import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
 import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
+import { DeleteData } from "./AirtimeController.js";
+
+let currentUsers = [];
 
 export const buyElectricity = async (req, res) => {
 	try {
@@ -107,6 +110,25 @@ export const buyElectricity = async (req, res) => {
 			);
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
+			if (req?.userAuth !== "api") {
+				let checkUser = currentUsers?.find(
+					it => it?.user?.toString() === req?.user?._id?.toString()
+				);
+
+				if (checkUser)
+					return ErrorResponse(
+						res,
+						400,
+						`Possible duplicate transaction, please try again in later`,
+						"timer"
+					);
+
+				currentUsers = [
+					...currentUsers,
+					{ user: req?.user?._id?.toString(), time: new Date() },
+				];
+			}
+
 			let timer = usecase?.[0]?.duplicateTransactionTimer || 3;
 			let todayInit = moment(moment().subtract(timer, "minutes"));
 			let dateInit = todayInit.toISOString();
@@ -744,6 +766,7 @@ export const buyElectricity = async (req, res) => {
 						? error?.message
 						: error;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -877,6 +900,7 @@ export const buyElectricity = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = resBuy?.data?.status;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -956,6 +980,7 @@ export const buyElectricity = async (req, res) => {
 						console.log({ errorAPI: resErr }, "electricity", nameType);
 						let er = resErr?.status || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resErr
 								? resErr?.status === "ORDER_RECEIVED"
@@ -1088,6 +1113,7 @@ export const buyElectricity = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -1159,6 +1185,7 @@ export const buyElectricity = async (req, res) => {
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1271,6 +1298,7 @@ export const buyElectricity = async (req, res) => {
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.msg ? resErr?.msg : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: item_id,
@@ -1424,6 +1452,7 @@ export const buyElectricity = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "electricity");
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -1501,6 +1530,7 @@ export const buyElectricity = async (req, res) => {
 					);
 					let er = resErr?.error?.[0]?.msg || resErr?.message || error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code,
 						reference: item_id,
@@ -1660,6 +1690,7 @@ export const buyElectricity = async (req, res) => {
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = dataRes?.msg;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: dataRes?.code,
 							reference: item_id,
@@ -1728,6 +1759,7 @@ export const buyElectricity = async (req, res) => {
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 					let er = resErr?.message ? resErr?.message : error?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.code ? resErr?.code : 300,
 						reference: item_id,
@@ -1898,6 +1930,8 @@ export const buyElectricity = async (req, res) => {
 
 		await referralSystem(req, res, usecase, factorPrice, newTransaction?.type);
 		await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+		currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+
 		res.json({
 			msg: `${type} ${
 				findDiscoId?.disco
@@ -2572,4 +2606,10 @@ export let referralSystem = async (
 				}
 		}
 	}
+};
+
+export const FilterElectricityCurrent = () => {
+	currentUsers = currentUsers?.filter(
+		it => moment.duration(moment(it?.time).diff(moment())).asMinutes() > 5
+	);
 };
