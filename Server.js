@@ -79,7 +79,7 @@ app.use(helmet());
 const __dirname = path.resolve();
 app.use(express.static(path.join(__dirname, "Public")));
 
-// set the view engine to ejs
+// set the view engine to hbs
 app.set("trust proxy", true);
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "hbs");
