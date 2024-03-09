@@ -21,7 +21,7 @@ import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 let currentUsers = [];
 
 export const DeleteData = (data = currentUsers, payload) => {
-	let filterItem =
+	const filterItem =
 		data?.length > 0 ? [...data.filter(item => item.user !== payload)] : [];
 	return filterItem;
 };
