@@ -236,61 +236,68 @@ export const buyAirtime = async (req, res) => {
 				},
 			]);
 
-		let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-		let todayInitP = moment(moment().subtract(timerP, "minutes"));
-		let dateInitP = todayInitP.toISOString();
-		let checker2 = {
-			user: req?.user?._id,
-			createdAt: {
-				$gte: dateInitP,
-			},
-		};
-		let findTransPendingInit = await PendingTransactionModel.find(checker2);
-		if (findTransPendingInit?.length > 0) {
-			let newTimer = timerP * 60,
-				initOne = newTimer % 60,
-				initTwo = Math.floor(newTimer / 60);
-			let newTimer2 = (1 + timerP) * 60,
-				init2One = newTimer2 % 60,
-				init2Two = Math.floor(newTimer2 / 60);
+			let activeDuplicate = "true";
 
-			return ErrorResponse(
-				res,
-				400,
-				`Possible duplicate active transaction, please try again in ${
-					initTwo ? `${initTwo}m` : ``
-				}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-					init2Two ? `${init2Two}m` : ``
-				}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-				"timer"
-			);
-		}
+			if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+				activeDuplicate = "false";
 
-		var newPendingTransaction = new PendingTransactionModel({
-			item_id,
-			user: req?.user?._id,
-			provider: nameType,
-			type: "airtime",
-			deviceProperties: req?.deviceInfo,
-			properties: {
-				phone: phone?.split(" ")?.join(""),
-				network,
-				amount: amount,
-				type,
-			},
-			amount: amount,
-			reference: getUniquePasscode(10),
-			statusText: "pending",
-			description: `${network} Airtime purchase of NGN ${numberWithCommas(
-				Number(amount).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")}`,
-			domain: req?.userDomain,
-			channel: req?.userAuth,
-			prevBalance: Number(200),
-			balance: Number(100) - Number(10),
-			transactionType: findPlanId?.categoryId,
-		});
-		newPendingTransaction?.save();
+			if (activeDuplicate === "true") {
+				let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+				let todayInitP = moment(moment().subtract(timerP, "minutes"));
+				let dateInitP = todayInitP.toISOString();
+				let checker2 = {
+					user: req?.user?._id,
+					createdAt: {
+						$gte: dateInitP,
+					},
+				};
+				let findTransPendingInit = await PendingTransactionModel.find(checker2);
+				if (findTransPendingInit?.length > 0) {
+					let newTimer = timerP * 60,
+						initOne = newTimer % 60,
+						initTwo = Math.floor(newTimer / 60);
+					let newTimer2 = (1 + timerP) * 60,
+						init2One = newTimer2 % 60,
+						init2Two = Math.floor(newTimer2 / 60);
+
+					return ErrorResponse(
+						res,
+						400,
+						`Possible duplicate active transaction, please try again in ${
+							initTwo ? `${initTwo}m` : ``
+						}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+							init2Two ? `${init2Two}m` : ``
+						}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+						"timer"
+					);
+				}
+
+				var newPendingTransaction = new PendingTransactionModel({
+					item_id,
+					user: req?.user?._id,
+					provider: nameType,
+					type: "airtime",
+					deviceProperties: req?.deviceInfo,
+					properties: {
+						phone: phone?.split(" ")?.join(""),
+						network,
+						amount: amount,
+						type,
+					},
+					amount: amount,
+					reference: getUniquePasscode(10),
+					statusText: "pending",
+					description: `${network} Airtime purchase of NGN ${numberWithCommas(
+						Number(amount).toFixed(2)
+					)} for ${phone?.split(" ")?.join("")}`,
+					domain: req?.userDomain,
+					channel: req?.userAuth,
+					prevBalance: Number(200),
+					balance: Number(100) - Number(10),
+					transactionType: findPlanId?.categoryId,
+				});
+				newPendingTransaction?.save();
+			}
 
 		let today = moment(moment().subtract(24, "hours"));
 		let date = today.toISOString();
