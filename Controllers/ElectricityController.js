@@ -24,6 +24,7 @@ import { client } from "../Server.js";
 import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { DeleteData } from "./AirtimeController.js";
+import BlacklistModel from "../Models/BlacklistModel.js";
 
 let currentUsers = [];
 
@@ -100,6 +101,19 @@ export const buyElectricity = async (req, res) => {
 					"Service is not available at the moment, kindly check back later",
 					"enabler"
 				);
+
+		let findRef = await BlacklistModel.findOne({
+			reference: meterNo,
+			type: "meterNo",
+		});
+
+		if (findRef)
+			return ErrorResponse(
+				res,
+				400,
+				"You cannot buy this product; please contact support for assistance.",
+				"reference"
+			);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -223,65 +237,65 @@ export const buyElectricity = async (req, res) => {
 				},
 			]);
 
-			let activeDuplicate = "true";
+		let activeDuplicate = "true";
 
-			if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
-				activeDuplicate = "false";
+		if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+			activeDuplicate = "false";
 
-			if (activeDuplicate === "true") {
-				let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
-				let todayInitP = moment(moment().subtract(timerP, "minutes"));
-				let dateInitP = todayInitP.toISOString();
-				let checker2 = {
-					user: req?.user?._id,
-					createdAt: {
-						$gte: dateInitP,
-					},
-				};
-				let findTransPendingInit = await PendingTransactionModel.find(checker2);
-				if (findTransPendingInit?.length > 0) {
-					let newTimer = timerP * 60,
-						initOne = newTimer % 60,
-						initTwo = Math.floor(newTimer / 60);
-					let newTimer2 = (1 + timerP) * 60,
-						init2One = newTimer2 % 60,
-						init2Two = Math.floor(newTimer2 / 60);
+		if (activeDuplicate === "true") {
+			let timerP = usecase?.[0]?.duplicateTransactionTimer || 1;
+			let todayInitP = moment(moment().subtract(timerP, "minutes"));
+			let dateInitP = todayInitP.toISOString();
+			let checker2 = {
+				user: req?.user?._id,
+				createdAt: {
+					$gte: dateInitP,
+				},
+			};
+			let findTransPendingInit = await PendingTransactionModel.find(checker2);
+			if (findTransPendingInit?.length > 0) {
+				let newTimer = timerP * 60,
+					initOne = newTimer % 60,
+					initTwo = Math.floor(newTimer / 60);
+				let newTimer2 = (1 + timerP) * 60,
+					init2One = newTimer2 % 60,
+					init2Two = Math.floor(newTimer2 / 60);
 
-					return ErrorResponse(
-						res,
-						400,
-						`Possible duplicate active transaction, please try again in ${
-							initTwo ? `${initTwo}m` : ``
-						}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
-							init2Two ? `${init2Two}m` : ``
-						}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
-						"timer"
-					);
-				}
-				var newPendingTransaction = new PendingTransactionModel({
-					item_id,
-					user: req?.user?._id,
-					provider: nameType,
-					type: "electricity",
-					deviceProperties: req?.deviceInfo,
-					properties: {
-						disco,
-						type,
-						meterNo,
-						phoneNumber,
-						amount: amount,
-					},
-					amount: amount,
-					description: `${type} ${findDiscoId?.disco} electricity purchase of NGN ${amount} for ${meterNo}`,
-					domain: req?.userDomain,
-					channel: req?.userAuth,
-					prevBalance: Number(200),
-					balance: Number(200) - Number(100),
-					transactionType: findPlanId?.categoryId,
-					reference: getUniquePasscode(10),
-				});
-				newPendingTransaction?.save();
+				return ErrorResponse(
+					res,
+					400,
+					`Possible duplicate active transaction, please try again in ${
+						initTwo ? `${initTwo}m` : ``
+					}${initOne ? `${initTwo ? ":" : ""}${initOne}s` : ``}-${
+						init2Two ? `${init2Two}m` : ``
+					}${init2One ? `${init2Two ? ":" : ""}${init2One}s` : ``} time`,
+					"timer"
+				);
 			}
+			var newPendingTransaction = new PendingTransactionModel({
+				item_id,
+				user: req?.user?._id,
+				provider: nameType,
+				type: "electricity",
+				deviceProperties: req?.deviceInfo,
+				properties: {
+					disco,
+					type,
+					meterNo,
+					phoneNumber,
+					amount: amount,
+				},
+				amount: amount,
+				description: `${type} ${findDiscoId?.disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+				domain: req?.userDomain,
+				channel: req?.userAuth,
+				prevBalance: Number(200),
+				balance: Number(200) - Number(100),
+				transactionType: findPlanId?.categoryId,
+				reference: getUniquePasscode(10),
+			});
+			newPendingTransaction?.save();
+		}
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount);

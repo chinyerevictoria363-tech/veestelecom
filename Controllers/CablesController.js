@@ -23,6 +23,7 @@ import { client } from "../Server.js";
 import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { DeleteData } from "./AirtimeController.js";
+import BlacklistModel from "../Models/BlacklistModel.js";
 
 let currentUsers = [];
 
@@ -1069,6 +1070,19 @@ export const buyCablesPlan = async (req, res) => {
 					"Service is not available at the moment, kindly check back later",
 					"enabler"
 				);
+
+		let findRef = await BlacklistModel.findOne({
+			reference: smartCardNo,
+			type: "smartCardNo",
+		});
+
+		if (findRef)
+			return ErrorResponse(
+				res,
+				400,
+				"You cannot buy this product; please contact support for assistance.",
+				"reference"
+			);
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
 			if (req?.userAuth !== "api") {
