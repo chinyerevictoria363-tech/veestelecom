@@ -340,7 +340,18 @@ export const getEducationPlans = async (req, res) => {
 					image: totalEducation?.[d]?.image,
 					type: totalEducation?.[d]?.type,
 				};
-				returnedData?.push(datum);
+				let price = totalEducation?.[d]?.price;
+				if (
+					Number(totalEducation?.[d]?.apiPrice) &&
+					Number(totalEducation?.[d]?.apiPrice > 0)
+				)
+					price = totalEducation?.[d]?.apiPrice;
+				else if (
+					Number(totalEducation?.[d]?.resellerPrice) &&
+					Number(totalEducation?.[d]?.resellerPrice > 0)
+				)
+					price = totalEducation?.[d]?.resellerPrice;
+				returnedData?.push({ ...datum, price });
 			} else {
 				returnedData?.push(totalEducation?.[d]);
 			}
