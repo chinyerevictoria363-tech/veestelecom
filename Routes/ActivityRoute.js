@@ -34,7 +34,12 @@ export let deleteAllFunc = async () => {
 		let findNotifications = await NotificationModel.find(find);
 
 		await TransactionModel.deleteMany(find2);
-		await WalletHistory.deleteMany(find);
+		if (
+			!["Kemtech Enterprises", "Mel Data Services"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
+			await WalletHistory.deleteMany(find);
 		await ActivityModel.deleteMany(find);
 		await NotificationModel.deleteMany(find);
 
@@ -68,41 +73,41 @@ export let deleteAllFuncWeekly = async () => {
 				message: { $in: ["Successful Login", "Successful Logout"] },
 			};
 		let findTrans = await TransactionModel.find(find2);
-		let findNotWallet = await WalletHistory.find(find);
+		// let findNotWallet = await WalletHistory.find(find);
 		let findActivity = await ActivityModel.find(find3);
 		let findNotifications = await NotificationModel.find(find);
 		let findLogin = await LoginModel.find(find);
 
 		await TransactionModel.deleteMany(find2);
-		await WalletHistory.deleteMany(find);
+		// await WalletHistory.deleteMany(find);
 		await ActivityModel.deleteMany(find3);
 		await NotificationModel.deleteMany(find);
 		await LoginModel.deleteMany(find);
 
 		console.log(
 			"Done",
-			{ wallet: findNotWallet?.length },
+			// { wallet: findNotWallet?.length },
 			{ activity: findActivity?.length },
 			{ notifications: findNotifications?.length },
 			{ transactions: findTrans?.length },
 			{ login: findLogin?.length }
 		);
-		if (
-			["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-				process.env.AGENT_ACCOUNT_NAME
-			)
-		) {
-			let today = moment(moment().subtract(1.5, "months"));
-			let date = today.toISOString();
-			let find = {
-				createdAt: {
-					$lte: date,
-				},
-			};
-			let findTrans2 = await TransactionModel.find(find);
-			await TransactionModel.deleteMany(find);
-			console.log("Done", { transactions: findTrans2?.length });
-		}
+		// if (
+		// 	["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+		// 		process.env.AGENT_ACCOUNT_NAME
+		// 	)
+		// ) {
+		// 	let today = moment(moment().subtract(1.5, "months"));
+		// 	let date = today.toISOString();
+		// 	let find = {
+		// 		createdAt: {
+		// 			$lte: date,
+		// 		},
+		// 	};
+		// 	let findTrans2 = await TransactionModel.find(find);
+		// 	await TransactionModel.deleteMany(find);
+		// 	console.log("Done", { transactions: findTrans2?.length });
+		// }
 	} catch (error) {
 		console.log({ error: error?.message });
 	}

@@ -44,6 +44,7 @@ import BizVerification from "./Routes/BizVerificationRoute.js";
 import NotificationRoute from "./Routes/NotificationRoute.js";
 import ActivityRoute, {
 	deleteAllFunc,
+	deleteAllFuncWeekly,
 	// deleteAllFuncWeekly,
 } from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
@@ -98,18 +99,22 @@ app.get("/", async (req, res) => {
 
 if (!process.env.MY_ENV_SKIPPED) {
 	if (
-		["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
-			process.env.AGENT_ACCOUNT_NAME
-		)
+		[
+			"Teetop Digitals",
+			"TEETOP DIGITALS",
+			"Vickybest Telecom",
+			"Kemtech Enterprises",
+			"Mel Data Services",
+		]?.includes(process.env.AGENT_ACCOUNT_NAME)
 	) {
 		schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
-		// if (
-		// 	["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-		// 		process.env.AGENT_ACCOUNT_NAME
-		// 	)
-		// ) {
-		// 	schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
-		// }
+		if (
+			["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		) {
+			schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
+		}
 	}
 
 	schedule.scheduleJob("0 */1 * * *", async () =>

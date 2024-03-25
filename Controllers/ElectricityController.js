@@ -133,7 +133,7 @@ export const buyElectricity = async (req, res) => {
 					return ErrorResponse(
 						res,
 						400,
-						`Possible duplicate transaction, please try again in later`,
+						`Possible duplicate transaction, please try again later`,
 						"timer"
 					);
 
