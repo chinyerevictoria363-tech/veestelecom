@@ -50,8 +50,8 @@ export const buyElectricity = async (req, res) => {
 		let typeArr = ["PREPAID", "POSTPAID"],
 			errArr = [];
 
-		type = type?.toUpperCase();
-		disco = disco?.toUpperCase();
+		if (type) type = type?.toUpperCase();
+		if (disco) disco = disco?.toUpperCase();
 
 		if (!typeArr?.includes(type))
 			errArr?.push({
@@ -2018,8 +2018,8 @@ export const validateELectricityMeterNo = async (req, res) => {
 
 		let typeArr = ["PREPAID", "POSTPAID"];
 
-		type = type?.toUpperCase();
-		disco = disco?.toUpperCase();
+		if (type) type = type?.toUpperCase();
+		if (disco) disco = disco?.toUpperCase();
 
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 404, "", "", [
