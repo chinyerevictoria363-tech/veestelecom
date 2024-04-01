@@ -239,7 +239,11 @@ export const buyElectricity = async (req, res) => {
 
 		let activeDuplicate = "true";
 
-		if (["Vickybest Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+		if (
+			["Vickybest Telecom", "Yema Telecom", "Mel Data Services"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
 			activeDuplicate = "false";
 
 		if (activeDuplicate === "true") {
