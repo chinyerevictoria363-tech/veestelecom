@@ -4054,6 +4054,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				"Fantastic Fisayo",
 				"Yema Telecom",
 				"Mel Data Services",
+				"Sprint Data",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
