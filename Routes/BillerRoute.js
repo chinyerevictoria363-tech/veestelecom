@@ -20,6 +20,8 @@ import {
 	getHusmoPlans,
 	getKemtechBalance,
 	getKemtechDataPlans,
+	getMaskawaSubBalance,
+	getMAskawaSubPlans,
 	getMCDBalance,
 	getMoavoxpayBalance,
 	getMoavoxpayDataPlans,
@@ -142,6 +144,27 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getDataMeSolutionBalance
+	);
+
+router
+	.route("/maskawasub")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getMAskawaSubPlans
+	);
+
+router
+	.route("/maskawasub/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getMaskawaSubBalance
 	);
 
 router

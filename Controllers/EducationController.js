@@ -485,6 +485,9 @@ export const generateEducationPin = async (req, res) => {
 		) {
 			nameType = "datamesolution";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("inhouse")) {
 			nameType = "inhouse";
 		}
@@ -615,6 +618,41 @@ export const generateEducationPin = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
+					},
+				]);
+		}
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -1114,7 +1152,11 @@ export const generateEducationPin = async (req, res) => {
 				}
 			}
 
-			if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
+			if (
+				["husmo", "datastation", "datamesolution", "maskawasub"]?.includes(
+					nameType
+				)
+			) {
 				try {
 					resBuy = await axios.post(
 						nameType === "chosen"
@@ -1127,6 +1169,8 @@ export const generateEducationPin = async (req, res) => {
 							  }/api/epin/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/epin/`
+							: nameType === "maskawasub"
+							? `https://maskawasub.com/api/epin/`
 							: `https://www.rpidatang.com/api/epin/`,
 						{
 							exam_name: findPlanId?.categoryId?.split("_")[0],
@@ -1158,6 +1202,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
+										  }`
+										: nameType === "maskawasub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MASKAWASUB_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey

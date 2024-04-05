@@ -218,6 +218,9 @@ export const buyAirtime = async (req, res) => {
 		) {
 			nameType = "datamesolution";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
@@ -406,6 +409,41 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.MASKAWASUB_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
+					},
+				]);
+		}
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -944,9 +982,14 @@ export const buyAirtime = async (req, res) => {
 			}
 
 			if (
-				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
-					nameType
-				)
+				[
+					"chosen",
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"maskawasub",
+				]?.includes(nameType)
 			) {
 				try {
 					let product_id = 1;
@@ -966,6 +1009,8 @@ export const buyAirtime = async (req, res) => {
 							  }/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
+							: nameType === "maskawasub"
+							? `https://maskawasub.com/api/topup/`
 							: `https://www.rpidatang.com/api/topup/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
@@ -1000,6 +1045,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
+										  }`
+										: nameType === "maskawasub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MASKAWASUB_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -2431,6 +2482,9 @@ export const generateAirtimePin = async (req, res) => {
 		) {
 			nameType = "datamesolution";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -2522,6 +2576,45 @@ export const generateAirtimePin = async (req, res) => {
 				});
 			}
 		}
+		if (nameType === "maskawasub") {
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/maskawasub`,
+						{
+							headers: {
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
+							},
+						}
+					),
+					dataPin = resp?.data?.data?.recharge,
+					returnedData = [
+						...dataPin
+							?.filter(
+								item =>
+									item?.network_name?.toUpperCase() === network?.toUpperCase()
+							)
+							?.map?.(item => item?.amount),
+					];
+				if (!returnedData?.includes(Number(amount)))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Recharge pin amount invalid",
+							param: "amount",
+							suggesstions: returnedData,
+						},
+					]);
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+		}
+
 		if (nameType === "datamesolution") {
 			try {
 				var resp = await axios.get(
@@ -2666,7 +2759,43 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (nameType === "datastation") {
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.MASKAWASUB_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
+					},
+				]);
+		}
+
+		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
 			});
@@ -2799,7 +2928,11 @@ export const generateAirtimePin = async (req, res) => {
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
-			if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
+			if (
+				["husmo", "datastation", "datamesolution", "maskawasub"]?.includes(
+					nameType
+				)
+			) {
 				try {
 					let product_id = 1;
 
@@ -2817,6 +2950,8 @@ export const generateAirtimePin = async (req, res) => {
 							  }/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
+							: nameType === "maskawasub"
+							? `https://maskawasub.com/api/topup/`
 							: `https://www.rpidatang.com/api/topup/`,
 						{
 							network: product_id,
@@ -2855,6 +2990,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
+										  }`
+										: nameType === "maskawasub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MASKAWASUB_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -2981,7 +3122,11 @@ export const generateAirtimePin = async (req, res) => {
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
-					if (["husmo", "datastation", "datamesolution"]?.includes(nameType)) {
+					if (
+						["husmo", "datastation", "datamesolution", "maskawasub"]?.includes(
+							nameType
+						)
+					) {
 						let message = resErr?.api_response?.split(". ");
 						dataRes = {
 							code:

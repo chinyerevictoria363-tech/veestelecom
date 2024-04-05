@@ -238,6 +238,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("ogdams")) {
 			nameType = "ogdams";
 		}
@@ -294,6 +297,7 @@ export const addDataBundle = async (req, res) => {
 				"datastation",
 				"datamesolution",
 				"clubkonnect",
+				"maskawasub",
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -1070,6 +1074,9 @@ export const buyDataBundle = async (req, res) => {
 		) {
 			nameType = "datamesolution";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
 		}
@@ -1228,6 +1235,42 @@ export const buyDataBundle = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
 					},
 				]);
 		}
@@ -1844,9 +1887,14 @@ export const buyDataBundle = async (req, res) => {
 			}
 
 			if (
-				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
-					nameType
-				)
+				[
+					"chosen",
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"maskawasub",
+				]?.includes(nameType)
 			) {
 				try {
 					resBuy = await axios.post(
@@ -1860,6 +1908,8 @@ export const buyDataBundle = async (req, res) => {
 							  }/api/data/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/data/`
+							: nameType === "maskawasub"
+							? `https://maskawasub.com/api/data/`
 							: `https://www.rpidatang.com/api/data/`,
 						{
 							mobile_number: phone?.split(" ")?.join(""),
@@ -1893,6 +1943,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
+										  }`
+										: nameType === "maskawasub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MASKAWASUB_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
@@ -3774,6 +3830,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("maskawasub")) {
+			nameType = "maskawasub";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
@@ -3821,6 +3880,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"datastation",
 				"datamesolution",
 				"clubkonnect",
+				"maskawasub",
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -4400,6 +4460,98 @@ export const scheduledUpdateProviderPrice = async () => {
 				console.log(error.message);
 			}
 
+		let tokenBillerMaskawasub = await BillerModel.findOne({
+			billerId: { $regex: "maskawasub", $options: "i" },
+		});
+		if (
+			["Sprint Data", "SPRINT DATA"]?.includes(process.env.AGENT_ACCOUNT_NAME)
+		)
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+						headers: {
+							Authorization: `Token ${
+								tokenBillerMaskawasub?.apiKey
+									? tokenBillerMaskawasub?.apiKey
+									: process.env.MASKAWASUB_KEY
+							}`,
+						},
+					}),
+					data = resp?.data?.data ? resp?.data?.data : resp?.data,
+					returnedMaskawasub = {},
+					dataPLan = data?.Dataplans;
+
+				// Data Sorting
+				if (dataPLan?.MTN_PLAN) {
+					returnedMaskawasub = {
+						...returnedMaskawasub,
+						mtn: [
+							...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.GLO_PLAN) {
+					returnedMaskawasub = {
+						...returnedMaskawasub,
+						glo: [
+							...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.AIRTEL_PLAN) {
+					returnedMaskawasub = {
+						...returnedMaskawasub,
+						airtel: [
+							...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+				if (dataPLan?.["9MOBILE_PLAN"]) {
+					returnedMaskawasub = {
+						...returnedMaskawasub,
+						"9mobile": [
+							...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+								return {
+									...item,
+									networkId: item?.network,
+									planId: item?.dataplan_id,
+									network: item?.plan_network,
+								};
+							}),
+						],
+					};
+				}
+
+				returnedMaskawasub = [
+					...returnedMaskawasub?.mtn,
+					...returnedMaskawasub?.glo,
+					...returnedMaskawasub?.airtel,
+					...returnedMaskawasub?.["9mobile"],
+				];
+			} catch (error) {
+				console.log(error.message);
+			}
+
 		let allDataPrices = await DataPriceModel.find().populate(
 				"biller",
 				"billerId"
@@ -4466,6 +4618,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "husmo",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("maskawasub")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDatameSolution?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "maskawasub",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

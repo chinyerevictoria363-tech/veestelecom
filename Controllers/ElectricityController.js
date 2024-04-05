@@ -333,6 +333,41 @@ export const buyElectricity = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.DATASTATION_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
+					},
+				]);
+		}
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -598,9 +633,14 @@ export const buyElectricity = async (req, res) => {
 
 		if (req?.userDomain === "live") {
 			if (
-				["chosen", "rpi", "husmo", "datastation", "datamesolution"]?.includes(
-					nameType
-				)
+				[
+					"chosen",
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"maskawasub",
+				]?.includes(nameType)
 			) {
 				let MeterType = 1;
 
@@ -659,6 +699,8 @@ export const buyElectricity = async (req, res) => {
 							  }/api/billpayment/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/billpayment/`
+							: nameType === "maskawasub"
+							? `https://maskawasub.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
 						{
 							disco_name: serviceID,
@@ -692,6 +734,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATAMESOLUTION_KEY
+										  }`
+										: nameType === "maskawasub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MASKAWASUB_KEY
 										  }`
 										: `Token ${
 												tokenBiller?.apiKey
