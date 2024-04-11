@@ -2861,6 +2861,8 @@ export const generateVirtualAccount = async (req, res) => {
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			findUser = await UserModel.findById(req?.user?._id);
 
+		var usecase = await UseCaseModel.find();
+
 		if (!findUser?.bvnNumber || !findUser?.ninNumber)
 			return ErrorResponse(
 				res,
