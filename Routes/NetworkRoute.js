@@ -17,6 +17,24 @@ import { client } from "../Server.js";
 
 let router = express.Router();
 
+export const DeleteCache = str => {
+	let getKeys = client?.keys(),
+		newK;
+
+	if (getKeys?.length > 0 && str) {
+		for (let k = 0; k < getKeys.length; k++) {
+			const element = getKeys[k];
+			if (element?.includes(str)) {
+				if (Array.isArray(newK)) newK?.push(element);
+				else newK = [element];
+			}
+		}
+		if (newK?.length > 0) {
+			let success = client.del(newK);
+		}
+	}
+};
+
 export const NetworkPermission = async (req, res, next) => {
 	try {
 		if (req?.user?.privilege !== "superadmin") {
@@ -46,7 +64,7 @@ router
 			let success = client.set(
 				`${req?.method}${req?.originalUrl}`,
 				main,
-				60 * 20
+				60 * 60
 			);
 
 			res.json(main);
@@ -120,6 +138,8 @@ router
 						return ErrorResponse(res, 400, error.message);
 					}
 				}
+
+				DeleteCache("GET/api/v1/network");
 
 				res.json({
 					msg: `Network ${name?.toUpperCase()} added`,
@@ -228,6 +248,8 @@ router
 
 				let newSet = await NetworkModel.findById(network);
 
+				DeleteCache("GET/api/v1/network");
+
 				res.json({
 					msg: `Network ${
 						name ? name : findNetwork?.name
@@ -275,6 +297,8 @@ router
 				await ContentModel.deleteMany({ reference: network }, { new: true });
 
 				await NetworkModel.findByIdAndDelete(network, { new: true });
+
+				DeleteCache("GET/api/v1/network");
 
 				res.json({
 					msg: `Network ${findNetwork?.name} deleted successfully`,
