@@ -3260,6 +3260,17 @@ export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
 		let today = moment(moment().subtract(2, "hours"));
 		let date = today.toISOString();
 
+		if (pender) {
+			let findExist = await WalletHistory.findOne({
+				user: req?.user?._id,
+				title: "wallet",
+				type: "debit",
+				usage: "linking",
+				description: `BVN/NIN Account Linking`,
+			});
+			if (findExist) return;
+		}
+
 		let wallet = await WalletModel.findOne({ user: req?.user?._id });
 		try {
 			var item_id = await getSerialNo(res, WalletHistory, "WH|W", {
@@ -3303,6 +3314,7 @@ export let AccountLinkingDebit = async (req, res, returnValue, pender) => {
 						available: Number(wallet?.available) - Number(returnValue),
 				  };
 		if (pender) update.pending_deficit = 0;
+		if (pender) update.pending_reason = "";
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 	} catch (error) {

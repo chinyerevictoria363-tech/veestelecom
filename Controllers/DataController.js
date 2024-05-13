@@ -1105,9 +1105,13 @@ export const buyDataBundle = async (req, res) => {
 		let activeDuplicate = "true";
 
 		if (
-			["Vickybest Telecom", "Yema Telecom", "Mel Data Services"]?.includes(
-				process.env.AGENT_ACCOUNT_NAME
-			)
+			[
+				"Vickybest Telecom",
+				"Yema Telecom",
+				"Mel Data Services",
+				"Teetop Digitals",
+				"TEETOP DIGITALS",
+			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
 
