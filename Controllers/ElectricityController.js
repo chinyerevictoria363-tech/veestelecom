@@ -217,6 +217,9 @@ export const buyElectricity = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vickybest")) {
+			nameType = "vickybest";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kemtech")) {
 			nameType = "kemtech";
 		}
@@ -246,6 +249,8 @@ export const buyElectricity = async (req, res) => {
 				"Mel Data Services",
 				"Teetop Digitals",
 				"TEETOP DIGITALS",
+				"Vee's Telecom",
+				"Bliz",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1397,7 +1402,13 @@ export const buyElectricity = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+				[
+					"teetop",
+					"honourworld",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(nameType)
 			) {
 				try {
 					let resOne = await axios.post(
@@ -1424,6 +1435,12 @@ export const buyElectricity = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.HONOURWORLD_API_KEY
 										  }`
+										: nameType === "vickybest"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.VICKYBEST_API_KEY
+										  }`
 										: nameType === "moavoxpay"
 										? `Bearer ${
 												tokenBiller?.apiKey
@@ -1441,6 +1458,8 @@ export const buyElectricity = async (req, res) => {
 							baseURL:
 								nameType === "teetop"
 									? process.env.TEETOP_API_ENDPOINT
+									: nameType === "vickybest"
+									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
 									: nameType === "moavoxpay"

@@ -253,6 +253,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("vickybest")) {
+			nameType = "vickybest";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("kemtech")) {
 			nameType = "kemtech";
 		}
@@ -1083,6 +1086,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vickybest")) {
+			nameType = "vickybest";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 			nameType = "moavoxpay";
 		}
@@ -1111,6 +1117,8 @@ export const buyDataBundle = async (req, res) => {
 				"Mel Data Services",
 				"Teetop Digitals",
 				"TEETOP DIGITALS",
+				"Vee's Telecom",
+				"Bliz",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -3101,7 +3109,7 @@ export const buyDataBundle = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+				["teetop", "honourworld", "moavoxpay", "kemtech", "vickybest"]?.includes(nameType)
 			) {
 				try {
 					let resOne = await axios.post(
@@ -3119,6 +3127,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.TEETOP_API_KEY
+										  }`
+										: nameType === "vickybest"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.VICKYBEST_API_KEY
 										  }`
 										: nameType === "honourworld"
 										? `Bearer ${
@@ -3143,6 +3157,8 @@ export const buyDataBundle = async (req, res) => {
 							baseURL:
 								nameType === "teetop"
 									? process.env.TEETOP_API_ENDPOINT
+									: nameType === "vickybest"
+									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
 									: nameType === "kemtech"
@@ -3840,6 +3856,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("teetop")) {
 			nameType = "teetop";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("vickybest")) {
+			nameType = "vickybest";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 			nameType = "moavoxpay";
 		}
@@ -4027,6 +4046,7 @@ export const scheduledUpdateProviderPrice = async () => {
 			returnedDataVtpass = [],
 			returnedDataHonour = [],
 			returnedDataMoavox = [],
+			returnedDataVickybest = [],
 			returnedDataTeetop = [];
 
 		let tokenBillerVtpass = await BillerModel.findOne({
@@ -4119,6 +4139,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				"Yema Telecom",
 				"Mel Data Services",
 				"Sprint Data",
+				"Bliz",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
@@ -4134,6 +4155,36 @@ export const scheduledUpdateProviderPrice = async () => {
 						}`,
 					},
 					baseURL: process?.env?.TEETOP_API_ENDPOINT,
+				});
+				returnedDataTeetop = [
+					...resData?.data?.data?.map(item => {
+						return { ...item, networkId: item?.name };
+					}),
+				];
+			} catch (error) {
+				let er = error?.response?.data?.message
+					? error?.response?.data?.message
+					: error?.message;
+				console.log({
+					errorAPI: error.response?.data,
+					message: error?.message,
+					er,
+				});
+			}
+		if (["Vee's Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+			try {
+				let tokenBillerTeetop = await BillerModel.findOne({
+					billerId: { $regex: "vickybest", $options: "i" },
+				});
+				var resData = await axios.get(`/data`, {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBillerTeetop?.apiKey
+								? tokenBillerTeetop?.apiKey
+								: process.env.VICKYBEST_API_KEY
+						}`,
+					},
+					baseURL: process?.env?.VICKYBEST_API_ENDPOINT,
 				});
 				returnedDataTeetop = [
 					...resData?.data?.data?.map(item => {
@@ -4812,6 +4863,43 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.price,
 							platform: "teetop",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price: findPlan2?.price || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.price || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("vickybest")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataTeetop?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.price,
+							platform: "vickybest",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

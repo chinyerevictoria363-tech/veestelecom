@@ -35,6 +35,8 @@ import {
 	getTeetopBalance,
 	getTeetopDataPlans,
 	getUzoBestPlans,
+	getVickyBalance,
+	getVickyDataPlans,
 	getVtpassBalance,
 	getVtpassDataPlans,
 	updateBiller,
@@ -285,6 +287,21 @@ router
 router
 	.route("/teetop/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getTeetopBalance);
+
+router
+	.route("/vickybest")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getVickyDataPlans
+	);
+
+router
+	.route("/vickybest/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVickyBalance);
 
 router
 	.route("/moavoxpay")

@@ -237,9 +237,13 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(
-					checkDSTV?.biller?.billerId?.toLowerCase()
-				)
+				[
+					"teetop",
+					"honourworld",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
@@ -460,9 +464,13 @@ export const getCablesPlan = async (req, res) => {
 				}
 			}
 			if (
-				["honourworld", "teetop", "moavoxpay", "kemtech"]?.includes(
-					checkGOTV?.biller?.billerId?.toLowerCase()
-				)
+				[
+					"honourworld",
+					"teetop",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
@@ -642,9 +650,13 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				["honourworld", "teetop", "moavoxpay", "kemtech"]?.includes(
-					checkSTARTV?.biller?.billerId?.toLowerCase()
-				)
+				[
+					"honourworld",
+					"teetop",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
@@ -1200,6 +1212,9 @@ export const buyCablesPlan = async (req, res) => {
 			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("teetop")) {
 				nameType = "teetop";
 			}
+			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vickybest")) {
+				nameType = "vickybest";
+			}
 			if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 				nameType = "moavoxpay";
 			}
@@ -1233,6 +1248,8 @@ export const buyCablesPlan = async (req, res) => {
 				"Mel Data Services",
 				"Teetop Digitals",
 				"TEETOP DIGITALS",
+				"Vee's Telecom",
+				"Bliz",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1386,6 +1403,7 @@ export const buyCablesPlan = async (req, res) => {
 				"moavoxpay",
 				"kemtech",
 				"clubkonnect",
+				"vickybest",
 			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
@@ -2934,7 +2952,13 @@ export const buyCablesPlan = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech"]?.includes(nameType)
+				[
+					"teetop",
+					"honourworld",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(nameType)
 			) {
 				try {
 					let resOne = await axios.post(
@@ -2954,6 +2978,12 @@ export const buyCablesPlan = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.TEETOP_API_KEY
+										  }`
+										: nameType === "vickybest"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.VICKYBEST_API_KEY
 										  }`
 										: nameType === "honourworld"
 										? `Bearer ${
@@ -2978,6 +3008,8 @@ export const buyCablesPlan = async (req, res) => {
 							baseURL:
 								nameType === "teetop"
 									? process.env.TEETOP_API_ENDPOINT
+									: nameType === "vickybest"
+									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? process.env.HONOURWORLD_API_ENDPOINT
 									: nameType === "kemtech"

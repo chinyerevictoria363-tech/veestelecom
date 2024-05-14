@@ -927,6 +927,7 @@ export const addBiller = async (req, res) => {
 				"clubkonnect",
 				"consultsms",
 				"maskawasub",
+				"vickybest"
 			],
 			checked = [],
 			checkedName = [];
@@ -2509,6 +2510,133 @@ export const getTeetopDataPlans = async (req, res) => {
 		console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Teetop data retrieved successfully",
+			data: {
+				cables: {
+					packages: {
+						dstv: resPackage?.data?.data?.dstv,
+						gotv: resPackage?.data?.data?.gotv,
+						startimes: resPackage?.data?.data?.startimes,
+					},
+				},
+				data: [
+					...resData?.data?.data?.map(item => {
+						return { ...item, networkId: item?.network };
+					}),
+				],
+			},
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 20
+		);
+
+		res.json(main);
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+export const getVickyBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "vickybest", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("/wallet/manage-wallet-balance", {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.VICKYBEST_API_KEY
+					}`,
+				},
+				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Vickybest balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getVickyDataPlans = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "vickybest", $options: "i" },
+		});
+
+		try {
+			var resPackage = await axios.get(`/cables`, {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.VICKYBEST_API_KEY
+					}`,
+				},
+				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+			});
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"vickybest"
+			);
+		}
+
+		try {
+			var resData = await axios.get(`/data`, {
+				headers: {
+					Authorization: `Bearer ${
+						tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.VICKYBEST_API_KEY
+					}`,
+				},
+				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+			});
+		} catch (error) {
+			console.log({ errorAPI: error.response?.data, message: error?.message });
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
+			return ErrorResponse(
+				res,
+				400,
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? "Service currently unavailable, try again later"
+					: er,
+				"vickybest"
+			);
+		}
+		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		let main = {
+			msg: "Vickybest data retrieved successfully",
 			data: {
 				cables: {
 					packages: {
