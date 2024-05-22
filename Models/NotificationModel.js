@@ -6,7 +6,7 @@ const { ObjectId } = mongoose.Schema;
 
 const NotificationSchema = new mongoose.Schema(
 	{
-		user: { type: ObjectId, ref: "User" },
+		user: { type: ObjectId, ref: "User", index: true },
 		recipients: {
 			type: [
 				{

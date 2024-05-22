@@ -20,11 +20,13 @@ const UserSchema = new mongoose.Schema(
 			type: String,
 			required: true,
 			trim: true,
+			index: true,
 		},
 		lastName: {
 			type: String,
 			required: true,
 			trim: true,
+			index: true,
 		},
 		email: {
 			unique: true,
@@ -76,12 +78,13 @@ const UserSchema = new mongoose.Schema(
 		privilege: {
 			type: String,
 			default: "user",
+			index: true,
 		},
 		role: {
 			type: String,
 			default: "",
 		},
-		isAdmin: { type: Boolean, default: false },
+		isAdmin: { type: Boolean, default: false, index: true },
 		gender: {
 			type: String,
 			default: "",
@@ -89,7 +92,7 @@ const UserSchema = new mongoose.Schema(
 		isVerified: { type: Boolean, default: false },
 		bio: { type: String, default: "", trim: true },
 		case: { type: String, default: "otp", trim: true },
-		statusText: { type: String, default: "pending", trim: true },
+		statusText: { type: String, default: "pending", trim: true, index: true },
 		status: {
 			type: Boolean,
 			default: false,

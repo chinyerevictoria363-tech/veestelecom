@@ -22,6 +22,7 @@ const AirtimeConverterSchema = new mongoose.Schema(
 		user: {
 			type: ObjectId,
 			ref: "User",
+			index: true,
 		},
 		domain: { type: String, default: "live" },
 		channel: { type: String, default: "auth" },

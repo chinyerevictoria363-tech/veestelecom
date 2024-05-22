@@ -14,6 +14,7 @@ const ReferralSchema = new mongoose.Schema(
 		referee: {
 			type: ObjectId,
 			ref: "User",
+			index: true,
 		},
 	},
 	{ timestamps: true }

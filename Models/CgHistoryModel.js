@@ -6,7 +6,7 @@ const { ObjectId } = mongoose.Schema;
 
 const CgHistorySchema = new mongoose.Schema(
 	{
-		type: { type: String, default: "debit" },
+		type: { type: String, default: "debit", index: true },
 		prevBalance: { type: Number, default: 0 },
 		balance: { type: Number, default: 0 },
 		amount: { type: Number, default: 0 },
@@ -15,8 +15,8 @@ const CgHistorySchema = new mongoose.Schema(
 		item_id: { type: String, default: "" },
 		transaction: { type: ObjectId, refPath: "transPath" },
 		transPath: { type: String, default: "Transaction" },
-		user: { type: ObjectId, ref: "User" },
-		usage: { type: String, default: "wallet" },
+		user: { type: ObjectId, ref: "User", index: true },
+		usage: { type: String, default: "wallet", index: true },
 		description: { type: String, default: "fund" },
 		title: { type: String, default: "cgwallet" },
 		case: { type: String, default: "auto" },

@@ -10,12 +10,13 @@ const BlacklistSchema = new mongoose.Schema(
 			type: String,
 			required: true,
 			trim: true,
-			uniqui: true,
+			unique: true,
 		},
 		type: {
 			type: String,
 			required: true,
 			trim: true,
+			index: true,
 		},
 		user: {
 			type: ObjectId,

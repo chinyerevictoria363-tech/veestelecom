@@ -18,7 +18,7 @@ const BonusSchema = new mongoose.Schema(
 		title: { type: String, required: true },
 		amount: { type: Number, required: true },
 		description: { type: String, default: "" },
-		type: { type: String, default: "credit" },
+		type: { type: String, default: "credit", index: true },
 		domain: { type: String, default: "live" },
 		channel: { type: String, default: "auth" },
 		category: { type: String, default: "all" },

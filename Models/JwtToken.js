@@ -5,13 +5,14 @@ const JwtTokenSchema = new mongoose.Schema(
 		user: {
 			type: String,
 			required: true,
+			index: true,
 		},
 		token: {
 			type: String,
 			required: true,
 		},
 		domain: { type: String, default: "live" },
-		channel: { type: String, default: "auth" },
+		channel: { type: String, default: "auth", index: true },
 		deviceProperties: { type: Object, default: null },
 	},
 	{ timestamps: true }

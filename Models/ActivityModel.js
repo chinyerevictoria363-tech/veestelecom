@@ -9,6 +9,7 @@ const ActivitySchema = new mongoose.Schema(
 		user: {
 			type: ObjectId,
 			ref: "User",
+			index: true,
 		},
 		message: {
 			type: String,
@@ -20,7 +21,7 @@ const ActivitySchema = new mongoose.Schema(
 		title: { type: String, default: "" },
 		deviceProperties: { type: Object, default: null },
 		data: { type: Object, default: null },
-		isAdmin: { type: Boolean, default: true },
+		isAdmin: { type: Boolean, default: true, index: true },
 	},
 	{ timestamps: true }
 );
