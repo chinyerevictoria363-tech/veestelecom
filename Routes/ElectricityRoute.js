@@ -21,6 +21,7 @@ import {
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
+import { MaximumLimiter } from "../Middlewares/RateLimiter.js";
 
 let router = express.Router();
 
@@ -80,6 +81,7 @@ router
 		UserActive,
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
+		MaximumLimiter,
 		[
 			check("type", "Meter Type is required").notEmpty(),
 			check("disco", "Disco type is required").notEmpty(),

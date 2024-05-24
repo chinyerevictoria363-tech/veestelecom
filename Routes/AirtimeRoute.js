@@ -24,6 +24,7 @@ import {
 import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
+import { MaximumLimiter } from "../Middlewares/RateLimiter.js";
 
 let router = express.Router();
 
@@ -52,6 +53,7 @@ router
 		UserActive,
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
+		MaximumLimiter,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("network", "Network is required").notEmpty(),
