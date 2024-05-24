@@ -1119,6 +1119,7 @@ export const buyDataBundle = async (req, res) => {
 				"TEETOP DIGITALS",
 				"Vee's Telecom",
 				"Bliz",
+				"Allbrite Digitals",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -4140,6 +4141,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				"Mel Data Services",
 				"Sprint Data",
 				"Bliz",
+				"Allbrite Digitals",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
