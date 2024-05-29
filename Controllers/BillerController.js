@@ -379,12 +379,15 @@ export const getVtpassDataPlans = async (req, res) => {
 				var resp = await axios.get(url, {
 					headers: {
 						"api-key": `${
-							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
 						}`,
 						"public-key": `${
 							tokenBiller?.apiKey
 								? tokenBiller?.thirdApiKey
-								: process.env.VTPASS_PUBLIC_KEY
+								: process.env.VTPASS_PUBLIC_KEY ||
+								  process.env.TEMP_VTPASS_PUBLIC_KEY
 						}`,
 					},
 				});
@@ -422,7 +425,9 @@ export const getVtpassDataPlans = async (req, res) => {
 				var resp = await axios.get(url, {
 					headers: {
 						"api-key": `${
-							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
 						}`,
 						"public-key": `${
 							tokenBiller?.apiKey
