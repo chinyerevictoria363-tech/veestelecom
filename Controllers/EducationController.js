@@ -2019,12 +2019,13 @@ export const validateEducationID = async (req, res) => {
 							"api-key": `${
 								tokenBiller?.apiKey
 									? tokenBiller?.apiKey
-									: process.env.VTPASS_KEY
+									: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
 							}`,
 							"secret-key": `${
 								tokenBiller?.apiKey
 									? tokenBiller?.secondApiKey
-									: process.env.VTPASS_SECRET_KEY
+									: process.env.VTPASS_SECRET_KEY ||
+									  process.env.TEMP_VTPASS_SECRET_KEY
 							}`,
 						},
 					});
