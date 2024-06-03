@@ -26,6 +26,7 @@ import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { manageWebhookCalls } from "./TransactionController.js";
 import { DeleteData } from "./AirtimeController.js";
 import BlacklistModel from "../Models/BlacklistModel.js";
+import { mailProcessUser } from "./UserController.js";
 
 let currentUsers = [];
 
@@ -3110,7 +3111,13 @@ export const buyDataBundle = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech", "vickybest"]?.includes(nameType)
+				[
+					"teetop",
+					"honourworld",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(nameType)
 			) {
 				try {
 					let resOne = await axios.post(
@@ -5743,6 +5750,21 @@ export const VtpassWebhookUpdate = async (req, res) => {
 				});
 			}
 			await manageWebhookCalls(findTransaction?.user, findTransaction?._id);
+		}
+
+		try {
+			let mailSend = await mailProcessUser({
+				message: `${data}`,
+				type: "notification",
+				email: "bimatech4ever@gmail.com",
+				subject: "VTPass Webhook",
+			});
+
+			if (!mailSend && typeof mailSend !== "undefined") {
+				console.log("mailing vtpass webhook");
+			}
+		} catch (error) {
+			console.log({ error: error.message }, "mailing vtpass webhook");
 		}
 
 		res.json({ response: "success" });

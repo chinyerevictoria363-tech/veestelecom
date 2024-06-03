@@ -35,9 +35,15 @@ export let deleteAllFunc = async () => {
 
 		await TransactionModel.deleteMany(find2);
 		if (
-			!["Kemtech Enterprises", "Mel Data Services"]?.includes(
-				process.env.AGENT_ACCOUNT_NAME
-			)
+			![
+				"Kemtech Enterprises",
+				"Mel Data Services",
+				"Vickybest Telecom",
+				"Yema Telecom",
+				"Vee's Telecom",
+				"Bliz",
+				"Allbrite Digitals",
+			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			await WalletHistory.deleteMany(find);
 		await ActivityModel.deleteMany(find);
@@ -92,22 +98,22 @@ export let deleteAllFuncWeekly = async () => {
 			{ transactions: findTrans?.length },
 			{ login: findLogin?.length }
 		);
-		// if (
-		// 	["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-		// 		process.env.AGENT_ACCOUNT_NAME
-		// 	)
-		// ) {
-		// 	let today = moment(moment().subtract(1.5, "months"));
-		// 	let date = today.toISOString();
-		// 	let find = {
-		// 		createdAt: {
-		// 			$lte: date,
-		// 		},
-		// 	};
-		// 	let findTrans2 = await TransactionModel.find(find);
-		// 	await TransactionModel.deleteMany(find);
-		// 	console.log("Done", { transactions: findTrans2?.length });
-		// }
+		if (
+			["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		) {
+			let today = moment(moment().subtract(2, "months"));
+			let date = today.toISOString();
+			let find = {
+				createdAt: {
+					$lte: date,
+				},
+			};
+			let findTrans2 = await TransactionModel.find(find);
+			await TransactionModel.deleteMany(find);
+			console.log("Done", { transactions: findTrans2?.length });
+		}
 	} catch (error) {
 		console.log({ error: error?.message });
 	}

@@ -45,7 +45,6 @@ import NotificationRoute from "./Routes/NotificationRoute.js";
 import ActivityRoute, {
 	deleteAllFunc,
 	deleteAllFuncWeekly,
-	// deleteAllFuncWeekly,
 } from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
@@ -105,6 +104,10 @@ if (!process.env.MY_ENV_SKIPPED) {
 			"Vickybest Telecom",
 			"Kemtech Enterprises",
 			"Mel Data Services",
+			"Yema Telecom",
+			"Vee's Telecom",
+			"Bliz",
+			"Allbrite Digitals",
 		]?.includes(process.env.AGENT_ACCOUNT_NAME)
 	) {
 		schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
