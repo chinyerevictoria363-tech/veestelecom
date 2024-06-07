@@ -3407,7 +3407,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		if (req?.userDomain === "live")
-			if (!resBuy && !dataRes?.code) {
+			if (!resBuy || !dataRes?.code || dataRes?.code === 300) {
 				if (walletType === "CG_WALLET" && req?.userDomain === "live") {
 					findCgWallet = await CgBalanceModel.findOne({
 						user: req?.user?._id,
