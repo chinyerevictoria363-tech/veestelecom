@@ -26,7 +26,7 @@ import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { manageWebhookCalls } from "./TransactionController.js";
 import { DeleteData } from "./AirtimeController.js";
 import BlacklistModel from "../Models/BlacklistModel.js";
-import { mailProcessUser } from "./UserController.js";
+// import { mailProcessUser } from "./UserController.js";
 
 let currentUsers = [];
 
@@ -5757,20 +5757,20 @@ export const VtpassWebhookUpdate = async (req, res) => {
 			await manageWebhookCalls(findTransaction?.user, findTransaction?._id);
 		}
 
-		try {
-			let mailSend = await mailProcessUser({
-				message: `${req?.body?.data?.requestId}`,
-				type: "notification",
-				email: "bimatech4ever@gmail.com",
-				subject: "VTPass Webhook",
-			});
+		// try {
+		// 	let mailSend = await mailProcessUser({
+		// 		message: `${req?.body?.data?.requestId}`,
+		// 		type: "notification",
+		// 		email: "bimatech4ever@gmail.com",
+		// 		subject: "VTPass Webhook",
+		// 	});
 
-			if (!mailSend && typeof mailSend !== "undefined") {
-				console.log("mailing vtpass webhook");
-			}
-		} catch (error) {
-			console.log({ error: error.message }, "mailing vtpass webhook");
-		}
+		// 	if (!mailSend && typeof mailSend !== "undefined") {
+		// 		console.log("mailing vtpass webhook");
+		// 	}
+		// } catch (error) {
+		// 	console.log({ error: error.message }, "mailing vtpass webhook");
+		// }
 
 		res.json({ response: "success" });
 	} catch (error) {
