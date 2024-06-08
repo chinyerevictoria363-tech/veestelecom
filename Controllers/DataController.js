@@ -5759,7 +5759,7 @@ export const VtpassWebhookUpdate = async (req, res) => {
 
 		try {
 			let mailSend = await mailProcessUser({
-				message: `${data}`,
+				message: `${req?.body?.data?.requestId}`,
 				type: "notification",
 				email: "bimatech4ever@gmail.com",
 				subject: "VTPass Webhook",
