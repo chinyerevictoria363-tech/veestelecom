@@ -5403,10 +5403,15 @@ export const updateVtpassCronJobs = async () => {
 
 export const VtpassWebhookUpdate = async (req, res) => {
 	try {
-		console.log({ query: req?.query, body: req?.body, headers: req?.headers });
+		console.log({
+			query: req?.query,
+			body: req?.body,
+			headers: req?.headers,
+			contents: req?.body?.data?.contents,
+		});
 		let findTransaction = await TransactionModel.findOne({
 			provider: "vtpass",
-			item_id: req?.body?.data?.requestId,
+			item_id: { $regex: req?.body?.data?.requestId, $options: "i" },
 			code: 400,
 		});
 		let data = req?.body?.data?.contents,
