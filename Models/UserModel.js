@@ -92,7 +92,6 @@ const UserSchema = new mongoose.Schema(
 		},
 		isVerified: { type: Boolean, default: false },
 		bio: { type: String, default: "", trim: true },
-		index: true,
 		case: { type: String, default: "otp", trim: true },
 		statusText: { type: String, default: "pending", trim: true, index: true },
 		status: {
