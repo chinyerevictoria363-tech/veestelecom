@@ -4113,7 +4113,6 @@ export const scheduledUpdateProviderPrice = async () => {
 			returnedDataHonour = [],
 			returnedDataMoavox = [],
 			returnedDataVickybest = [],
-			returnedDataRossyTechs = [],
 			returnedDataTeetop = [];
 
 		let tokenBillerVtpass = await BillerModel.findOne({
