@@ -29,6 +29,8 @@ import {
 	getOgdamsDataPlans,
 	getRingoBalance,
 	getRingoDataPlans,
+	getRossyTechsBalance,
+	getRossyTechsPlans,
 	getRPIBalance,
 	getRPIPlans,
 	getSMEPlugPlans,
@@ -219,6 +221,27 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getDataStationBalance
+	);
+
+router
+	.route("/rossytechs")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getRossyTechsPlans
+	);
+
+router
+	.route("/rossytechs/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getRossyTechsBalance
 	);
 
 router

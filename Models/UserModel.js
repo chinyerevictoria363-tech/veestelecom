@@ -65,6 +65,7 @@ const UserSchema = new mongoose.Schema(
 		token: {
 			type: String,
 			default: "",
+			index: true,
 		},
 		avatar: {
 			type: ObjectId,
@@ -91,19 +92,23 @@ const UserSchema = new mongoose.Schema(
 		},
 		isVerified: { type: Boolean, default: false },
 		bio: { type: String, default: "", trim: true },
+		index: true,
 		case: { type: String, default: "otp", trim: true },
 		statusText: { type: String, default: "pending", trim: true, index: true },
 		status: {
 			type: Boolean,
 			default: false,
+			index: true,
 		},
 		ninNumber: {
 			type: String,
 			trim: true,
+			index: true,
 		},
 		bvnNumber: {
 			type: String,
 			trim: true,
+			index: true,
 		},
 	},
 	{ timestamps: true }

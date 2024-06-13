@@ -193,7 +193,7 @@ export const buyElectricity = async (req, res) => {
 			}
 		}
 
-		let nameType = "datastation",
+		let nameType = "",
 			resBuy,
 			dataRes;
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
@@ -410,6 +410,42 @@ export const buyElectricity = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on datamesolution account",
+					},
+				]);
+		}
+
+		if (nameType === "rossytechs") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "rossytechs", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(`https://rossytechs.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.ROSSYTECHS_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on rossytechs account",
 					},
 				]);
 		}
@@ -650,6 +686,7 @@ export const buyElectricity = async (req, res) => {
 					"datastation",
 					"datamesolution",
 					"maskawasub",
+					"rossytechs",
 				]?.includes(nameType)
 			) {
 				let MeterType = 1;
@@ -709,6 +746,8 @@ export const buyElectricity = async (req, res) => {
 							  }/api/billpayment/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/billpayment/`
+							: nameType === "rossytechs"
+							? `https://rossytechs.com/api/billpayment/`
 							: nameType === "maskawasub"
 							? `https://maskawasub.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
@@ -738,6 +777,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "rossytechs"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.ROSSYTECHS_KEY
 										  }`
 										: nameType === "datamesolution"
 										? `Token ${

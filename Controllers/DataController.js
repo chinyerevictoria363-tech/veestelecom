@@ -236,6 +236,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
+			nameType = "rossytechs";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
@@ -301,7 +304,7 @@ export const addDataBundle = async (req, res) => {
 				"datastation",
 				"datamesolution",
 				"clubkonnect",
-				"maskawasub",
+				"maskawasub","rossytechs"
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -1073,6 +1076,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
+			nameType = "rossytechs";
+		}
 		if (
 			findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
 		) {
@@ -1362,6 +1368,45 @@ export const buyDataBundle = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on datastation account",
+					},
+				]);
+		}
+		
+		if (nameType === "rossytechs") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "rossytechs", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://rossytechs.com/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.ROSSYTECHS_KEY
+							}`,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on rossytechs account",
 					},
 				]);
 		}
@@ -1908,6 +1953,7 @@ export const buyDataBundle = async (req, res) => {
 					"datastation",
 					"datamesolution",
 					"maskawasub",
+					"rossytechs"
 				]?.includes(nameType)
 			) {
 				try {
@@ -1922,6 +1968,8 @@ export const buyDataBundle = async (req, res) => {
 							  }/api/data/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/data/`
+							: nameType === "rossytechs"
+							? `https://rossytechs.com/api/data/`
 							: nameType === "maskawasub"
 							? `https://maskawasub.com/api/data/`
 							: `https://www.rpidatang.com/api/data/`,
@@ -1951,6 +1999,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "rossytechs"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.ROSSYTECHS_KEY
 										  }`
 										: nameType === "datamesolution"
 										? `Token ${
@@ -3855,6 +3909,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
+			nameType = "rossytechs";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
@@ -3912,6 +3969,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"datamesolution",
 				"clubkonnect",
 				"maskawasub",
+				"rossytechs"
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -4055,6 +4113,7 @@ export const scheduledUpdateProviderPrice = async () => {
 			returnedDataHonour = [],
 			returnedDataMoavox = [],
 			returnedDataVickybest = [],
+			returnedDataRossyTechs = [],
 			returnedDataTeetop = [];
 
 		let tokenBillerVtpass = await BillerModel.findOne({
@@ -4182,20 +4241,20 @@ export const scheduledUpdateProviderPrice = async () => {
 			}
 		if (["Vee's Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
 			try {
-				let tokenBillerTeetop = await BillerModel.findOne({
+				let tokenBillerVickybest = await BillerModel.findOne({
 					billerId: { $regex: "vickybest", $options: "i" },
 				});
 				var resData = await axios.get(`/data`, {
 					headers: {
 						Authorization: `Bearer ${
-							tokenBillerTeetop?.apiKey
-								? tokenBillerTeetop?.apiKey
+							tokenBillerVickybest?.apiKey
+								? tokenBillerVickybest?.apiKey
 								: process.env.VICKYBEST_API_KEY
 						}`,
 					},
 					baseURL: process?.env?.VICKYBEST_API_ENDPOINT,
 				});
-				returnedDataTeetop = [
+				returnedDataVickybest = [
 					...resData?.data?.data?.map(item => {
 						return { ...item, networkId: item?.name };
 					}),
@@ -4429,6 +4488,97 @@ export const scheduledUpdateProviderPrice = async () => {
 				...returnedDataStation?.glo,
 				...returnedDataStation?.airtel,
 				...returnedDataStation?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
+		let tokenBillerRossyTechs = await BillerModel.findOne({
+			billerId: { $regex: "rossytechs", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+					`https://rossytechs.com/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBillerRossyTechs?.apiKey
+									? tokenBillerRossyTechs?.apiKey
+									: process.env.ROSSYTECHS_KEY
+							}`,
+						},
+					}
+				),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedDataRossyTechs = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedDataRossyTechs = {
+					...returnedDataRossyTechs,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedDataRossyTechs = {
+					...returnedDataRossyTechs,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedDataRossyTechs = {
+					...returnedDataRossyTechs,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedDataRossyTechs = {
+					...returnedDataRossyTechs,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedDataRossyTechs = [
+				...returnedDataRossyTechs?.mtn,
+				...returnedDataRossyTechs?.glo,
+				...returnedDataRossyTechs?.airtel,
+				...returnedDataRossyTechs?.["9mobile"],
 			];
 		} catch (error) {
 			console.log(error.message);
@@ -4816,6 +4966,44 @@ export const scheduledUpdateProviderPrice = async () => {
 					}
 				}
 			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("rossytechs")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataRossyTechs?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "rossytechs",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
 
 			if (allDataPrices?.[al]?.biller?.billerId?.includes("moavoxpay")) {
 				let dataPlan = await DataBundleModel.findById(
@@ -4895,7 +5083,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				let dataPlan = await DataBundleModel.findById(
 					allDataPrices?.[al]?.dataplan
 				);
-				let findPlan2 = returnedDataTeetop?.find(
+				let findPlan2 = returnedDataVickybest?.find(
 					item =>
 						allDataPrices?.[al]?.providerNetworkId?.toString() ===
 							item?.networkId?.toString() &&
