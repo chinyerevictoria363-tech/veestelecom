@@ -38,7 +38,7 @@ export let deleteAllFunc = async () => {
 			![
 				"Kemtech Enterprises",
 				"Mel Data Services",
-				"Vickybest Telecom",
+				// "Vickybest Telecom",
 				"Yema Telecom",
 				"Vee's Telecom",
 				"Bliz",
@@ -79,20 +79,20 @@ export let deleteAllFuncWeekly = async () => {
 				message: { $in: ["Successful Login", "Successful Logout"] },
 			};
 		let findTrans = await TransactionModel.find(find2);
-		// let findNotWallet = await WalletHistory.find(find);
+		let findNotWallet = await WalletHistory.find(find);
 		let findActivity = await ActivityModel.find(find3);
 		let findNotifications = await NotificationModel.find(find);
 		let findLogin = await LoginModel.find(find);
 
 		await TransactionModel.deleteMany(find2);
-		// await WalletHistory.deleteMany(find);
+		await WalletHistory.deleteMany(find);
 		await ActivityModel.deleteMany(find3);
 		await NotificationModel.deleteMany(find);
 		await LoginModel.deleteMany(find);
 
 		console.log(
 			"Done",
-			// { wallet: findNotWallet?.length },
+			{ wallet: findNotWallet?.length },
 			{ activity: findActivity?.length },
 			{ notifications: findNotifications?.length },
 			{ transactions: findTrans?.length },
@@ -110,9 +110,30 @@ export let deleteAllFuncWeekly = async () => {
 					$lte: date,
 				},
 			};
-			let findTrans2 = await TransactionModel.find(find);
-			await TransactionModel.deleteMany(find);
-			console.log("Done", { transactions: findTrans2?.length });
+			let findTrans2 = await TransactionModel.find({
+					...find,
+					code: { $nin: [400] },
+				}),
+				findWallet2;
+			await TransactionModel.deleteMany({ ...find, code: { $nin: [400] } });
+			if (
+				["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+					process?.env?.AGENT_ACCOUNT_NAME
+				)
+			) {
+				findWallet2 = await WalletHistory.find({
+					...find,
+					transaction: { $in: findTrans2?.map(it => it?._id) },
+				});
+				await WalletHistory.deleteMany({
+					...find,
+					transaction: { $in: findTrans2?.map(it => it?._id) },
+				});
+			}
+			console.log("Done", {
+				transactions: findTrans2?.length,
+				wallet: findWallet2?.length,
+			});
 		}
 	} catch (error) {
 		console.log({ error: error?.message });

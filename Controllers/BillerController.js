@@ -1991,18 +1991,15 @@ export const getRossyTechsPlans = async (req, res) => {
 			billerId: { $regex: "rossytechs", $options: "i" },
 		});
 		try {
-			var resp = await axios.get(
-					`https://rossytechs.com.ng/api/user`,
-					{
-						headers: {
-							Authorization: `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.ROSSYTECHS_KEY
-							}`,
-						},
-					}
-				),
+			var resp = await axios.get(`https://rossytechs.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.ROSSYTECHS_KEY
+						}`,
+					},
+				}),
 				data = resp?.data?.data ? resp?.data?.data : resp?.data,
 				returnedData = {},
 				returnedExam = [],
