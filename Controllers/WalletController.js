@@ -7744,3 +7744,111 @@ export const getCommissionStat = async (req, res) => {
 		});
 	}
 };
+
+export const updateVirtualAccount = async (req, res) => {
+	try {
+		let find = {};
+		if (req?.query?.wallet_id)
+			find = {
+				wallet_id: { $in: [req?.query?.wallet_id] },
+			};
+
+		var wallets = await WalletModel.find(find);
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "monnify", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
+			billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+
+		console.log({ tokenBiller });
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		let data = {
+			getAllAvailableBanks: true,
+		};
+		try {
+			var resAuth = await axios.post(
+				`/api/v1/auth/login`,
+				{},
+				{
+					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					auth: {
+						username: billerApi,
+						password: billerKey,
+					},
+				}
+			);
+		} catch (error) {
+			console.log({ error: error.message });
+			console.log({ errorAPIMonnify: error.response?.data });
+			return ErrorResponse(
+				res,
+				400,
+				error?.response?.data?.error_description
+					? error?.response?.data?.error_description
+					: error?.message
+			);
+		}
+		for (let w = 0; w < wallets?.length; w++) {
+			const wallet = wallets?.[w];
+
+			try {
+				var resMon = await axios.put(
+					`/api/v1/bank-transfer/reserved-accounts/add-linked-accounts/${wallet?.wallet_id}`,
+					data,
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: {
+							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+						},
+					}
+				);
+				// if (resMon?.data?.responseBody)
+				// 	await WalletModel.findByIdAndUpdate(wallet?._id, {
+				// 		monnifyAccount: resMon?.data?.responseBody,
+				// 	});
+				console.log(
+					{
+						response: resMon?.data?.responseBody,
+						previous: wallet?.monnifyAccount,
+					},
+					wallet?.wallet_id
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIMonnify: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.responseMessage
+						? error?.response?.data?.responseMessage
+						: error?.message
+				);
+			}
+		}
+
+		res.status(201).json({
+			msg: `Virtual account successfully generated`,
+			data: req?.query?.wallet_id
+				? {
+						response: resMon?.data?.responseBody,
+						previous: wallets?.[0]?.monnifyAccount,
+						wallet: wallets?.[0]?.wallet_id,
+				  }
+				: null,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

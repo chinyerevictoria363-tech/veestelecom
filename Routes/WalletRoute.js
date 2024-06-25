@@ -37,6 +37,7 @@ import {
 	setWalletPin,
 	transferFund,
 	updateManualApproval,
+	updateVirtualAccount,
 	verifyBudpay,
 	WebhookBudpay,
 	WebhookFlutterwave,
@@ -47,6 +48,7 @@ import {
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
+	UserAuthNonNecessary,
 	UserAuthSouceNecessary,
 	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
@@ -424,6 +426,7 @@ router
 
 router
 	.route("/generate-virtual-account")
+	.get(UserAuthNonNecessary, updateVirtualAccount)
 	.post(
 		UserAuth,
 		UserActive,

@@ -270,7 +270,8 @@ export const buyAirtime = async (req, res) => {
 				"TEETOP DIGITALS",
 				"Vee's Telecom",
 				"Bliz",
-				"Allbrite Digitals"
+				"Allbrite Digitals",
+				"Noney Data Plug",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";

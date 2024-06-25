@@ -1127,6 +1127,7 @@ export const buyDataBundle = async (req, res) => {
 				"Vee's Telecom",
 				"Bliz",
 				"Allbrite Digitals",
+				"Noney Data Plug",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1371,24 +1372,21 @@ export const buyDataBundle = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "rossytechs") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "rossytechs", $options: "i" },
 			});
 			try {
-				var resp = await axios.get(
-					`https://rossytechs.com/api/user`,
-					{
-						headers: {
-							Authorization: `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.ROSSYTECHS_KEY
-							}`,
-						},
-					}
-				);
+				var resp = await axios.get(`https://rossytechs.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.ROSSYTECHS_KEY
+						}`,
+					},
+				});
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {
@@ -1953,7 +1951,7 @@ export const buyDataBundle = async (req, res) => {
 					"datastation",
 					"datamesolution",
 					"maskawasub",
-					"rossytechs"
+					"rossytechs",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3969,7 +3967,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"datamesolution",
 				"clubkonnect",
 				"maskawasub",
-				"rossytechs"
+				"rossytechs",
 			]?.includes(nameType)
 				? data?.all
 				: data;
@@ -4207,6 +4205,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				"Sprint Data",
 				"Bliz",
 				"Allbrite Digitals",
+				"Noney Data Plug",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
@@ -4495,18 +4494,15 @@ export const scheduledUpdateProviderPrice = async () => {
 			billerId: { $regex: "rossytechs", $options: "i" },
 		});
 		try {
-			var resp = await axios.get(
-					`https://rossytechs.com/api/user`,
-					{
-						headers: {
-							Authorization: `Token ${
-								tokenBillerRossyTechs?.apiKey
-									? tokenBillerRossyTechs?.apiKey
-									: process.env.ROSSYTECHS_KEY
-							}`,
-						},
-					}
-				),
+			var resp = await axios.get(`https://rossytechs.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerRossyTechs?.apiKey
+								? tokenBillerRossyTechs?.apiKey
+								: process.env.ROSSYTECHS_KEY
+						}`,
+					},
+				}),
 				data = resp?.data?.data ? resp?.data?.data : resp?.data,
 				returnedDataRossyTechs = {},
 				dataPLan = data?.Dataplans;

@@ -1255,6 +1255,7 @@ export const buyCablesPlan = async (req, res) => {
 				"Vee's Telecom",
 				"Bliz",
 				"Allbrite Digitals",
+				"Noney Data Plug",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
