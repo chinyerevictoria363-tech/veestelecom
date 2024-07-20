@@ -43,7 +43,8 @@ export const getWalletHistory = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		let { type, user, search, general, startDate, endDate } = req?.query;
+		let { type, user, search, general, startDate, endDate, authorizer } =
+			req?.query;
 
 		req.query = {
 			...req?.query,
@@ -71,6 +72,22 @@ export const getWalletHistory = async (req, res) => {
 				user: req?.user?._id,
 			};
 		}
+
+		if (authorizer)
+			if (req?.user?.isAdmin && req?.userAuth === "webadmin") {
+				find = {
+					...find,
+					$or: [
+						{
+							authorizer,
+						},
+						{
+							user: authorizer,
+						},
+					],
+				};
+				delete find.user;
+			}
 
 		if (type && type !== "all") {
 			if (!user) {
@@ -4485,6 +4502,8 @@ export const giveBonus = async (req, res) => {
 				"topuser",
 				"user",
 				"marketer",
+				"standalone",
+				"customer-care",
 			];
 
 			if (!CategoryArr?.includes(category))
@@ -4657,6 +4676,8 @@ export const debitBonus = async (req, res) => {
 				"topuser",
 				"user",
 				"marketer",
+				"standalone",
+				"customer-care",
 			];
 
 			if (!CategoryArr?.includes(category))
@@ -7801,9 +7822,10 @@ export const updateVirtualAccount = async (req, res) => {
 			const wallet = wallets?.[w];
 
 			try {
-				var resMon = await axios.put(
-					`/api/v1/bank-transfer/reserved-accounts/add-linked-accounts/${wallet?.wallet_id}`,
-					data,
+				var resMon = await axios.get(
+					`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
+					// `/api/v1/bank-transfer/reserved-accounts/add-linked-accounts/${wallet?.wallet_id}`,
+					// data,
 					{
 						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
 						headers: {

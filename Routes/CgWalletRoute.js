@@ -667,7 +667,7 @@ router
 
 				let checkCgWalletUser = await UserModel.findOne({
 					_id: user,
-					privilege: { $in: ["reseller", "topuser", "agent"] },
+					privilege: { $in: ["reseller", "topuser", "agent", "standalone"] },
 				});
 				if (!checkCgWalletUser) {
 					return ErrorResponse(res, 404, "User not found", "user");
@@ -843,7 +843,7 @@ router
 
 				let checkCgWalletUser = await UserModel.findOne({
 					_id: user,
-					privilege: { $in: ["reseller", "topuser", "agent"] },
+					privilege: { $in: ["reseller", "topuser", "agent", "standalone"] },
 				});
 				if (!checkCgWalletUser) {
 					return ErrorResponse(res, 404, "User not found", "user");

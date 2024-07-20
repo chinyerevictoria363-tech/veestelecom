@@ -1716,6 +1716,7 @@ export const getUsers = async (req, res) => {
 			"user",
 			"marketer",
 			"customer-care",
+			"standalone"
 		];
 
 		if (!typeArr?.includes(type))
@@ -1944,6 +1945,7 @@ export const getUserTotalAmount = async (req, res) => {
 			"user",
 			"marketer",
 			"customer-care",
+			"standalone"
 		];
 
 		if (!typeArr?.includes(type))
@@ -2622,7 +2624,7 @@ export const switchUserAgentUser = async (req, res) => {
 
 		let { user } = req?.params,
 			{ type } = req?.query,
-			typeArr = ["user", "reseller", "topuser"];
+			typeArr = ["user", "reseller", "topuser", 'standalone'];
 
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 400, null, null, [

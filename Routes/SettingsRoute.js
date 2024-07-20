@@ -68,6 +68,9 @@ router
 					electricityResellerCommission,
 					educationResellerCommission,
 					cablesResellerCommission,
+					electricityStandaloneCommission,
+					educationStandaloneCommission,
+					cablesStandaloneCommission,
 					mobile9Commission,
 					airtelCommission,
 					gloCommission,
@@ -76,6 +79,10 @@ router
 					airtelResellerCommission,
 					gloResellerCommission,
 					mtnResellerCommission,
+					mobile9StandaloneCommission,
+					airtelStandaloneCommission,
+					gloStandaloneCommission,
+					mtnStandaloneCommission,
 					mobile9CardCommission,
 					airtelCardCommission,
 					gloCardCommission,
@@ -84,6 +91,10 @@ router
 					airtelCardResellerCommission,
 					gloCardResellerCommission,
 					mtnCardResellerCommission,
+					mobile9CardStandaloneCommission,
+					airtelCardStandaloneCommission,
+					gloCardStandaloneCommission,
+					mtnCardStandaloneCommission,
 					minimumDeposit,
 					bulkSMSCharge,
 				} = req.body;
@@ -108,75 +119,77 @@ router
 				await SettingsModel.findOneAndUpdate(
 					{ _id: newSet?._id },
 					{
-						electricityCommission: electricityCommission
-							? electricityCommission
-							: newSet?.electricityCommission,
-						educationCommission: educationCommission
-							? educationCommission
-							: newSet?.educationCommission,
-						cablesCommission: cablesCommission
-							? cablesCommission
-							: newSet?.cablesCommission,
-						electricityResellerCommission: electricityResellerCommission
-							? electricityResellerCommission
-							: newSet?.electricityResellerCommission,
-						educationResellerCommission: educationResellerCommission
-							? educationResellerCommission
-							: newSet?.educationResellerCommission,
-						cablesResellerCommission: cablesResellerCommission
-							? cablesResellerCommission
-							: newSet?.cablesResellerCommission,
-						mobile9Commission: mobile9Commission
-							? mobile9Commission
-							: newSet?.mobile9Commission,
-						airtelCommission: airtelCommission
-							? airtelCommission
-							: newSet?.airtelCommission,
-						gloCommission: gloCommission
-							? gloCommission
-							: newSet?.gloCommission,
-						mtnCommission: mtnCommission
-							? mtnCommission
-							: newSet?.mtnCommission,
-						mobile9ResellerCommission: mobile9ResellerCommission
-							? mobile9ResellerCommission
-							: newSet?.mobile9ResellerCommission,
-						airtelResellerCommission: airtelResellerCommission
-							? airtelResellerCommission
-							: newSet?.airtelResellerCommission,
-						gloResellerCommission: gloResellerCommission
-							? gloResellerCommission
-							: newSet?.gloResellerCommission,
-						mtnResellerCommission: mtnResellerCommission
-							? mtnResellerCommission
-							: newSet?.mtnResellerCommission,
-						minimumDeposit: minimumDeposit
-							? minimumDeposit
-							: newSet?.minimumDeposit,
-						mobile9CardCommission: mobile9CardCommission
-							? mobile9CardCommission
-							: newSet?.mobile9CardCommission,
-						airtelCardCommission: airtelCardCommission
-							? airtelCardCommission
-							: newSet?.airtelCardCommission,
-						gloCardCommission: gloCardCommission
-							? gloCardCommission
-							: newSet?.gloCardCommission,
-						mtnCardCommission: mtnCardCommission
-							? mtnCardCommission
-							: newSet?.mtnCardCommission,
-						mobile9CardResellerCommission: mobile9CardResellerCommission
-							? mobile9CardResellerCommission
-							: newSet?.mobile9CardResellerCommission,
-						airtelCardResellerCommission: airtelCardResellerCommission
-							? airtelCardResellerCommission
-							: newSet?.airtelCardResellerCommission,
-						gloCardResellerCommission: gloCardResellerCommission
-							? gloCardResellerCommission
-							: newSet?.gloCardResellerCommission,
-						mtnCardResellerCommission: mtnCardResellerCommission
-							? mtnCardResellerCommission
-							: newSet?.mtnCardResellerCommission,
+						electricityCommission:
+							electricityCommission || newSet?.electricityCommission,
+						educationCommission:
+							educationCommission || newSet?.educationCommission,
+						cablesCommission: cablesCommission || newSet?.cablesCommission,
+						electricityResellerCommission:
+							electricityResellerCommission ||
+							newSet?.electricityResellerCommission,
+						educationResellerCommission:
+							educationResellerCommission ||
+							newSet?.educationResellerCommission,
+						cablesResellerCommission:
+							cablesResellerCommission || newSet?.cablesResellerCommission,
+						electricityStandaloneCommission:
+							electricityStandaloneCommission ||
+							newSet?.electricityStandaloneCommission,
+						educationStandaloneCommission:
+							educationStandaloneCommission ||
+							newSet?.educationStandaloneCommission,
+						cablesStandaloneCommission:
+							cablesStandaloneCommission || newSet?.cablesStandaloneCommission,
+						mobile9Commission: mobile9Commission || newSet?.mobile9Commission,
+						airtelCommission: airtelCommission || newSet?.airtelCommission,
+						gloCommission: gloCommission || newSet?.gloCommission,
+						mtnCommission: mtnCommission || newSet?.mtnCommission,
+						mobile9ResellerCommission:
+							mobile9ResellerCommission || newSet?.mobile9ResellerCommission,
+						airtelResellerCommission:
+							airtelResellerCommission || newSet?.airtelResellerCommission,
+						gloResellerCommission:
+							gloResellerCommission || newSet?.gloResellerCommission,
+						mtnResellerCommission:
+							mtnResellerCommission || newSet?.mtnResellerCommission,
+						mobile9StandaloneCommission:
+							mobile9StandaloneCommission ||
+							newSet?.mobile9StandaloneCommission,
+						airtelStandaloneCommission:
+							airtelStandaloneCommission || newSet?.airtelStandaloneCommission,
+						gloStandaloneCommission:
+							gloStandaloneCommission || newSet?.gloStandaloneCommission,
+						mtnStandaloneCommission:
+							mtnStandaloneCommission || newSet?.mtnStandaloneCommission,
+						minimumDeposit: minimumDeposit || newSet?.minimumDeposit,
+						mobile9CardCommission:
+							mobile9CardCommission || newSet?.mobile9CardCommission,
+						airtelCardCommission:
+							airtelCardCommission || newSet?.airtelCardCommission,
+						gloCardCommission: gloCardCommission || newSet?.gloCardCommission,
+						mtnCardCommission: mtnCardCommission || newSet?.mtnCardCommission,
+						mobile9CardResellerCommission:
+							mobile9CardResellerCommission ||
+							newSet?.mobile9CardResellerCommission,
+						airtelCardResellerCommission:
+							airtelCardResellerCommission ||
+							newSet?.airtelCardResellerCommission,
+						gloCardResellerCommission:
+							gloCardResellerCommission || newSet?.gloCardResellerCommission,
+						mtnCardResellerCommission:
+							mtnCardResellerCommission || newSet?.mtnCardResellerCommission,
+						mobile9CardStandaloneCommission:
+							mobile9CardStandaloneCommission ||
+							newSet?.mobile9CardStandaloneCommission,
+						airtelCardStandaloneCommission:
+							airtelCardStandaloneCommission ||
+							newSet?.airtelCardStandaloneCommission,
+						gloCardStandaloneCommission:
+							gloCardStandaloneCommission ||
+							newSet?.gloCardStandaloneCommission,
+						mtnCardStandaloneCommission:
+							mtnCardStandaloneCommission ||
+							newSet?.mtnCardStandaloneCommission,
 						bulkSMSCharge: bulkSMSCharge || newSet?.bulkSMSCharge,
 					},
 					{ new: true }

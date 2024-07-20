@@ -9,6 +9,7 @@ const EducationPlanSchema = new mongoose.Schema(
 		type: { type: String, required: true },
 		price: { type: String, required: true },
 		resellerPrice: { type: String, default: "" },
+		standalonePrice: { type: String, default: "" },
 		apiPrice: { type: String, default: "" },
 		topuserPrice: { type: String, default: "" },
 		domain: { type: String, default: "live" },

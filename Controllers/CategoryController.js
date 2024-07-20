@@ -228,6 +228,7 @@ export const switchBillerCategory = async (req, res) => {
 							price: priceDetail?.price,
 							topuserPrice: priceDetail?.topuserPrice,
 							resellerPrice: priceDetail?.resellerPrice,
+							standalonePrice: priceDetail?.standalonePrice,
 							providerPlanId: priceDetail?.providerPlanId,
 							providerNetworkId: priceDetail?.providerNetworkId,
 							provider_price: priceDetail?.provider_price,

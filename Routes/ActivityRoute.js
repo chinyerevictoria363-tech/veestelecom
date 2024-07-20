@@ -28,16 +28,18 @@ export let deleteAllFunc = async () => {
 				...find,
 				code: 300,
 			};
-		let findTrans = await TransactionModel.find(find2);
-		let findNotWallet = await WalletHistory.find(find);
-		let findActivity = await ActivityModel.find(find);
-		let findNotifications = await NotificationModel.find(find);
+		let findTrans = await TransactionModel.find(find2)?.countDocuments();
+		let findNotWallet = await WalletHistory.find(find)?.countDocuments();
+		let findActivity = await ActivityModel.find(find)?.countDocuments();
+		let findNotifications = await NotificationModel.find(
+			find
+		)?.countDocuments();
 
 		await TransactionModel.deleteMany(find2);
 		if (
 			![
 				"Kemtech Enterprises",
-				"Mel Data Services",
+				// "Mel Data Services",
 				// "Vickybest Telecom",
 				"Yema Telecom",
 				"Vee's Telecom",
@@ -51,10 +53,10 @@ export let deleteAllFunc = async () => {
 
 		console.log(
 			"Done",
-			{ wallet: findNotWallet?.length },
-			{ activity: findActivity?.length },
-			{ notifications: findNotifications?.length },
-			{ transactions: findTrans?.length }
+			{ wallet: findNotWallet },
+			{ activity: findActivity },
+			{ notifications: findNotifications },
+			{ transactions: findTrans }
 		);
 	} catch (error) {
 		console.log({ error: error?.message });
@@ -78,11 +80,13 @@ export let deleteAllFuncWeekly = async () => {
 				...find,
 				message: { $in: ["Successful Login", "Successful Logout"] },
 			};
-		let findTrans = await TransactionModel.find(find2);
-		let findNotWallet = await WalletHistory.find(find);
-		let findActivity = await ActivityModel.find(find3);
-		let findNotifications = await NotificationModel.find(find);
-		let findLogin = await LoginModel.find(find);
+		let findTrans = await TransactionModel.find(find2)?.countDocuments();
+		let findNotWallet = await WalletHistory.find(find)?.countDocuments();
+		let findActivity = await ActivityModel.find(find3)?.countDocuments();
+		let findNotifications = await NotificationModel.find(
+			find
+		)?.countDocuments();
+		let findLogin = await LoginModel.find(find)?.countDocuments();
 
 		await TransactionModel.deleteMany(find2);
 		await WalletHistory.deleteMany(find);
@@ -92,11 +96,11 @@ export let deleteAllFuncWeekly = async () => {
 
 		console.log(
 			"Done",
-			{ wallet: findNotWallet?.length },
-			{ activity: findActivity?.length },
-			{ notifications: findNotifications?.length },
-			{ transactions: findTrans?.length },
-			{ login: findLogin?.length }
+			{ wallet: findNotWallet },
+			{ activity: findActivity },
+			{ notifications: findNotifications },
+			{ transactions: findTrans },
+			{ login: findLogin }
 		);
 		if (
 			["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
@@ -106,33 +110,34 @@ export let deleteAllFuncWeekly = async () => {
 			let today = moment(moment().subtract(2, "months"));
 			let date = today.toISOString();
 			let find = {
-				createdAt: {
-					$lte: date,
+					createdAt: {
+						$lte: date,
+					},
 				},
-			};
-			let findTrans2 = await TransactionModel.find({
-					...find,
-					code: { $nin: [400] },
-				}),
-				findWallet2;
+				findWallet2,
+				findTrans2;
 			await TransactionModel.deleteMany({ ...find, code: { $nin: [400] } });
 			if (
 				["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
 					process?.env?.AGENT_ACCOUNT_NAME
 				)
 			) {
-				findWallet2 = await WalletHistory.find({
+				findTrans2 = await TransactionModel.find({
 					...find,
-					transaction: { $in: findTrans2?.map(it => it?._id) },
+					code: { $nin: [400] },
 				});
 				await WalletHistory.deleteMany({
 					...find,
 					transaction: { $in: findTrans2?.map(it => it?._id) },
 				});
+				findWallet2 = await WalletHistory.find({
+					...find,
+					transaction: { $in: findTrans2?.map(it => it?._id) },
+				})?.countDocuments();
 			}
 			console.log("Done", {
 				transactions: findTrans2?.length,
-				wallet: findWallet2?.length,
+				wallet: findWallet2,
 			});
 		}
 	} catch (error) {
@@ -140,6 +145,7 @@ export let deleteAllFuncWeekly = async () => {
 	}
 };
 
+// deleteAllFuncWeekly();
 // deleteAllFunc();
 
 router

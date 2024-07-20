@@ -11,6 +11,7 @@ import { createNotification } from "../Middlewares/Mailer.js";
 import { dataValidationControl, mailProcessUser } from "./UserController.js";
 import { validationResult } from "express-validator";
 import { Paginator } from "../Middlewares/Paginator.js";
+import BillerModel from "../Models/BillerModel.js";
 
 export const createNotify = async (req, res) => {
 	try {
@@ -34,6 +35,7 @@ export const createNotify = async (req, res) => {
 				"topuser",
 				"user",
 				"marketer",
+				"standalone",
 			];
 
 		var finalData = [],
@@ -66,13 +68,18 @@ export const createNotify = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		if (type?.toLowerCase() === typeArr?.[1])
-			return ErrorResponse(
-				res,
-				400,
-				`${type} notification is currently unavailable`,
-				type
-			);
+		if (
+			!["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
+			if (type?.toLowerCase() === typeArr?.[1])
+				return ErrorResponse(
+					res,
+					400,
+					`${type} notification is currently unavailable`,
+					type
+				);
 		if (type?.toLowerCase() === typeArr?.[3])
 			if (!process.env.ONESIGNAL_APP_ID)
 				return ErrorResponse(
@@ -187,43 +194,104 @@ export const createNotify = async (req, res) => {
 		}
 
 		if (type === typeArr?.[1]) {
-			for (let i = 0; i < sendTo?.length; i++) {
-				let thisUser = await UserModel.findById(sendTo?.[i]).select(
-					"_id firstName lastName email telephone privilege smsTelephone"
-				);
-				if (thisUser?.smsTelephone) {
-					try {
-						var data = {
-							to: [smsTelephone],
-							from:
-								process.env.TERMII_API_SENDER ||
-								process.env.AGENT_ACCOUNT_NAME ||
-								"",
-							sms: message,
-							type: "plain",
-							api_key: process.env.TERMII_API_KEY,
-							channel: "generic",
-						};
-
-						try {
-							await axios.post(
-								`https://api.ng.termii.com/api/sms/send`,
-								{ ...data },
-								{
-									"Content-Type": ["application/json", "application/json"],
-								}
-							);
-						} catch (error) {
-							console.log({ error: error?.response?.data?.message });
-							return ErrorResponse(res, 400, error?.response?.data?.message);
-						}
-					} catch (error) {
+			if (
+				["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+					process.env.AGENT_ACCOUNT_NAME
+				)
+			) {
+				let allUsers = await UserModel.find({ _id: { $in: sendTo } });
+				try {
+					let tokenBiller = await BillerModel.findOne({
+						billerId: { $regex: "consultsms", $options: "i" },
+					});
+					let resBuy = await axios.get(
+						`https://dconsultsms.com/api/v1/http.php?api_key=${
+							tokenBiller?.apiKey || process.env.CONSULTSMS_API_KEY
+						}&recipient=${allUsers
+							?.map(it => it?.telephone?.trim())
+							?.toString()}&message=${message}&sender=${
+							tokenBiller?.secondApiKey || process.env.CONSULTSMS_SENDER_ID
+						}&route=3`
+					);
+					let dataRes = {
+						code: resBuy?.data?.startsWith("OK") ? 200 : 300,
+						msg: resBuy?.data?.startsWith("OK")
+							? "Bulk SMS sent successfully"
+							: resBuy?.data,
+					};
+					console.log(
+						{ bulk_sms: resBuy?.data, mainData: resBuy?.data?.data },
+						"consult_sms"
+					);
+					if (dataRes?.code?.toString() !== "200") {
 						await NotificationModel.findByIdAndDelete(newNotification?._id);
-						console.log({ error: error.message });
-						if (error) return ErrorResponse(res, 400, error.message);
+						console.log({ errorAPI: dataRes }, "bulk_sms", "consult_sms");
+						let er = dataRes?.msg;
+						return ErrorResponse(
+							res,
+							400,
+							er === "Server Error"
+								? "Service currently unavailable, try again later"
+								: er,
+							`bulk_sms`
+						);
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					console.log(
+						{ errorAPI: resErr, error: error?.response },
+						"bulk_sms",
+						"consult_sms"
+					);
+					await NotificationModel.findByIdAndDelete(newNotification?._id);
+					let er = resErr?.msg || resErr?.message || error?.message;
+					return ErrorResponse(
+						res,
+						400,
+						er === "Server Error"
+							? "Service currently unavailable, try again later"
+							: er,
+						`bulk_sms`
+					);
+				}
+			} else
+				for (let i = 0; i < sendTo?.length; i++) {
+					let thisUser = await UserModel.findById(sendTo?.[i]).select(
+						"_id firstName lastName email telephone privilege smsTelephone"
+					);
+					if (thisUser?.smsTelephone) {
+						try {
+							var data = {
+								to: [smsTelephone],
+								from:
+									process.env.TERMII_API_SENDER ||
+									process.env.AGENT_ACCOUNT_NAME ||
+									"",
+								sms: message,
+								type: "plain",
+								api_key: process.env.TERMII_API_KEY,
+								channel: "generic",
+							};
+
+							try {
+								await axios.post(
+									`https://api.ng.termii.com/api/sms/send`,
+									{ ...data },
+									{
+										"Content-Type": ["application/json", "application/json"],
+									}
+								);
+							} catch (error) {
+								console.log({ error: error?.response?.data?.message });
+								return ErrorResponse(res, 400, error?.response?.data?.message);
+							}
+						} catch (error) {
+							await NotificationModel.findByIdAndDelete(newNotification?._id);
+							console.log({ error: error.message });
+							if (error) return ErrorResponse(res, 400, error.message);
+						}
 					}
 				}
-			}
 		}
 
 		if (type === typeArr?.[3]) {

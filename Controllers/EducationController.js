@@ -36,6 +36,7 @@ export const createEducationPlan = async (req, res) => {
 			type,
 			price,
 			resellerPrice,
+			standalonePrice,
 			topuserPrice,
 			category,
 			image,
@@ -64,6 +65,12 @@ export const createEducationPlan = async (req, res) => {
 				errArr.push({
 					msg: "Invalid resellers' price, kindly double check",
 					param: "resellerPrice",
+				});
+		if (standalonePrice)
+			if (Number(standalonePrice) <= 0)
+				errArr.push({
+					msg: "Invalid standalones' price, kindly double check",
+					param: "standalonePrice",
 				});
 		if (topuserPrice)
 			if (Number(topuserPrice) <= 0)
@@ -112,6 +119,7 @@ export const createEducationPlan = async (req, res) => {
 			price,
 			type: type?.toUpperCase(),
 			resellerPrice,
+			standalonePrice,
 			topuserPrice,
 			category,
 			image: savedData?.[0],
@@ -160,8 +168,15 @@ export const updateEducationPlan = async (req, res) => {
 				error: errors.array(),
 			});
 
-		let { price, enabler, resellerPrice, topuserPrice, image, apiPrice } =
-				req.body,
+		let {
+				price,
+				enabler,
+				resellerPrice,
+				topuserPrice,
+				image,
+				apiPrice,
+				standalonePrice,
+			} = req.body,
 			{ id } = req?.params;
 
 		var finalData = [],
@@ -186,6 +201,12 @@ export const updateEducationPlan = async (req, res) => {
 				errArr.push({
 					msg: "Invalid resellers' price, kindly double check",
 					param: "resellerPrice",
+				});
+		if (standalonePrice)
+			if (Number(standalonePrice) <= 0)
+				errArr.push({
+					msg: "Invalid standalones' price, kindly double check",
+					param: "standalonePrice",
 				});
 		if (topuserPrice)
 			if (Number(topuserPrice) <= 0)
@@ -232,17 +253,14 @@ export const updateEducationPlan = async (req, res) => {
 		await EducationPlanModel.findByIdAndUpdate(
 			findThisIn?._id,
 			{
-				price: Number(price) ? Number(price) : Number(findThisIn?.price),
-				resellerPrice: Number(resellerPrice)
-					? Number(resellerPrice)
-					: Number(findThisIn?.resellerPrice),
-				apiPrice: Number(apiPrice)
-					? Number(apiPrice)
-					: Number(findThisIn?.apiPrice),
-				topuserPrice: Number(topuserPrice)
-					? Number(topuserPrice)
-					: Number(findThisIn?.topuserPrice),
-				enabler: enabler ? enabler : findThisIn?.enabler,
+				price: Number(price) || Number(findThisIn?.price),
+				resellerPrice:
+					Number(resellerPrice) || Number(findThisIn?.resellerPrice),
+				standalonePrice:
+					Number(standalonePrice) || Number(findThisIn?.standalonePrice),
+				apiPrice: Number(apiPrice) || Number(findThisIn?.apiPrice),
+				topuserPrice: Number(topuserPrice) || Number(findThisIn?.topuserPrice),
+				enabler: enabler || findThisIn?.enabler,
 				image: !image?._id ? savedData?.[0] : findThisIn?.image,
 			},
 			{ new: true }
@@ -324,7 +342,7 @@ export const getEducationPlans = async (req, res) => {
 			.populate("category")
 			.select(
 				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image apiPrice"
+					? "topuserPrice type price resellerPrice image apiPrice standalonePrice"
 					: ""
 			);
 
@@ -334,9 +352,14 @@ export const getEducationPlans = async (req, res) => {
 			if (req?.userAuth === "api") {
 				let datum = {
 					price:
-						totalEducation?.[d]?.apiPrice ||
-						totalEducation?.[d]?.resellerPrice ||
-						totalEducation?.[d]?.price,
+						req?.user?.privilege === "standalone"
+							? totalEducation?.[d]?.standalonePrice ||
+							  totalEducation?.[d]?.apiPrice ||
+							  totalEducation?.[d]?.resellerPrice ||
+							  totalEducation?.[d]?.price
+							: totalEducation?.[d]?.apiPrice ||
+							  totalEducation?.[d]?.resellerPrice ||
+							  totalEducation?.[d]?.price,
 					image: totalEducation?.[d]?.image,
 					type: totalEducation?.[d]?.type,
 				};
@@ -346,6 +369,12 @@ export const getEducationPlans = async (req, res) => {
 					Number(totalEducation?.[d]?.apiPrice > 0)
 				)
 					price = totalEducation?.[d]?.apiPrice;
+				else if (
+					req?.user?.privilege === "standalone" &&
+					Number(totalEducation?.[d]?.standalonePrice) &&
+					Number(totalEducation?.[d]?.standalonePrice > 0)
+				)
+					price = totalEducation?.[d]?.standalonePrice;
 				else if (
 					Number(totalEducation?.[d]?.resellerPrice) &&
 					Number(totalEducation?.[d]?.resellerPrice > 0)
@@ -408,7 +437,7 @@ export const generateEducationPin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, numberOfPin, subType, jambID, pin } = req?.body;
+		var { type, numberOfPin, subType, jambID, pin, apiRefId } = req?.body;
 
 		if (type?.toUpperCase() === "JAMB") {
 			let subTypeArr = ["utme", "de"];
@@ -471,6 +500,9 @@ export const generateEducationPin = async (req, res) => {
 		let nameType = "",
 			resBuy,
 			dataRes;
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("ringo")) {
+			nameType = "ringo";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
 		}
@@ -522,6 +554,12 @@ export const generateEducationPin = async (req, res) => {
 
 		var amount = findType?.price;
 
+		if (
+			req?.user?.privilege === "standalone" &&
+			Number(findType?.standalonePrice) > 0
+		) {
+			amount = Number(findType?.standalonePrice);
+		}
 		if (
 			req?.user?.privilege === "reseller" &&
 			Number(findType?.resellerPrice) > 0
@@ -768,6 +806,101 @@ export const generateEducationPin = async (req, res) => {
 								: "Insufficient fund on datastation account",
 					},
 				]);
+		}
+		var ringoPrice;
+		if (nameType === "ringo") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "ringo", $options: "i" },
+			});
+
+			try {
+				var resp = await axios.post(
+					"https://www.api.ringo.ng/api/agent/p2",
+					{
+						serviceCode: "INFO",
+					},
+					{
+						headers: {
+							email: `${
+								tokenBiller?.email
+									? tokenBiller?.email
+									: process.env.RINGO_EMAIL
+							}`,
+							password: `${
+								tokenBiller?.password
+									? tokenBiller?.password
+									: process.env.RINGO_PASSWORD
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.wallet?.wallet?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						path: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: !req?.user?.isAdmin
+								? ""
+								: "Insufficient fund on ringo account",
+					},
+				]);
+
+			try {
+				var resp = await axios.post(
+					"https://www.api.ringo.ng/api/agent/p2",
+					{
+						serviceCode: "WAV",
+						type,
+					},
+					{
+						headers: {
+							email: `${
+								tokenBiller?.email
+									? tokenBiller?.email
+									: process.env.RINGO_EMAIL
+							}`,
+							password: `${
+								tokenBiller?.password
+									? tokenBiller?.password
+									: process.env.RINGO_PASSWORD
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.data || resp?.data;
+				if (data?.status !== "200") {
+					return ErrorResponse(
+						res,
+						400,
+						data?.message || "Service unavailable",
+						type
+					);
+				}
+
+				if (data?.product?.availability < numberOfPin) {
+					return ErrorResponse(res, 400, "Service unavailable", type);
+				}
+				if (data?.type?.toUpperCase() !== type?.toUpperCase()) {
+					return ErrorResponse(res, 400, "Service unavailable", type);
+				}
+				ringoPrice = data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
 		}
 
 		if (nameType === "honourworld") {
@@ -1482,7 +1615,13 @@ export const generateEducationPin = async (req, res) => {
 			}
 
 			if (
-				["teetop", "honourworld", "moavoxpay", "kemtech", "vickybest"]?.includes(nameType)
+				[
+					"teetop",
+					"honourworld",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(nameType)
 			) {
 				try {
 					let resOne = await axios.post(
@@ -1746,6 +1885,210 @@ export const generateEducationPin = async (req, res) => {
 					);
 				}
 			}
+
+			if (nameType === "ringo") {
+				try {
+					resBuy = await axios.post(
+						`https://www.api.ringo.ng/api/agent/p2`,
+						{
+							type,
+							request_id: item_id,
+							pinNo: numberOfPin,
+							serviceCode: "WAB",
+							amount: ringoPrice?.product?.price,
+						},
+						{
+							headers: {
+								email: `${
+									tokenBiller?.email
+										? tokenBiller?.email
+										: process.env.RINGO_EMAIL
+								}`,
+								password: `${
+									tokenBiller?.password
+										? tokenBiller?.password
+										: process.env.RINGO_PASSWORD
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status === "200"
+								? 200
+								: resBuy?.data?.status === "300"
+								? 300
+								: 400,
+						reference:
+							resBuy?.data?.TransRef || resBuy?.data?.transRef || item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ education: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status === "300") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.TransRef
+								? resBuy?.data?.TransRef
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						});
+						newTransactionFailed?.save();
+
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "education", nameType);
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resBuy?.data?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.code?.toString() !== "400") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference
+								? resErr?.reference
+								: getUniquePasscode(10),
+							statusText: resErr?.message ? resErr?.message : "failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: resErr?.code ? resErr?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						});
+						newTransactionFailed?.save();
+
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						console.log({ errorAPI: resErr }, "education", nameType);
+						let er = resErr?.message ? resErr?.message : error?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.code ? resErr?.code : 300,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status,
+							msg: resErr?.message,
+							reference: resErr?.TransRef,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"education side"
+						);
+					}
+				}
+			}
 		}
 
 		if (req?.userDomain === "live")
@@ -1846,63 +2189,70 @@ export const generateEducationPin = async (req, res) => {
 		});
 
 		await newHistory?.save();
+		if (nameType !== "ringo") {
+			let settings = await SettingsModel.find(),
+				commission = 1;
 
-		let settings = await SettingsModel.find(),
-			commission = 1;
+			if (settings?.length > 0) {
+				commission = settings?.[0]?.educationCommission;
+				if (req?.user?.privilege === "reseller")
+					commission =
+						settings?.[0]?.educationResellerCommission ||
+						settings?.[0]?.educationCommission;
+				if (req?.user?.privilege === "standalone")
+					commission =
+						settings?.[0]?.educationStandaloneCommission ||
+						settings?.[0]?.educationCommission;
+			}
 
-		if (settings?.length > 0) {
-			commission = settings?.[0]?.educationCommission;
-			if (req?.user?.privilege === "reseller")
-				commission =
-					settings?.[0]?.educationResellerCommission ||
-					settings?.[0]?.educationCommission;
-		}
+			var returnValue = (Number(commission) / 100) * Number(factorPrice);
 
-		var returnValue = (Number(commission) / 100) * Number(factorPrice);
+			try {
+				var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+					user: req?.user?._id,
+					title: "commission",
+					createdAt: {
+						$gte: date,
+					},
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				return ErrorResponse(res, 400, error.message, "model");
+			}
 
-		try {
-			var commission_item_id = await getSerialNo(res, WalletHistory, "WH|C", {
+			var debitComm =
+				req?.userDomain === "test"
+					? wallet?.test_commission
+					: wallet?.commission;
+
+			var newHistory2 = new WalletHistory({
+				transaction: newTransaction?._id,
 				user: req?.user?._id,
+				prevBalance: Number(debitComm),
+				balance: Number(debitComm) + Number(returnValue),
+				usage: "education",
 				title: "commission",
-				createdAt: {
-					$gte: date,
-				},
+				type: "credit",
+				description: "education purchase",
+				amount: returnValue,
+				item_id: commission_item_id,
+				domain: req?.userDomain,
+				deviceProperties: req?.deviceInfo,
+				channel: req?.userAuth,
 			});
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message, "model");
+
+			await newHistory2?.save();
+			let update =
+				req?.userDomain === "test"
+					? {
+							test_commission:
+								Number(wallet?.test_commission) + Number(returnValue),
+					  }
+					: {
+							commission: Number(wallet?.commission) + Number(returnValue),
+					  };
+			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		}
-
-		var debitComm =
-			req?.userDomain === "test" ? wallet?.test_commission : wallet?.commission;
-
-		var newHistory2 = new WalletHistory({
-			transaction: newTransaction?._id,
-			user: req?.user?._id,
-			prevBalance: Number(debitComm),
-			balance: Number(debitComm) + Number(returnValue),
-			usage: "education",
-			title: "commission",
-			type: "credit",
-			description: "education purchase",
-			amount: returnValue,
-			item_id: commission_item_id,
-			domain: req?.userDomain,
-			deviceProperties: req?.deviceInfo,
-			channel: req?.userAuth,
-		});
-
-		await newHistory2?.save();
-		let update =
-			req?.userDomain === "test"
-				? {
-						test_commission:
-							Number(wallet?.test_commission) + Number(returnValue),
-				  }
-				: {
-						commission: Number(wallet?.commission) + Number(returnValue),
-				  };
-		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 
 		if (nameType === "inhouse")
 			for (let j = 0; j < newData.length; j++) {

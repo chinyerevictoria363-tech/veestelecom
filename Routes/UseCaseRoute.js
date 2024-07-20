@@ -87,6 +87,8 @@ router
 					autoFund,
 					resellerUpgrade,
 					resellerUpgradeFee,
+					standaloneUpgrade,
+					standaloneUpgradeFee,
 					topuserUpgrade,
 					topuserUpgradeFee,
 					fundWalletPaystack,
@@ -97,6 +99,7 @@ router
 					fundWalletMonnify,
 					fundWalletMonnifyCard,
 					bizReseller,
+					bizStandalone,
 					bizUser,
 					referralBonus,
 					referralBonusType,
@@ -471,6 +474,17 @@ router
 							},
 						]);
 				}
+				if (standaloneUpgrade) {
+					caseStudy = "Standalone upgrade";
+					if (!valueArr?.includes(standaloneUpgrade))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "standaloneUpgrade",
+								suggestions: valueArr,
+							},
+						]);
+				}
 				if (topuserUpgrade) {
 					caseStudy = "Topuser upgrade";
 					if (!valueArr?.includes(topuserUpgrade))
@@ -552,6 +566,16 @@ router
 							"resellerUpgradeFee"
 						);
 				}
+				if (standaloneUpgradeFee) {
+					caseStudy = "Standalone upgrade fee";
+					if (Number(standaloneUpgradeFee) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"standaloneUpgradeFee"
+						);
+				}
 				if (topuserUpgradeFee) {
 					caseStudy = "Topuser upgrade fee";
 					if (Number(topuserUpgradeFee) < 0)
@@ -572,6 +596,16 @@ router
 							"bizReseller"
 						);
 				}
+				if (bizStandalone) {
+					caseStudy = "Standalones' business verification fee";
+					if (Number(bizStandalone) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"bizStandalone"
+						);
+				}
 				if (bizUser) {
 					caseStudy = "Users' business verification fee";
 					if (Number(bizUser) < 0)
@@ -586,64 +620,46 @@ router
 				await UseCaseModel.findOneAndUpdate(
 					{ _id: newUseCase?._id },
 					{
-						otpRegistration: otpRegistration
-							? otpRegistration
-							: newUseCase?.otpRegistration,
-						registration: registration
-							? registration
-							: newUseCase?.registration,
-						transferFund: transferFund
-							? transferFund
-							: newUseCase?.transferFund,
+						otpRegistration: otpRegistration || newUseCase?.otpRegistration,
+						registration: registration || newUseCase?.registration,
+						transferFund: transferFund || newUseCase?.transferFund,
 						transferFundLimit:
 							transferFundLimit || newUseCase?.transferFundLimit,
 						duplicateTransactionTimer:
 							duplicateTransactionTimer ||
 							newUseCase?.duplicateTransactionTimer,
-						fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
-						airtimeToCash: airtimeToCash
-							? airtimeToCash
-							: newUseCase?.airtimeToCash,
-						airtimeToCashMax: airtimeToCashMax
-							? airtimeToCashMax
-							: newUseCase?.airtimeToCashMax,
-						airtimeToCashMini: airtimeToCashMini
-							? airtimeToCashMini
-							: newUseCase?.airtimeToCashMini,
-						airtimeMax: airtimeMax ? airtimeMax : newUseCase?.airtimeMax,
-						airtimeMini: airtimeMini ? airtimeMini : newUseCase?.airtimeMini,
-						cardFundingMax: cardFundingMax
-							? cardFundingMax
-							: newUseCase?.cardFundingMax,
-						cardFundingMini: cardFundingMini
-							? cardFundingMini
-							: newUseCase?.cardFundingMini,
-						airtime: airtime ? airtime : newUseCase?.airtime,
-						data: data ? data : newUseCase?.data,
-						cables: cables ? cables : newUseCase?.cables,
-						electricity: electricity ? electricity : newUseCase?.electricity,
-						education: education ? education : newUseCase?.education,
-						autoFund: autoFund ? autoFund : newUseCase?.autoFund,
-						resellerUpgrade: resellerUpgrade
-							? resellerUpgrade
-							: newUseCase?.resellerUpgrade,
-						resellerUpgradeFee: resellerUpgradeFee
-							? resellerUpgradeFee
-							: newUseCase?.resellerUpgradeFee,
-						topuserUpgrade: topuserUpgrade
-							? topuserUpgrade
-							: newUseCase?.topuserUpgrade,
-						topuserUpgradeFee: topuserUpgradeFee
-							? topuserUpgradeFee
-							: newUseCase?.topuserUpgradeFee,
-						fundWalletPaystack: fundWalletPaystack
-							? fundWalletPaystack
-							: newUseCase?.fundWalletPaystack,
-						fundWalletFlutterwave: fundWalletFlutterwave
-							? fundWalletFlutterwave
-							: newUseCase?.fundWalletFlutterwave,
-						bizReseller: bizReseller ? bizReseller : newUseCase?.bizReseller,
-						bizUser: bizUser ? bizUser : newUseCase?.bizUser,
+						fundWallet: fundWallet || newUseCase?.fundWallet,
+						airtimeToCash: airtimeToCash || newUseCase?.airtimeToCash,
+						airtimeToCashMax: airtimeToCashMax || newUseCase?.airtimeToCashMax,
+						airtimeToCashMini:
+							airtimeToCashMini || newUseCase?.airtimeToCashMini,
+						airtimeMax: airtimeMax || newUseCase?.airtimeMax,
+						airtimeMini: airtimeMini || newUseCase?.airtimeMini,
+						cardFundingMax: cardFundingMax || newUseCase?.cardFundingMax,
+						cardFundingMini: cardFundingMini || newUseCase?.cardFundingMini,
+						airtime: airtime || newUseCase?.airtime,
+						data: data || newUseCase?.data,
+						cables: cables || newUseCase?.cables,
+						electricity: electricity || newUseCase?.electricity,
+						education: education || newUseCase?.education,
+						autoFund: autoFund || newUseCase?.autoFund,
+						resellerUpgrade: resellerUpgrade || newUseCase?.resellerUpgrade,
+						resellerUpgradeFee:
+							resellerUpgradeFee || newUseCase?.resellerUpgradeFee,
+						standaloneUpgrade:
+							standaloneUpgrade || newUseCase?.standaloneUpgrade,
+						standaloneUpgradeFee:
+							standaloneUpgradeFee || newUseCase?.standaloneUpgradeFee,
+						topuserUpgrade: topuserUpgrade || newUseCase?.topuserUpgrade,
+						topuserUpgradeFee:
+							topuserUpgradeFee || newUseCase?.topuserUpgradeFee,
+						fundWalletPaystack:
+							fundWalletPaystack || newUseCase?.fundWalletPaystack,
+						fundWalletFlutterwave:
+							fundWalletFlutterwave || newUseCase?.fundWalletFlutterwave,
+						bizReseller: bizReseller || newUseCase?.bizReseller,
+						bizStandalone: bizStandalone || newUseCase?.bizStandalone,
+						bizUser: bizUser || newUseCase?.bizUser,
 						fundWalletBudpay: fundWalletBudpay || newUseCase?.fundWalletBudpay,
 						fundWalletBudpayCard:
 							fundWalletBudpayCard || newUseCase?.fundWalletBudpayCard,
@@ -656,30 +672,21 @@ router
 							duplicateTransactionTimerStatus ||
 							newUseCase?.duplicateTransactionTimerStatus,
 						adminStatus: adminStatus || newUseCase?.adminStatus,
-						fundWalletMonnify: fundWalletMonnify
-							? fundWalletMonnify
-							: newUseCase?.fundWalletMonnify,
-						fundWalletMonnifyCard: fundWalletMonnifyCard
-							? fundWalletMonnifyCard
-							: newUseCase?.fundWalletMonnifyCard,
-						referralBonus: referralBonus
-							? referralBonus
-							: newUseCase?.referralBonus,
-						referralBonusLimit: referralBonusLimit
-							? referralBonusLimit
-							: newUseCase?.referralBonusLimit,
-						referralBonusValue: referralBonusValue
-							? referralBonusValue
-							: newUseCase?.referralBonusValue,
-						referralBonusFixed: referralBonusFixed
-							? referralBonusFixed
-							: newUseCase?.referralBonusFixed,
-						referralBonusType: referralBonusType
-							? referralBonusType
-							: newUseCase?.referralBonusType,
-						referralCommission: referralCommission
-							? referralCommission
-							: newUseCase?.referralCommission,
+						fundWalletMonnify:
+							fundWalletMonnify || newUseCase?.fundWalletMonnify,
+						fundWalletMonnifyCard:
+							fundWalletMonnifyCard || newUseCase?.fundWalletMonnifyCard,
+						referralBonus: referralBonus || newUseCase?.referralBonus,
+						referralBonusLimit:
+							referralBonusLimit || newUseCase?.referralBonusLimit,
+						referralBonusValue:
+							referralBonusValue || newUseCase?.referralBonusValue,
+						referralBonusFixed:
+							referralBonusFixed || newUseCase?.referralBonusFixed,
+						referralBonusType:
+							referralBonusType || newUseCase?.referralBonusType,
+						referralCommission:
+							referralCommission || newUseCase?.referralCommission,
 					},
 					{ new: true }
 				);

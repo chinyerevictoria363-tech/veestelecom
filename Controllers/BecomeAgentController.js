@@ -45,7 +45,7 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			privilege,
 		} = req.body;
 
-		let privilegeArr = ["reseller", "topuser"];
+		let privilegeArr = ["reseller", "topuser", "standalone"];
 
 		if (!privilegeArr?.includes(privilege))
 			return ErrorResponse(res, 400, null, null, [
@@ -69,6 +69,13 @@ export const becomeAnAgentTopUser = async (req, res) => {
 			);
 
 		if (usecase?.[0]?.resellerUpgrade !== "enable" && privilege === "reseller")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently unavailable, please try again later",
+				"usecase"
+			);
+		if (usecase?.[0]?.standaloneUpgrade !== "enable" && privilege === "standalone")
 			return ErrorResponse(
 				res,
 				400,
@@ -101,6 +108,24 @@ export const becomeAnAgentTopUser = async (req, res) => {
 					"wallet"
 				);
 		}
+		
+		if (
+			usecase?.[0]?.standaloneUpgrade === "enable" &&
+			privilege === "standalone"
+		) {
+			amount = usecase?.[0]?.standaloneUpgradeFee;
+			if (Number(usecase?.[0]?.standaloneUpgradeFee) > Number(wallet?.available))
+				return ErrorResponse(
+					res,
+					400,
+					`You currently have insufficient wallet fund to proceed. Wallet: NGN ${numberWithCommas(
+						Number(wallet?.available).toFixed(2)
+					)}; Fee: NGN ${numberWithCommas(
+						Number(usecase?.[0]?.standaloneUpgradeFee).toFixed(2)
+					)}`,
+					"wallet"
+				);
+		}
 
 		if (usecase?.[0]?.topuserUpgrade === "enable" && privilege === "topuser") {
 			amount = usecase?.[0]?.topuserUpgradeFee;
@@ -125,6 +150,13 @@ export const becomeAnAgentTopUser = async (req, res) => {
 				"privilege"
 			);
 		if (req?.user?.privilege === "reseller" && privilege === "reseller")
+			return ErrorResponse(
+				res,
+				400,
+				"You cannot upgrade to a state you already at",
+				"privilege"
+			);
+		if (req?.user?.privilege === "standalone" && privilege === "standalone")
 			return ErrorResponse(
 				res,
 				400,
@@ -359,6 +391,9 @@ export const declineBecomeAnAgentTopUser = async (req, res) => {
 
 		if (privilege === "reseller") {
 			amount = usecase?.[0]?.resellerUpgradeFee;
+		}
+		if (privilege === "standalone") {
+			amount = usecase?.[0]?.standaloneUpgradeFee;
 		}
 
 		if (privilege === "topuser") {

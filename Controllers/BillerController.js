@@ -60,6 +60,51 @@ export const getRingoDataPlans = async (req, res) => {
 				});
 			}
 		}
+		try {
+			var resp = await axios.post(
+				"https://www.api.ringo.ng/api/agent/p2",
+				{
+					serviceCode: "GLVAL",
+					type: "GLO",
+				},
+				{
+					headers: {
+						email: `${
+							tokenBiller?.email ? tokenBiller?.email : process.env.RINGO_EMAIL
+						}`,
+						password: `${
+							tokenBiller?.password
+								? tokenBiller?.password
+								: process.env.RINGO_PASSWORD
+						}`,
+					},
+				}
+			);
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				newData = [];
+			console.log({ data }, "new-ringo");
+			for (let s = 0; s < data?.length; s++) {
+				newData?.push({
+					...data?.[s],
+					networkId: "GLO",
+					network: "GLO",
+					ringoGLPAY: "true",
+					allowance: data?.[s]?.value?.split(" ")?.[0],
+					validity: data?.[s]?.value
+						?.split(" ")
+						?.slice(1, 3)
+						?.join(" ")
+						?.trim(),
+					category: "GLO CG",
+				});
+			}
+			returnedData = [...returnedData, ...newData];
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
 
 		let main = {
 			msg: "Ringo data retrieved successfully",
@@ -360,7 +405,14 @@ export const getUzoBestPlans = async (req, res) => {
 
 export const getVtpassDataPlans = async (req, res) => {
 	try {
-		let networkArr = ["airtel", "glo", "mtn", "9mobile"],
+		let networkArr = [
+				"airtel",
+				"glo",
+				"mtn",
+				"9mobile",
+				"spectranet",
+				"smile-direct",
+			],
 			returnedData = [];
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "vtpass", $options: "i" },
@@ -370,7 +422,11 @@ export const getVtpassDataPlans = async (req, res) => {
 			try {
 				let url =
 					process.env?.MY_ENV === "production"
-						? `https://vtpass.com/api/service-variations?serviceID=${
+						? `https://${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? "api-service."
+									: ""
+						  }vtpass.com/api/service-variations?serviceID=${
 								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
 						  }-data`
 						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${
@@ -395,7 +451,7 @@ export const getVtpassDataPlans = async (req, res) => {
 						? resp?.data?.content?.varations
 						: resp?.data,
 					newData = [];
-
+				console.log({ data }, networkArr?.[n], "vtpass", { net: networkArr });
 				for (let s = 0; s < data?.length; s++) {
 					newData?.push({
 						...data?.[s],

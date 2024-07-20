@@ -51,6 +51,7 @@ import FaqRoute from "./Routes/FaqRoutes.js";
 import {
 	FilterDataCurrent,
 	scheduledUpdateProviderPrice,
+	updateDeluxeintricateCronJobs,
 } from "./Controllers/DataController.js";
 import PermissionRoute from "./Routes/PermissionRoute.js";
 import CgWalletRoute from "./Routes/CgWalletRoute.js";
@@ -58,11 +59,13 @@ import BulkSMSRoute from "./Routes/BulkSMSRoute.js";
 import { FilterAirtimeCurrent } from "./Controllers/AirtimeController.js";
 import { FilterCablesCurrent } from "./Controllers/CablesController.js";
 import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
+import { resendWebhookCalls } from "./Controllers/TransactionController.js";
 
 const app = express();
 export let client = new NodeCache();
 
 // Neccesaries Middlewares
+app.set("trust proxy", 1);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan("dev"));
@@ -81,7 +84,6 @@ const __dirname = path.resolve();
 app.use(express.static(path.join(__dirname, "Public")));
 
 // set the view engine to hbs
-app.set("trust proxy", true);
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "hbs");
 hbs.registerPartials(path.join(__dirname, "views/partials"), err => {
@@ -119,7 +121,18 @@ if (!process.env.MY_ENV_SKIPPED) {
 			schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
 		}
 	}
+	if (
+		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+			process.env.AGENT_ACCOUNT_NAME
+		)
+	) {
+		schedule.scheduleJob(
+			"*/10 * * * *",
+			async () => await updateDeluxeintricateCronJobs()
+		);
+	}
 
+	schedule.scheduleJob("*/10 * * * *", async () => await resendWebhookCalls());
 	schedule.scheduleJob("0 */1 * * *", async () =>
 		scheduledUpdateProviderPrice()
 	);

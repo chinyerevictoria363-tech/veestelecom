@@ -146,6 +146,14 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 1000,
 		},
+		standaloneUpgrade: {
+			type: String,
+			default: "enable",
+		},
+		standaloneUpgradeFee: {
+			type: Number,
+			default: 1000,
+		},
 		topuserUpgrade: {
 			type: String,
 			default: "enable",

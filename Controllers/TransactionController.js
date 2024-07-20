@@ -90,6 +90,7 @@ export const getTransactions = async (req, res) => {
 			startDate,
 			endDate,
 			channel,
+			authorizer,
 		} = req?.query;
 
 		let find = {
@@ -286,6 +287,22 @@ export const getTransactions = async (req, res) => {
 					: [...find2],
 			};
 		}
+
+		if (authorizer)
+			if (req?.user?.isAdmin && req?.userAuth === "webadmin") {
+				find = {
+					...find,
+					$or: [
+						{
+							authorizer,
+						},
+						{
+							user: authorizer,
+						},
+					],
+				};
+				delete find.user;
+			}
 
 		// let features = new APIfeatures(
 		// 	TransactionModel.find(find),
@@ -871,6 +888,11 @@ export const addUserTransaction = async (req, res) => {
 			var factorPrice = findData?.price;
 
 			if (
+				userCheck?.privilege === "standalone" &&
+				Number(findData?.standalonePrice) > 0
+			)
+				factorPrice = Number(findData?.standalonePrice);
+			if (
 				userCheck?.privilege === "reseller" &&
 				Number(findData?.resellerPrice) > 0
 			)
@@ -1279,6 +1301,9 @@ export const addUserTransaction = async (req, res) => {
 				amount =
 					req?.user?.privilege === "user"
 						? Number(findThisIn?.price)
+						: req?.user?.privilege === "standalone" &&
+						  findThisIn?.standalone_price
+						? Number(findThisIn?.standalone_price)
 						: findThisIn?.reseller_price
 						? Number(findThisIn?.reseller_price)
 						: Number(findThisIn?.price),
@@ -1814,9 +1839,7 @@ export const failTransaction = async (req, res) => {
 					},
 					{ new: true }
 				);
-				
 			} else {
-				
 				if (findTrans?.walletType === "MAIN_WALLET") {
 					let findWallet = await WalletModel.findOne({ user: findTrans?.user });
 
@@ -3148,6 +3171,30 @@ export const manageWebhookCalls = async (user, transaction) => {
 				response: error?.response?.data,
 			});
 		}
+	}
+};
+
+export const resendWebhookCalls = async () => {
+	try {
+		let findAll = await WebhookModel.find({
+			attempt: { $lt: 6 },
+			code: { $nin: [200, 201] },
+		});
+
+		for (let w = 0; w < findAll?.length; w++) {
+			const element = findAll?.[w];
+
+			await manageWebhookCalls(element?.user, element?.transaction);
+		}
+		console.log(
+			{ webhook: findAll?.length, time: moment().format("DD/MM/YYYY hh:mm A") },
+			"webhook resend"
+		);
+	} catch (error) {
+		console.log(
+			{ error: error?.message, time: moment().format("DD/MM/YYYY hh:mm A") },
+			"webhook resend error"
+		);
 	}
 };
 

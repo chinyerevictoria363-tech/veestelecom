@@ -43,7 +43,10 @@ export const UserAuth = async (req, res, next) => {
 
 			let thisUser = await UserModel.findById(checkKey?.user);
 
-			if (thisUser?.privilege !== "reseller" && !thisUser?.isAdmin)
+			if (
+				!["reseller", "standalone"]?.includes(thisUser?.privilege) &&
+				!thisUser?.isAdmin
+			)
 				return res.status(403).json({
 					error: [
 						{
@@ -209,7 +212,7 @@ export const UserNonApiAuth = async (req, res, next) => {
 
 export const UserNonAdminResellerAuth = async (req, res, next) => {
 	try {
-		if (req.user.privilege?.toLowerCase() !== "reseller") {
+		if (!["reseller", "standalone"]?.includes(req?.user?.privilege)) {
 			return res.status(403).json({
 				error: [
 					{

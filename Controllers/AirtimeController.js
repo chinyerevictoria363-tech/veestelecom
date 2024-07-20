@@ -43,7 +43,7 @@ export const buyAirtime = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { phone, network, amount, pin, type } = req?.body;
+		var { phone, network, amount, pin, type, apiRefId } = req?.body;
 
 		var networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -688,6 +688,55 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "ringo") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "ringo", $options: "i" },
+			});
+
+			try {
+				var resp = await axios.post(
+					"https://www.api.ringo.ng/api/agent/p2",
+					{
+						serviceCode: "INFO",
+					},
+					{
+						headers: {
+							email: `${
+								tokenBiller?.email
+									? tokenBiller?.email
+									: process.env.RINGO_EMAIL
+							}`,
+							password: `${
+								tokenBiller?.password
+									? tokenBiller?.password
+									: process.env.RINGO_PASSWORD
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.wallet?.wallet?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						path: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: !req?.user?.isAdmin
+								? ""
+								: "Insufficient fund on ringo account",
+					},
+				]);
+		}
+
 		var debitWallet =
 			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
 
@@ -714,9 +763,9 @@ export const buyAirtime = async (req, res) => {
 					let product_id = 1;
 					newType = type === "share&sell" ? "sns" : type;
 					newType = type === "awuf4u" ? "awuf4u" : type;
-					if (network === networkArr[1]) product_id = 2;
-					if (network === networkArr[2]) product_id = 3;
-					if (network === networkArr[3]) product_id = 4;
+					if (network?.toUpperCase() === "AIRTEL") product_id = 2;
+					if (network?.toUpperCase() === "GLO") product_id = 3;
+					if (network?.toUpperCase() === "9MOBILE") product_id = 4;
 					resBuy = await axios.post(
 						`https://simhosting.ogdams.ng/api/v1/vend/airtime`,
 						{
@@ -843,9 +892,9 @@ export const buyAirtime = async (req, res) => {
 				let product_id = "01";
 				newType = type === "share&sell" ? "sns" : type;
 				newType = type === "awuf4u" ? "awuf4u" : type;
-				if (network === networkArr[1]) product_id = "04";
-				if (network === networkArr[2]) product_id = "02";
-				if (network === networkArr[3]) product_id = "03";
+				if (network?.toUpperCase() === "AIRTEL") product_id = "04";
+				if (network?.toUpperCase() === "GLO") product_id = "02";
+				if (network?.toUpperCase() === "9MOBILE") product_id = "03";
 				try {
 					let url = `https://www.nellobytesystems.com/APIAirtimeV1.asp?UserID=${
 						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
@@ -1043,16 +1092,16 @@ export const buyAirtime = async (req, res) => {
 					"datastation",
 					"datamesolution",
 					"maskawasub",
-					"rossytechs"
+					"rossytechs",
 				]?.includes(nameType)
 			) {
 				try {
 					let product_id = 1;
 					newType = type === "share&sell" ? "Share and Sell" : type || "VTU";
 					newType = type === "awuf4u" ? "awuf4U" : type || "VTU";
-					if (network === networkArr[1]) product_id = 4;
-					if (network === networkArr[2]) product_id = 2;
-					if (network === networkArr[3]) product_id = 3;
+					if (network?.toUpperCase() === "AIRTEL") product_id = 4;
+					if (network?.toUpperCase() === "GLO") product_id = 2;
+					if (network?.toUpperCase() === "9MOBILE") product_id = 3;
 					resBuy = await axios.post(
 						nameType === "chosen"
 							? `https://thechosendata.com/api/topup/`
@@ -1328,9 +1377,9 @@ export const buyAirtime = async (req, res) => {
 				try {
 					let product_id = "MFIN-5-OR";
 
-					if (network === networkArr[1]) product_id = "MFIN-1-OR";
-					if (network === networkArr[2]) product_id = "MFIN-6-OR";
-					if (network === networkArr[3]) product_id = "MFIN-2-OR";
+					if (network?.toUpperCase() === "AIRTEL") product_id = "MFIN-1-OR";
+					if (network?.toUpperCase() === "GLO") product_id = "MFIN-6-OR";
+					if (network?.toUpperCase() === "9MOBILE") product_id = "MFIN-2-OR";
 					resBuy = await axios.post(
 						`https://www.api.ringo.ng/api/agent/p2`,
 						{
@@ -1418,12 +1467,14 @@ export const buyAirtime = async (req, res) => {
 								: "failed",
 							description: `${network} Airtime Purchase`,
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
 						});
 						newTransactionFailed?.save();
 
 						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
 							code: resBuy?.data?.code,
 							reference: item_id,
@@ -1490,6 +1541,7 @@ export const buyAirtime = async (req, res) => {
 							statusText: resErr?.message ? resErr?.message : "failed",
 							description: `${network} Airtime Purchase`,
 							code: resErr?.code ? resErr?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1730,9 +1782,9 @@ export const buyAirtime = async (req, res) => {
 				try {
 					let product_id = 1;
 
-					if (network === networkArr[1]) product_id = 2;
-					if (network === networkArr[2]) product_id = 4;
-					if (network === networkArr[3]) product_id = 3;
+					if (network?.toUpperCase() === "AIRTEL") product_id = 2;
+					if (network?.toUpperCase() === "GLO") product_id = 4;
+					if (network?.toUpperCase() === "9MOBILE") product_id = 3;
 					resBuy = await axios.post(
 						`https://smeplug.ng/api/v1/airtime/purchase`,
 						{
@@ -2312,6 +2364,7 @@ export const buyAirtime = async (req, res) => {
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
 			code: dataRes?.code || 200,
+			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
 		});
 		newTransaction?.save();
 
@@ -2350,25 +2403,37 @@ export const buyAirtime = async (req, res) => {
 		if (settings?.length > 0) {
 			if (network?.toLowerCase()?.includes("mtn"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.mtnStandaloneCommission ||
+						  settings?.[0]?.mtnCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.mtnResellerCommission ||
 						  settings?.[0]?.mtnCommission
 						: settings?.[0]?.mtnCommission;
 			if (network?.toLowerCase()?.includes("glo"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.gloStandaloneCommission ||
+						  settings?.[0]?.gloCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.gloResellerCommission ||
 						  settings?.[0]?.gloCommission
 						: settings?.[0]?.gloCommission;
 			if (network?.toLowerCase()?.includes("airtel"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.airtelStandaloneCommission ||
+						  settings?.[0]?.airtelCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.airtelResellerCommission ||
 						  settings?.[0]?.airtelCommission
 						: settings?.[0]?.airtelCommission;
 			if (network?.toLowerCase()?.includes("9mobile"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.mobile9StandaloneCommission ||
+						  settings?.[0]?.mobile9Commission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.mobile9ResellerCommission ||
 						  settings?.[0]?.mobile9Commission
 						: settings?.[0]?.mobile9Commission;
@@ -2565,6 +2630,12 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
 			nameType = "maskawasub";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("deluxeintricate")
+		) {
+			nameType = "deluxeintricate";
+		}
+		// nameType = "deluxeintricate";
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -2617,47 +2688,53 @@ export const generateAirtimePin = async (req, res) => {
 				});
 			}
 		}
-		if (["rossytechs", "datastation", "datamesolution","maskawasub"]?.includes(nameType)){
-				try {
-					var resp = await axios.get(
-							`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-								req?.headers.host
-							}/api/v1/biller/${nameType}`,
-							{
-								headers: {
-									"Authorization": req.header("Authorization"),
-									"InApp": req?.header("Authorization"),
-									"frontend-source": req?.header("frontend-source"),
-								},
-							}
-						),
-						dataPin = resp?.data?.data?.recharge,
-						returnedData = [
-							...dataPin
-								?.filter(
-									item =>
-										item?.network_name?.toUpperCase() === network?.toUpperCase()
-								)
-								?.map?.(item => item?.amount),
-						];
-					if (!returnedData?.includes(Number(amount)))
-						return ErrorResponse(res, 400, null, null, [
-							{
-								msg: "Recharge pin amount invalid",
-								param: "amount",
-								suggesstions: returnedData,
+		if (
+			["rossytechs", "datastation", "datamesolution", "maskawasub"]?.includes(
+				nameType
+			)
+		) {
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/${nameType}`,
+						{
+							headers: {
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
 							},
-						]);
-				} catch (error) {
-					console.log({ error });
-					return res.status(400).json({
-						msg: error.message,
-					});
-				}
+						}
+					),
+					dataPin = resp?.data?.data?.recharge,
+					returnedData = [
+						...dataPin
+							?.filter(
+								item =>
+									item?.network_name?.toUpperCase() === network?.toUpperCase()
+							)
+							?.map?.(item => item?.amount),
+					];
+				if (!returnedData?.includes(Number(amount)))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Recharge pin amount invalid",
+							param: "amount",
+							suggesstions: returnedData,
+						},
+					]);
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
+				});
 			}
+		}
 
 		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
 			factorPrice = Number(amount) * Number(quantity);
+		if (nameType === "deluxeintricate")
+			factorPrice = Number(amount * 10) * Number(quantity);
 
 		if (req?.userAuth !== "api") {
 			if (wallet?.wallet_pin) {
@@ -2796,7 +2873,7 @@ export const generateAirtimePin = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		if (nameType === "maskawasub") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "maskawasub", $options: "i" },
@@ -2967,16 +3044,20 @@ export const generateAirtimePin = async (req, res) => {
 
 		if (req?.userDomain === "live") {
 			if (
-				["husmo", "datastation", "datamesolution", "maskawasub","rossytechs"]?.includes(
-					nameType
-				)
+				[
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"maskawasub",
+					"rossytechs",
+				]?.includes(nameType)
 			) {
 				try {
 					let product_id = 1;
 
-					if (network === networkArr[1]) product_id = 4;
-					if (network === networkArr[2]) product_id = 2;
-					if (network === networkArr[3]) product_id = 3;
+					if (network?.toUpperCase() === "AIRTEL") product_id = 4;
+					if (network?.toUpperCase() === "GLO") product_id = 2;
+					if (network?.toUpperCase() === "9MOBILE") product_id = 3;
 					resBuy = await axios.post(
 						nameType === "chosen"
 							? `https://thechosendata.com/api/topup/`
@@ -3169,9 +3250,13 @@ export const generateAirtimePin = async (req, res) => {
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
 					if (
-						["husmo", "datastation", "datamesolution", "maskawasub","rossytechs"]?.includes(
-							nameType
-						)
+						[
+							"husmo",
+							"datastation",
+							"datamesolution",
+							"maskawasub",
+							"rossytechs",
+						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");
 						dataRes = {
@@ -3268,6 +3353,230 @@ export const generateAirtimePin = async (req, res) => {
 					});
 				}
 			}
+			if (["deluxeintricate"]?.includes(nameType)) {
+				try {
+					let product_id = `${network?.toUpperCase()}${amount}`,
+						newItemId = item_id?.replace(/[_]/g, "")?.replace(/[|]/g, "");
+					resBuy = await axios.post(
+						`https://api.deluxeintricate.com/v1/initiate/index`,
+						{
+							product_code: product_id,
+							packs: Number(quantity),
+							txn_ref: newItemId,
+							product: "recharge_card",
+							customer_email: req?.user?.email,
+						},
+						{
+							headers: {
+								Accesstoken: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.DELUXEINTRICATE_KEY
+								}`,
+							},
+						}
+					);
+					console.log({
+						resBuy: resBuy?.data,
+						txn_ref: newItemId,
+					});
+
+					let message = resBuy?.data?.response;
+					dataRes = {
+						code:
+							resBuy?.data?.data?.status?.toLowerCase() === "success"
+								? 200
+								: resBuy?.data?.data?.status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.data?.txn_ref,
+						message: message
+							? message?.[0]
+							: message || resBuy?.data?.data?.status || "success",
+						msg: message
+							? message?.[0]
+							: message || resBuy?.data?.data?.status || "success",
+					};
+
+					console.log(
+						{
+							airtime_pin: resBuy?.data,
+							airtime_pin2: resBuy?.data?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+							nameOnCard: name,
+						},
+						nameType
+					);
+
+					if (resBuy?.data?.status?.toLowerCase() === "failed") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(factorPrice),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(factorPrice),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime_pin",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								network,
+								network_amount: amount,
+								quantity,
+								name_on_card: name,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference ? dataRes?.reference : item_id,
+							statusText: dataRes?.message ? dataRes?.message : "failed",
+							code: dataRes?.code,
+							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
+						});
+						newTransactionFailed?.save();
+
+						let er = resBuy?.data?.response || resBuy?.data?.status;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime_pin-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+
+					console.log({ airtime_pin: resBuy?.data }, nameType);
+				} catch (error) {
+					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? {
+									test_available:
+										Number(wallet2?.test_available) + Number(factorPrice),
+							  }
+							: {
+									available: Number(wallet2?.available) + Number(factorPrice),
+							  };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "airtime_pin",
+						transactionType: findPlanId?.categoryId,
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							network_amount: amount,
+							quantity,
+							name_on_card: name,
+							network,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes:
+								nameType === "chosen"
+									? {
+											code: resErr?.code === 424 ? 300 : 400,
+											reference: item_id,
+											msg: resErr?.error?.[0],
+									  }
+									: dataRes,
+						},
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference:
+							nameType === "chosen"
+								? resErr?.reference
+									? resErr?.reference
+									: dataRes?.reference
+								: item_id,
+						statusText: resErr?.error
+							? Array?.isArray(resErr?.error?.[0])
+								? resErr?.error?.[0]
+								: resErr?.error
+							: dataRes?.message
+							? dataRes?.message
+							: "failed",
+						code: 300,
+						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+					});
+					newTransactionFailed?.save();
+
+					let er = resErr?.error
+						? Array?.isArray(resErr?.error?.[0])
+							? resErr?.error?.[0]
+							: resErr?.error
+						: error?.message
+						? error?.message
+						: error;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					return ErrorResponse(res, 400, null, null, null, {
+						code: 300,
+						reference: item_id,
+						error: [
+							{
+								param: `airtime_pin-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
 		}
 
 		if (req?.userDomain === "live")
@@ -3296,13 +3605,11 @@ export const generateAirtimePin = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
-				data_pin: resBuy?.data?.data_pin,
+				data_pin: resBuy?.data?.data_pin || resBuy?.data?.data?.recharge_card,
 			},
 			amount: factorPrice,
-			reference: dataRes?.reference
-				? dataRes?.reference
-				: getUniquePasscode(10),
-			statusText: dataRes?.msg ? dataRes?.msg : "success",
+			reference: dataRes?.reference || getUniquePasscode(10),
+			statusText: dataRes?.msg || dataRes?.message || "success",
 			description: `${network} Airtime pin purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
 			)} for quantity: ${quantity}`,
@@ -3346,25 +3653,37 @@ export const generateAirtimePin = async (req, res) => {
 		if (settings?.length > 0) {
 			if (network?.toLowerCase()?.includes("mtn"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.mtnCardStandaloneCommission ||
+						  settings?.[0]?.mtnCardCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.mtnCardResellerCommission ||
 						  settings?.[0]?.mtnCardCommission
 						: settings?.[0]?.mtnCardCommission;
 			if (network?.toLowerCase()?.includes("glo"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.gloCardStandaloneCommission ||
+						  settings?.[0]?.gloCardCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.gloCardResellerCommission ||
 						  settings?.[0]?.gloCardCommission
 						: settings?.[0]?.gloCardCommission;
 			if (network?.toLowerCase()?.includes("airtel"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.airtelCardStandaloneCommission ||
+						  settings?.[0]?.airtelCardCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.airtelCardResellerCommission ||
 						  settings?.[0]?.airtelCardCommission
 						: settings?.[0]?.airtelCardCommission;
 			if (network?.toLowerCase()?.includes("9mobile"))
 				commission =
-					req?.user?.privilege === "reseller"
+					req?.user?.privilege === "standalone"
+						? settings?.[0]?.mobile9CardStandaloneCommission ||
+						  settings?.[0]?.mobile9CardCommission
+						: req?.user?.privilege === "reseller"
 						? settings?.[0]?.mobile9CardResellerCommission ||
 						  settings?.[0]?.mobile9CardCommission
 						: settings?.[0]?.mobile9CardCommission;
