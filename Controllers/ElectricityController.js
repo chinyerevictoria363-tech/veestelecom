@@ -567,18 +567,18 @@ export const buyElectricity = async (req, res) => {
 				billerId: { $regex: "honourworld", $options: "i" },
 			});
 			try {
-				var resp = await axios.get(
-					"https://api.honourworld.com/api/v1/fetch/balance",
-					{
-						headers: {
-							Authorization: `Bearer ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.HONOURWORLD_API_KEY
-							}`,
-						},
-					}
-				);
+				var resp = await axios.get("/wallet/manage-wallet-balance", {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+					baseURL:
+						process.env.HONOURWORLD_API_ENDPOINT2 ||
+						process.env.HONOURWORLD_API_ENDPOINT,
+				});
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			} catch (error) {

@@ -294,51 +294,65 @@ export const addDataBundle = async (req, res) => {
 				},
 			]);
 
-		try {
-			var resp = await axios.get(
-					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-						req?.headers.host
-					}/api/v1/biller/${nameType}`,
-					{
-						headers: {
-							"Authorization": req.header("Authorization"),
-							"InApp": req?.header("Authorization"),
-							"frontend-source": req?.header("frontend-source"),
-						},
-					}
-				),
-				data = resp?.data?.data?.data
-					? resp?.data?.data?.data
-					: resp?.data?.data
-					? resp?.data?.data
-					: resp?.data;
-			let mainFind = [
-				"chosen",
-				"rpi",
-				"husmo",
-				"datastation",
-				"datamesolution",
-				"clubkonnect",
-				"maskawasub",
-				"rossytechs",
-			]?.includes(nameType)
-				? data?.all
-				: data;
-			var findData = mainFind?.find(
-				item =>
-					item?.networkId?.toString() === networkId?.toString() &&
-					planId?.toString() === item?.planId?.toString()
-			);
-			if (!findData)
-				errArr?.push({
-					msg: "Data plan not found for the requested biller",
-					param: "biller",
+		if (!["datamesolution"]?.includes(nameType))
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/${nameType}`,
+						{
+							headers: {
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
+							},
+						}
+					),
+					data = resp?.data?.data?.data
+						? resp?.data?.data?.data
+						: resp?.data?.data
+						? resp?.data?.data
+						: resp?.data;
+				let mainFind = [
+					"chosen",
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"clubkonnect",
+					"maskawasub",
+					"rossytechs",
+				]?.includes(nameType)
+					? data?.all
+					: data;
+				var findData = mainFind?.find(
+					item =>
+						item?.networkId?.toString() === networkId?.toString() &&
+						planId?.toString() === item?.planId?.toString()
+				);
+				if (!findData)
+					errArr?.push({
+						msg: "Data plan not found for the requested biller",
+						param: "biller",
+					});
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
 				});
-		} catch (error) {
-			console.log({ error });
-			return res.status(400).json({
-				msg: error.message,
-			});
+			}
+		else {
+			let typer = findCategory?.categoryId?.includes("_")
+				? findCategory?.categoryId?.slice(
+						0,
+						findCategory?.categoryId?.indexOf("_")
+				  )
+				: findCategory?.categoryId;
+			var findData = {
+				planId: planId || getUniquePasscode(3),
+				networkId: networkId || typer,
+				network: typer,
+			};
 		}
 
 		let finder = {
@@ -686,6 +700,16 @@ export const editDataBundlePrice = async (req, res) => {
 				},
 				{ new: true }
 			);
+			if (["datamesolution"]?.includes(findId?.biller?.billerId)) {
+				await DataBundleModel.findByIdAndUpdate(
+					findId?.dataplan,
+					{
+						providerPlanId: planId || dataPlan?.providerPlanId,
+						providerNetworkId: networkId || dataPlan?.providerNetworkId,
+					},
+					{ new: true }
+				);
+			}
 		}
 
 		await DataPriceModel.findByIdAndUpdate(
@@ -700,6 +724,16 @@ export const editDataBundlePrice = async (req, res) => {
 			},
 			{ new: true }
 		);
+		if (["datamesolution"]?.includes(findId?.biller?.billerId)) {
+			await DataPriceModel.findByIdAndUpdate(
+				id,
+				{
+					providerPlanId: planId || findId?.providerPlanId,
+					providerNetworkId: networkId || findId?.providerNetworkId,
+				},
+				{ new: true }
+			);
+		}
 
 		let sendIt = await DataBundleModel.findById(findId?.dataplan)
 			.populate("category biller", "name categoryId billerId")
@@ -4081,51 +4115,67 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				},
 			]);
 
-		try {
-			var resp = await axios.get(
-					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-						req?.headers.host
-					}/api/v1/biller/${nameType}`,
-					{
-						headers: {
-							"Authorization": req.header("Authorization"),
-							"InApp": req?.header("Authorization"),
-							"frontend-source": req?.header("frontend-source"),
-						},
-					}
-				),
-				data = resp?.data?.data?.data
-					? resp?.data?.data?.data
-					: resp?.data?.data
-					? resp?.data?.data
-					: resp?.data;
-			let mainFind = [
-				"chosen",
-				"rpi",
-				"husmo",
-				"datastation",
-				"datamesolution",
-				"clubkonnect",
-				"maskawasub",
-				"rossytechs",
-			]?.includes(nameType)
-				? data?.all
-				: data;
-			var findData = mainFind?.find(
-				item =>
-					item?.networkId?.toString() === networkId?.toString() &&
-					planId?.toString() === item?.planId?.toString()
-			);
-			if (!findData)
-				errArr?.push({
-					msg: "Data plan not found for the requested biller",
-					param: "biller",
+		let findCategory = await CategoryModel.findById(findPlan?.category);
+
+		if (!["datamesolution"]?.includes(findBiller?.billerId))
+			try {
+				var resp = await axios.get(
+						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+							req?.headers.host
+						}/api/v1/biller/${nameType}`,
+						{
+							headers: {
+								"Authorization": req.header("Authorization"),
+								"InApp": req?.header("Authorization"),
+								"frontend-source": req?.header("frontend-source"),
+							},
+						}
+					),
+					data = resp?.data?.data?.data
+						? resp?.data?.data?.data
+						: resp?.data?.data
+						? resp?.data?.data
+						: resp?.data;
+				let mainFind = [
+					"chosen",
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"clubkonnect",
+					"maskawasub",
+					"rossytechs",
+				]?.includes(nameType)
+					? data?.all
+					: data;
+				var findData = mainFind?.find(
+					item =>
+						item?.networkId?.toString() === networkId?.toString() &&
+						planId?.toString() === item?.planId?.toString()
+				);
+				if (!findData)
+					errArr?.push({
+						msg: "Data plan not found for the requested biller",
+						param: "biller",
+					});
+			} catch (error) {
+				console.log({ error });
+				return res.status(400).json({
+					msg: error.message,
 				});
-		} catch (error) {
-			console.log({ error });
-			return res.status(400).json({
-				msg: error.message,
-			});
+			}
+		else {
+			let typer = findCategory?.categoryId?.includes("_")
+				? findCategory?.categoryId?.slice(
+						0,
+						findCategory?.categoryId?.indexOf("_")
+				  )
+				: findCategory?.categoryId;
+			var findData = {
+				planId: planId || getUniquePasscode(3),
+				networkId: networkId || typer,
+				network: typer,
+			};
 		}
 
 		let checkDP = await DataPriceModel.findOne({
@@ -4168,8 +4218,6 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		});
 
 		await newDataPrice?.save();
-
-		let findCategory = await CategoryModel.findById(findPlan?.category);
 
 		let categoryBiller = [...findCategory?.billerList, biller];
 
