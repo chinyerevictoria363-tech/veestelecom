@@ -50,7 +50,7 @@ jobs:
             echo 'Code Deployed Successfully!'
           "
 
-      - name: Deploy to teetop-api
+      - name: Deploy to teetop-purchase
         run: |
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.TEETOP_PURCHASE }} &&
