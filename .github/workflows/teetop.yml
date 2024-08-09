@@ -71,3 +71,69 @@ jobs:
             pm2 restart teetop-vtuapi &&
             echo 'Code Deployed Successfully!'
           "
+
+      - name: Deploy to kemtech-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.KEMTECH_API }} &&
+            cd ${{ secrets.KEMTECH_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart kemtech &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to kemtech-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.KEMTECH_PURCHASE }} &&
+            cd ${{ secrets.KEMTECH_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart kemtech-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to kemtech-vtuapi
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.KEMTECH_VTUAPI }} &&
+            cd ${{ secrets.KEMTECH_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart kemtech-vtuapi &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to fantastic-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.FANTASTIC_API }} &&
+            cd ${{ secrets.FANTASTIC_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart ff-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to fantastic-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.FANTASTIC_PURCHASE }} &&
+            cd ${{ secrets.FANTASTIC_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart ff-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to fantastic-vtuapi
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.FANTASTIC_VTUAPI }} &&
+            cd ${{ secrets.FANTASTIC_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart ff-vtuapi &&
+            echo 'Code Deployed Successfully!'
+          "
