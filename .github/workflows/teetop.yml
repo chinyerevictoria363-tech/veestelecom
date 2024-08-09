@@ -137,3 +137,113 @@ jobs:
             pm2 restart ff-vtuapi &&
             echo 'Code Deployed Successfully!'
           "
+
+      - name: Deploy to allbrite-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.ALLBRITE_API }} &&
+            cd ${{ secrets.ALLBRITE_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart allbrite &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to allbrite-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.ALLBRITE_PURCHASE }} &&
+            cd ${{ secrets.ALLBRITE_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart allbrite-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mel-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.MEL_API }} &&
+            cd ${{ secrets.MEL_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart mel-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mel-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.MEL_PURCHASE }} &&
+            cd ${{ secrets.MEL_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart mel-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to noney
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.NONEY_API }} &&
+            cd ${{ secrets.NONEY_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart noney-all &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to sprint-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.SPRINT_API }} &&
+            cd ${{ secrets.SPRINT_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart sprint-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to sprint-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.SPRINT_PURCHASE }} &&
+            cd ${{ secrets.SPRINT_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart sprint-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to v12-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.V12_API }} &&
+            cd ${{ secrets.V12_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart v12pay &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to vee-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.VEE_API }} &&
+            cd ${{ secrets.VEE_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart vee-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to vee-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.VEE_PURCHASE }} &&
+            cd ${{ secrets.VEE_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart vee-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
