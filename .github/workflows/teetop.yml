@@ -247,3 +247,69 @@ jobs:
             pm2 restart vee-purchase &&
             echo 'Code Deployed Successfully!'
           "
+
+      - name: Deploy to vickybest-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.VICKYBEST_API }} &&
+            cd ${{ secrets.VICKYBEST_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart vicky-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to vickybest-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.VICKYBEST_PURCHASE }} &&
+            cd ${{ secrets.VICKYBEST_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart vicky-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to vickybest-vtuapi
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.VICKYBEST_VTUAPI }} &&
+            cd ${{ secrets.VICKYBEST_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart vicky-vtuapi &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to yema-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.YEMA_API }} &&
+            cd ${{ secrets.YEMA_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart yema-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to yema-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.YEMA_PURCHASE }} &&
+            cd ${{ secrets.YEMA_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart yema-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to yema-vtuapi
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.YEMA_VTUAPI }} &&
+            cd ${{ secrets.YEMA_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart yema-vtuapi &&
+            echo 'Code Deployed Successfully!'
+          "
