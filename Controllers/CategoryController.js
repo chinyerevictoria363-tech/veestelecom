@@ -57,6 +57,7 @@ export const addCategory = async (req, res) => {
 		}
 
 		let newName = name
+			?.trim()
 			?.replace(/[^0-9a-zA-Z/\-_ \/]/g, "")
 			?.replace(/[-_]/g, " ")
 			?.toUpperCase()
@@ -398,6 +399,7 @@ export const editCategory = async (req, res) => {
 		}
 
 		let newName = name
+			?.trim()
 			?.replace(/[^0-9a-zA-Z/\-_ \/]/g, "")
 			?.replace(/[-_]/g, " ")
 			?.toUpperCase()
