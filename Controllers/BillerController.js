@@ -451,7 +451,7 @@ export const getVtpassDataPlans = async (req, res) => {
 						? resp?.data?.content?.varations
 						: resp?.data,
 					newData = [];
-				console.log({ data }, networkArr?.[n], "vtpass", { net: networkArr });
+				// console.log({ data }, networkArr?.[n], "vtpass", { net: networkArr });
 				for (let s = 0; s < data?.length; s++) {
 					newData?.push({
 						...data?.[s],
@@ -2804,7 +2804,7 @@ export const getTeetopDataPlans = async (req, res) => {
 				"teetop"
 			);
 		}
-		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Teetop data retrieved successfully",
 			data: {
@@ -2931,7 +2931,7 @@ export const getVickyDataPlans = async (req, res) => {
 				"vickybest"
 			);
 		}
-		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Vickybest data retrieved successfully",
 			data: {
@@ -3059,7 +3059,7 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 				"moavox"
 			);
 		}
-		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Moavoxpay data retrieved successfully",
 			data: {
@@ -3187,7 +3187,7 @@ export const getKemtechDataPlans = async (req, res) => {
 				"kemtech"
 			);
 		}
-		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Kemtech data retrieved successfully",
 			data: {
@@ -3321,7 +3321,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 				"honourworld"
 			);
 		}
-		console.log({ resPackage: resPackage?.data, resData: resData?.data });
+		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
 			msg: "Honourworld data retrieved successfully",
 			data: {

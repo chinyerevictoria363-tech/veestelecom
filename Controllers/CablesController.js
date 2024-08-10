@@ -777,7 +777,7 @@ export const getCablesPlan = async (req, res) => {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v2/biller/honourworld`,
+							}://${req?.headers.host}/api/v1/biller/honourworld`,
 							{
 								headers: {
 									"Authorization": req.header("Authorization"),
@@ -802,7 +802,7 @@ export const getCablesPlan = async (req, res) => {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v2/biller/vtpass`,
+							}://${req?.headers.host}/api/v1/biller/vtpass`,
 							{
 								headers: {
 									"Authorization": req.header("Authorization"),
