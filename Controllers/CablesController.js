@@ -771,13 +771,21 @@ export const getCablesPlan = async (req, res) => {
 			}
 
 			if (
-				checkSHOWMAX?.biller?.billerId?.toLowerCase()?.includes("honourworld")
+				[
+					"honourworld",
+					"teetop",
+					"moavoxpay",
+					"kemtech",
+					"vickybest",
+				]?.includes(checkSHOWMAX?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
 							`${
 								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${req?.headers.host}/api/v1/biller/honourworld`,
+							}://${
+								req?.headers.host
+							}/api/v1/biller/${checkDSTV?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
 									"Authorization": req.header("Authorization"),
