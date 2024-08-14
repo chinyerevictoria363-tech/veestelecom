@@ -785,7 +785,7 @@ export const getCablesPlan = async (req, res) => {
 								req?.headers.host?.includes("localhost") ? "http" : "https"
 							}://${
 								req?.headers.host
-							}/api/v1/biller/${checkDSTV?.biller?.billerId?.toLowerCase()}`,
+							}/api/v1/biller/${checkSHOWMAX?.biller?.billerId?.toLowerCase()}`,
 							{
 								headers: {
 									"Authorization": req.header("Authorization"),
