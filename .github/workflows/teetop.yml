@@ -313,3 +313,157 @@ jobs:
             pm2 restart yema-vtuapi &&
             echo 'Code Deployed Successfully!'
           "
+
+      - name: Deploy to alc-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.ALC_API }} &&
+            cd ${{ secrets.ALC_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart alc-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to alc0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.ALC_PURCHASE }} &&
+            cd ${{ secrets.ALC_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart alc0 alc1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to alc1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.ALC_VTUAPI }} &&
+            cd ${{ secrets.ALC_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart alc0 alc1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to durable0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.DURABLE0 }} &&
+            cd ${{ secrets.DURABLE0 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart durable0 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to durable1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.DURABLE1 }} &&
+            cd ${{ secrets.DURABLE1 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart durable1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to durable2
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.DURABLE2 }} &&
+            cd ${{ secrets.DURABLE2 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart durable3 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to houseaid-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.HOUSEAID_API }} &&
+            cd ${{ secrets.HOUSEAID_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart houseaid &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mo-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.MO_API }} &&
+            cd ${{ secrets.MO_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart modata-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mo-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.MO_PURCHASE }} &&
+            cd ${{ secrets.MO_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart modata-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mysub0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.MYSUB0 }} &&
+            cd ${{ secrets.MYSUB0 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart mysub0 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mysub1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.MYSUB1 }} &&
+            cd ${{ secrets.MYSUB1 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart mysub1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to mysub2
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.MYSUB2 }} &&
+            cd ${{ secrets.MYSUB2 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart mysub2 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to rosezee0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.ROSEZEE0 }} &&
+            cd ${{ secrets.ROSEZEE0 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart rosezee0 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to rosezee1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
+            git config --global --add safe.directory ${{ secrets.ROSEZEE1 }} &&
+            cd ${{ secrets.ROSEZEE1 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart rosezee1 &&
+            echo 'Code Deployed Successfully!'
+          "
