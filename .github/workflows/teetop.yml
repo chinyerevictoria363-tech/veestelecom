@@ -17,7 +17,7 @@ jobs:
         node-version: [20.x]
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v3
         with:
@@ -69,6 +69,38 @@ jobs:
             git pull &&
             npm install --f &&
             pm2 restart teetop-vtuapi &&
+            echo 'Code Deployed Successfully!'
+          "
+      - name: Deploy to bliz-api
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.BLIZ_API }} &&
+            cd ${{ secrets.BLIZ_API }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart bliz-api &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to bliz-purchase
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.BLIZ_PURCHASE }} &&
+            cd ${{ secrets.BLIZ_PURCHASE }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart bliz-purchase &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to bliz-vtuapi
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.BLIZ_VTUAPI }} &&
+            cd ${{ secrets.BLIZ_VTUAPI }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart bliz-vtuapi &&
             echo 'Code Deployed Successfully!'
           "
 
