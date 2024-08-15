@@ -8,6 +8,7 @@ import {
 	editDataBundle,
 	deleteDataBundle,
 	editDataBundlePrice,
+	validateSmileEmail,
 } from "../Controllers/DataController.js";
 import {
 	UserActive,
@@ -18,7 +19,7 @@ import {
 	UserAuthSouceNecessaryChecker,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
-import { check, param, query } from "express-validator";
+import { check, oneOf, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 // import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
@@ -67,6 +68,11 @@ if (
 		"Kemtech Enterprises",
 		"Fantastic Fisayo",
 		"V12 Pay",
+		"Mel Data Services",
+		"Yema Telecom",
+		"Vee's Telecom",
+		"Bliz",
+		"Allbrite Digitals",
 	]?.includes(process.env?.AGENT_ACCOUNT_NAME)
 ) {
 	checker = [
@@ -256,9 +262,29 @@ router
 		MaximumLimiter,
 		[
 			check("planId", "Provider Plan Id required").notEmpty(),
-			check("phone", "Phone number is required").isMobilePhone("en-NG"),
+			oneOf([
+				[
+					check("phone", "Phone number is required").isNumeric(),
+					check("network", "Type is required").isIn(["SPECTRANET"]),
+				],
+				check("phone", "Phone number is required").isMobilePhone("en-NG"),
+			]),
 		],
 		buyDataBundle
+	);
+
+router
+	.route("/validate")
+	.post(
+		UserAuth,
+		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		[
+			check("network", "Type is required").isIn(["SMILE"]),
+			check("phone", "Email is required").isEmail(),
+		],
+		validateSmileEmail
 	);
 
 router

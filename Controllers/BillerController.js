@@ -428,10 +428,18 @@ export const getVtpassDataPlans = async (req, res) => {
 									: ""
 						  }vtpass.com/api/service-variations?serviceID=${
 								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
-						  }-data`
+						  }${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? ""
+									: "-data"
+						  }`
 						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${
 								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
-						  }-data`;
+						  }${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? ""
+									: "-data"
+						  }`;
 				var resp = await axios.get(url, {
 					headers: {
 						"api-key": `${
@@ -451,6 +459,7 @@ export const getVtpassDataPlans = async (req, res) => {
 						? resp?.data?.content?.varations
 						: resp?.data,
 					newData = [];
+				data = data?.filter(it => it?.variation_code !== "airtime");
 				// console.log({ data }, networkArr?.[n], "vtpass", { net: networkArr });
 				for (let s = 0; s < data?.length; s++) {
 					newData?.push({

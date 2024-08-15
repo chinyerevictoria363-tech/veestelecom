@@ -403,6 +403,12 @@ export const addDataBundle = async (req, res) => {
 				if (findData?.network === "9MOBILE") {
 					(min = 4000), (max = 4999);
 				}
+				if (findData?.network === "SMILE") {
+					(min = 5000), (max = 5999);
+				}
+				if (findData?.network === "SPECTRANET") {
+					(min = 6000), (max = 6999);
+				}
 				var newPlanId = randomInteger(min, max),
 					checkPlanId = await DataBundleModel.findOne({ planId: newPlanId });
 			} while (checkPlanId);
@@ -949,7 +955,7 @@ export const buyDataBundle = async (req, res) => {
 
 		var findPlanId = await DataBundleModel.findOne({
 			planId: planId?.toString(),
-			network: network?.toUpperCase(),
+			network: network === "SMILE" ? "SMILE-DIRECT" : network?.toUpperCase(),
 		}).populate("category biller");
 
 		if (!findPlanId)
@@ -1004,6 +1010,7 @@ export const buyDataBundle = async (req, res) => {
 				"You cannot buy this product; please contact support for assistance.",
 				"reference"
 			);
+		console.log({ body: req?.body });
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
 			if (req?.userAuth !== "api") {
@@ -1040,7 +1047,7 @@ export const buyDataBundle = async (req, res) => {
 			if (req?.userAuth === "api") {
 				checker = {
 					...checker,
-					"properties.phone": phone?.split(" ")?.join(""),
+					"properties.phone": phone?.toString()?.split(" ")?.join(""),
 					"properties.network": network,
 					"properties.planId": findPlanId?.providerPlanId,
 				};
@@ -1240,7 +1247,7 @@ export const buyDataBundle = async (req, res) => {
 				type: "data",
 				deviceProperties: req?.deviceInfo,
 				properties: {
-					phone: phone?.split(" ")?.join(""),
+					phone: phone?.toString()?.split(" ")?.join(""),
 					network,
 					amount: 100,
 				},
@@ -1249,7 +1256,7 @@ export const buyDataBundle = async (req, res) => {
 				statusText: "pending",
 				description: `${network} Data purchase of NGN ${numberWithCommas(
 					Number(100).toFixed(2)
-				)} for ${phone?.split(" ")?.join("")}`,
+				)} for ${phone?.toString()?.split(" ")?.join("")}`,
 				domain: req?.userDomain,
 				channel: req?.userAuth,
 				prevBalance: Number(200),
@@ -1676,7 +1683,7 @@ export const buyDataBundle = async (req, res) => {
 					resBuy = await axios.post(
 						`https://simhosting.ogdams.ng/api/v1/vend/data`,
 						{
-							phoneNumber: phone?.split(" ")?.join(""),
+							phoneNumber: phone?.toString()?.split(" ")?.join(""),
 							networkId: findPlanId?.providerNetworkId,
 							planId: findPlanId?.providerPlanId,
 						},
@@ -1739,7 +1746,7 @@ export const buyDataBundle = async (req, res) => {
 						type: "data",
 						deviceProperties: req?.deviceInfo,
 						properties: {
-							phone: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
 							network: findPlanId?.category?.categoryId?.includes("_")
 								? findPlanId?.category?.categoryId?.slice(
 										0,
@@ -1817,7 +1824,7 @@ export const buyDataBundle = async (req, res) => {
 							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
 						}&MobileNetwork=${findPlanId?.providerNetworkId}&DataPlan=${
 							findPlanId?.providerPlanId
-						}&MobileNumber=${phone?.split(" ")?.join("")}${
+						}&MobileNumber=${phone?.toString()?.split(" ")?.join("")}${
 							process.env.CLUBKONNECT_CALLBACK
 								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
 								: ""
@@ -1877,7 +1884,7 @@ export const buyDataBundle = async (req, res) => {
 							transactionType: findPlanId?.category?.categoryId,
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -1907,7 +1914,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: dataRes?.code,
@@ -1992,7 +1999,7 @@ export const buyDataBundle = async (req, res) => {
 							transactionType: findPlanId?.category?.categoryId,
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2023,7 +2030,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							volume,
@@ -2092,7 +2099,7 @@ export const buyDataBundle = async (req, res) => {
 							? `https://maskawasub.com/api/data/`
 							: `https://www.rpidatang.com/api/data/`,
 						{
-							mobile_number: phone?.split(" ")?.join(""),
+							mobile_number: phone?.toString()?.split(" ")?.join(""),
 							network: findPlanId?.providerNetworkId,
 							plan: findPlanId?.providerPlanId,
 							Ported_number: true,
@@ -2216,7 +2223,7 @@ export const buyDataBundle = async (req, res) => {
 							transactionType: findPlanId?.category?.categoryId,
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2246,7 +2253,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: dataRes?.code,
@@ -2363,7 +2370,7 @@ export const buyDataBundle = async (req, res) => {
 							transactionType: findPlanId?.category?.categoryId,
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2394,7 +2401,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							volume,
@@ -2441,7 +2448,7 @@ export const buyDataBundle = async (req, res) => {
 			if (nameType === "ringo") {
 				try {
 					let dd = {
-						msisdn: phone?.split(" ")?.join(""),
+						msisdn: phone?.toString()?.split(" ")?.join(""),
 						serviceCode: "ADA",
 						request_id: item_id,
 					};
@@ -2528,7 +2535,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2563,7 +2570,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: dataRes?.code ? dataRes?.code : 300,
@@ -2659,7 +2666,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2691,7 +2698,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							volume,
@@ -2756,13 +2763,17 @@ export const buyDataBundle = async (req, res) => {
 							  }vtpass.com/api/pay`
 							: `https://sandbox.vtpass.com/api/pay`,
 						{
-							phone: phone?.split(" ")?.join(""),
-							billersCode: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
+							billersCode: phone?.toString()?.split(" ")?.join(""),
 							serviceID: `${
-								network?.toLowerCase() === "9mobile" ? "etisalat" : network
+								network?.toLowerCase() === "9mobile"
+									? "etisalat"
+									: network?.toLowerCase()
 							}${
-								["spectranet", "smile-direct"]?.includes(network?.toLowerCase())
-									? ""
+								["spectranet", "smile"]?.includes(network?.toLowerCase())
+									? ["smile"]?.includes(network?.toLowerCase())
+										? "-direct"
+										: ""
 									: "-data"
 							}`,
 							request_id: item_id?.slice(item_id?.lastIndexOf("|") + 1),
@@ -2843,7 +2854,7 @@ export const buyDataBundle = async (req, res) => {
 							transactionType: findPlanId?.category?.categoryId,
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -2870,6 +2881,7 @@ export const buyDataBundle = async (req, res) => {
 							reference: dataRes?.reference,
 							statusText: dataRes?.msg ? dataRes?.msg : "failed",
 							description: `${network} Data purchase of NGN ${factorPrice} for ${phone
+								?.toString()
 								?.split(" ")
 								?.join("")}`,
 							code: dataRes?.code ? dataRes?.code : 300,
@@ -2936,7 +2948,7 @@ export const buyDataBundle = async (req, res) => {
 						transactionType: findPlanId?.category?.categoryId,
 						deviceProperties: req?.deviceInfo,
 						properties: {
-							phone: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
 							network: findPlanId?.category?.categoryId?.includes("_")
 								? findPlanId?.category?.categoryId?.slice(
 										0,
@@ -2998,7 +3010,7 @@ export const buyDataBundle = async (req, res) => {
 					resBuy = await axios.post(
 						`https://smeplug.ng/api/v1/data/purchase`,
 						{
-							phone: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
 							network_id: findPlanId?.providerNetworkId,
 							plan_id: findPlanId?.providerPlanId,
 							customer_reference: item_id,
@@ -3069,7 +3081,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -3103,7 +3115,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: resErr?.data?.current_status === "pending" ? 400 : 300,
@@ -3154,7 +3166,7 @@ export const buyDataBundle = async (req, res) => {
 					resBuy = await axios.post(
 						`https://uzobestgsm.ng/api/v1/purchase_data`,
 						{
-							phone_number: phone?.split(" ")?.join(""),
+							phone_number: phone?.toString()?.split(" ")?.join(""),
 							network_id: Number(findPlanId?.providerNetworkId),
 							plan_id: Number(findPlanId?.providerPlanId),
 							customer_reference: item_id,
@@ -3230,7 +3242,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -3268,7 +3280,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.split(" ")?.join("")} | ${
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: ["pending", "processing"]?.includes(
@@ -3341,7 +3353,7 @@ export const buyDataBundle = async (req, res) => {
 					let resOne = await axios.post(
 						`/data/buy`,
 						{
-							phone: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
 							network: findPlanId?.providerNetworkId,
 							planId: Number(findPlanId?.providerPlanId),
 						},
@@ -3461,7 +3473,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.split(" ")?.join(""),
+								phone: phone?.toString()?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -3560,7 +3572,7 @@ export const buyDataBundle = async (req, res) => {
 						deviceProperties: req?.deviceInfo,
 						type: "data",
 						properties: {
-							phone: phone?.split(" ")?.join(""),
+							phone: phone?.toString()?.split(" ")?.join(""),
 							network: findPlanId?.category?.categoryId?.includes("_")
 								? findPlanId?.category?.categoryId?.slice(
 										0,
@@ -3660,7 +3672,7 @@ export const buyDataBundle = async (req, res) => {
 					deviceProperties: req?.deviceInfo,
 					type: "data",
 					properties: {
-						phone: phone?.split(" ")?.join(""),
+						phone: phone?.toString()?.split(" ")?.join(""),
 						network: findPlanId?.category?.categoryId?.includes("_")
 							? findPlanId?.category?.categoryId?.slice(
 									0,
@@ -3680,9 +3692,9 @@ export const buyDataBundle = async (req, res) => {
 						findPlanId?.network
 					} Data Purchase of NGN ${numberWithCommas(
 						Number(factorPrice).toFixed(2)
-					)} for ${phone?.split(" ")?.join("")} | ${findPlanId?.validity} | ${
-						findPlanId?.allowance
-					}${findPlanId?.size || ""}`,
+					)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+						findPlanId?.validity
+					} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 					amount: factorPrice,
 					domain: req?.userDomain,
 					channel: req?.userAuth,
@@ -3729,7 +3741,7 @@ export const buyDataBundle = async (req, res) => {
 			type: "data",
 			deviceProperties: req?.deviceInfo,
 			properties: {
-				phone: phone?.split(" ")?.join(""),
+				phone: phone?.toString()?.split(" ")?.join(""),
 				network: findPlanId?.category?.categoryId?.includes("_")
 					? findPlanId?.category?.categoryId?.slice(
 							0,
@@ -3740,6 +3752,19 @@ export const buyDataBundle = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
+				purchased_code:
+					resBuy?.data?.purchased_code ||
+					resBuy?.data?.pins ||
+					resBuy?.data?.data_pin ||
+					null,
+				data_pin:
+					resBuy?.data?.Pin ||
+					resBuy?.data?.cards ||
+					resBuy?.data?.tokens ||
+					resBuy?.data?.data_pin ||
+					resBuy?.data?.pins ||
+					resBuy?.data?.purchased_code ||
+					null,
 			},
 			amount: factorPrice,
 			actualAmount,
@@ -3753,9 +3778,9 @@ export const buyDataBundle = async (req, res) => {
 				walletType === "CG_WALLET" && req?.userDomain === "live"
 					? ``
 					: `of NGN ${numberWithCommas(Number(factorPrice).toFixed(2))}`
-			} for ${phone?.split(" ")?.join("")} | ${findPlanId?.validity} | ${
-				findPlanId?.allowance
-			}${findPlanId?.size || ""}`,
+			} for ${phone?.toString()?.split(" ")?.join("")} | ${
+				findPlanId?.validity
+			} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 			domain: req?.userDomain,
 			channel: req?.userAuth,
 			walletType,
@@ -3851,9 +3876,9 @@ export const buyDataBundle = async (req, res) => {
 		res.json({
 			msg: `${findPlanId?.network} Data purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")} | ${findPlanId?.validity} | ${
-				findPlanId?.allowance
-			}${findPlanId?.size || ""} ${
+			)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+				findPlanId?.validity
+			} | ${findPlanId?.allowance}${findPlanId?.size || ""} ${
 				newTransaction?.code?.toString() === "200"
 					? "was successful"
 					: "pending"
@@ -3866,6 +3891,9 @@ export const buyDataBundle = async (req, res) => {
 							description: newTransaction?.description,
 							message: newTransaction?.statusText,
 							type: newTransaction?.type,
+							data_pin:
+								newTransaction?.properties?.data_pin ||
+								newTransaction?.properties?.purchased_code,
 					  }
 					: { ...newTransaction?._doc, user: req?.user },
 		});
@@ -3899,6 +3927,105 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (newTransaction)
 			await TransactionModel.findByIdAndDelete(newTransaction?._id);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const validateSmileEmail = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		var { phone, network } = req?.body;
+
+		let nameType = "vtpass",
+			resBuy;
+
+		let tokenBiller = await BillerModel.findOne({
+			name: { $regex: nameType, $options: "i" },
+		});
+
+		if (nameType === "vtpass") {
+			try {
+				let serviceID = `smile-driect`;
+
+				let url =
+					process.env?.MY_ENV === "production"
+						? `https://api-service.vtpass.com/api/merchant-verify/smile/email`
+						: `https://sandbox.vtpass.com/api/merchant-verify/smile/email`;
+
+				resBuy = await axios.post(
+					url,
+					{
+						serviceID,
+						billersCode: phone,
+					},
+					{
+						headers: {
+							"api-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
+							}`,
+							"secret-key": `${
+								tokenBiller?.apiKey
+									? tokenBiller?.secondApiKey
+									: process.env.VTPASS_SECRET_KEY ||
+									  process.env.TEMP_VTPASS_SECRET_KEY
+							}`,
+						},
+					}
+				);
+				console.log({ smile_direct: resBuy?.data }, nameType);
+				if (resBuy?.data?.content?.error) {
+					console.log({ errorAPI: resBuy?.data }, "smile_direct", nameType);
+					let er = resBuy?.data?.content?.error;
+					return ErrorResponse(res, 400, null, null, null, {
+						error: [
+							{
+								param: `smile_direct-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			} catch (error) {
+				let resErr = error.response?.data;
+				console.log({ errorAPI: resErr }, "smile_direct", nameType);
+				let er = resErr?.message ? resErr?.message : error?.message;
+				return ErrorResponse(res, 400, null, null, null, {
+					code: resErr?.code ? resErr?.code : 300,
+					error: [
+						{
+							param: `smile_direct-${nameType}`,
+							msg:
+								er === "Server Error" || er?.includes("getaddrinfo")
+									? `Service currently unavailable, try again later.${
+											req?.user?.isAdmin
+												? ` ${nameType?.toUpperCase()} returned ${er}`
+												: ""
+									  }`
+									: er,
+						},
+					],
+				});
+			}
+		}
+
+		res.json({ msg: `${network} validation successful`, data: resBuy?.data });
+	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
@@ -4363,16 +4490,37 @@ export const scheduledUpdateProviderPrice = async () => {
 			billerId: { $regex: "vtpass", $options: "i" },
 		});
 
+		networkArr = [
+			"airtel",
+			"glo",
+			"mtn",
+			"9mobile",
+			"spectranet",
+			"smile-direct",
+		];
+
 		for (let n = 0; n < networkArr.length; n++) {
 			try {
 				let url =
 					process.env?.MY_ENV === "production"
-						? `https://vtpass.com/api/service-variations?serviceID=${
+						? `https://${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? "api-service."
+									: ""
+						  }vtpass.com/api/service-variations?serviceID=${
 								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
-						  }-data`
+						  }${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? ""
+									: "-data"
+						  }`
 						: `https://sandbox.vtpass.com/api/service-variations?serviceID=${
 								networkArr?.[n] === "9mobile" ? "etisalat" : networkArr?.[n]
-						  }-data`;
+						  }${
+								["spectranet", "smile-direct"]?.includes(networkArr?.[n])
+									? ""
+									: "-data"
+						  }`;
 				var respVtpass = await axios.get(url, {
 					headers: {
 						"api-key": `${
