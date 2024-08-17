@@ -257,6 +257,12 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("starnuel")) {
+			nameType = "starnuel";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("odisco")) {
+			nameType = "odisco";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("maskawasub")) {
 			nameType = "maskawasub";
 		}
@@ -294,7 +300,7 @@ export const addDataBundle = async (req, res) => {
 				},
 			]);
 
-		if (!["datamesolution"]?.includes(nameType))
+		if (!["datamesolution", "odisco", "starnuel"]?.includes(nameType))
 			try {
 				var resp = await axios.get(
 						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
@@ -706,7 +712,11 @@ export const editDataBundlePrice = async (req, res) => {
 				},
 				{ new: true }
 			);
-			if (["datamesolution"]?.includes(findId?.biller?.billerId)) {
+			if (
+				["datamesolution", "odisco", "starnuel"]?.includes(
+					findId?.biller?.billerId
+				)
+			) {
 				await DataBundleModel.findByIdAndUpdate(
 					findId?.dataplan,
 					{
@@ -730,7 +740,11 @@ export const editDataBundlePrice = async (req, res) => {
 			},
 			{ new: true }
 		);
-		if (["datamesolution"]?.includes(findId?.biller?.billerId)) {
+		if (
+			["datamesolution", "odisco", "starnuel"]?.includes(
+				findId?.biller?.billerId
+			)
+		) {
 			await DataPriceModel.findByIdAndUpdate(
 				id,
 				{
@@ -1161,6 +1175,12 @@ export const buyDataBundle = async (req, res) => {
 			findPlanId?.biller?.billerId?.toLowerCase()?.includes("datamesolution")
 		) {
 			nameType = "datamesolution";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("odisco")) {
+			nameType = "odisco";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("starnuel")) {
+			nameType = "starnuel";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("maskawasub")) {
 			nameType = "maskawasub";
@@ -3160,6 +3180,307 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
+			if (nameType === "starnuel") {
+				try {
+					resBuy = await axios.post(
+						`https://smeplug.ng/api/v1/data/purchase`,
+						{
+							phone: phone?.toString()?.split(" ")?.join(""),
+							network: findPlanId?.providerNetworkId,
+							data_plan: findPlanId?.providerPlanId,
+							ref: item_id,
+							ported_number: false,
+						},
+						{
+							headers: {
+								Authorization: `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.STARNUEL_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.data?.current_status === "success"
+								? 200
+								: resBuy?.data?.data?.current_status === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.data?.reference,
+						msg: resBuy?.data?.data?.msg,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.data?.current_status?.toLowerCase() !== "pending") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								volume: Number(findCgWallet?.volume) + Number(volume),
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.data?.current_status === "pending" ? 400 : 300,
+									reference: item_id,
+									msg: resErr?.msg,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: item_id,
+							statusText: resErr?.msg ? resErr?.msg : "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							volume,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.msg ? resErr?.msg : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							reference: item_id,
+							msg: resErr?.msg,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+
+			if (nameType === "odisco") {
+				try {
+					resBuy = await axios.post(
+						`https://odisco.com.ng/api/airtime/?apikey=${
+							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.ODISCO_KEY
+						}&network_code=${findPlanId?.providerNetworkId}&phone=${phone
+							?.split(" ")
+							?.join("")}&product_code=${findPlanId?.providerPlanId}`
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toString() === "success"
+								? 200
+								: resBuy?.data?.status?.toString() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.reference || item_id,
+						msg: resBuy?.data?.Api_Response || resBuy?.data?.message,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.data?.status?.toString() !== "pending") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								volume: Number(findCgWallet?.volume) + Number(volume),
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? {
+											test_available:
+												Number(wallet2?.test_available) + Number(factorPrice),
+									  }
+									: {
+											available:
+												Number(wallet2?.available) + Number(factorPrice),
+									  };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code:
+										resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+									reference: item_id,
+									msg: resErr?.Api_Response || resErr?.message,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: item_id,
+							statusText: resErr?.Api_Response || resErr?.message || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+							volume,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.Api_Response || resErr?.message || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+							reference: item_id,
+							msg: resErr?.Api_Response || resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+
 			if (nameType === "uzobest") {
 				try {
 					// console.log({ tokenBiller, body: req?.body, findPlanId });
@@ -4214,6 +4535,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datamesolution")) {
 			nameType = "datamesolution";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("odisco")) {
+			nameType = "odisco";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("starnuel")) {
+			nameType = "starnuel";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("maskawasub")) {
 			nameType = "maskawasub";
 		}
@@ -4244,7 +4571,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 
 		let findCategory = await CategoryModel.findById(findPlan?.category);
 
-		if (!["datamesolution"]?.includes(findBiller?.billerId))
+		if (
+			!["datamesolution", "odisco", "starnuel"]?.includes(findBiller?.billerId)
+		)
 			try {
 				var resp = await axios.get(
 						`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${

@@ -201,6 +201,12 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("smeplug")) {
 			nameType = "smeplug";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("odisco")) {
+			nameType = "odisco";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("starnuel")) {
+			nameType = "starnuel";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("chosen")) {
 			nameType = "chosen";
 		}
@@ -1898,6 +1904,247 @@ export const buyAirtime = async (req, res) => {
 							code: resErr?.data?.current_status === "pending" ? 400 : 300,
 							reference: item_id,
 							msg: resErr?.msg,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
+				}
+			}
+			
+			if (nameType === "odisco") {
+				try {
+					resBuy = await axios.post(
+						`https://odisco.com.ng/api/airtime/?apikey=${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.ODISCO_KEY
+								}&network_code=${network}&phone=${phone?.split(" ")?.join("")}&amount=${amount}`,
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toString() === "true"
+								? 200
+								: resBuy?.data?.status?.toString() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.data?.reference || item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.data?.status?.toString() !== "pending") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+									reference: item_id,
+									msg: resErr?.message,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: item_id,
+							statusText: resErr?.msg ? resErr?.msg : "failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+						});
+						newTransactionFailed?.save();
+
+						await SocketTransaction(
+							{ ...newTransactionFailed?._doc, user: req?.user },
+							req
+						);
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.message || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+							reference: item_id,
+							msg: resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
+				}
+			}
+			
+			if (nameType === "starneul") {
+				try {
+					resBuy = await axios.post(
+						`https://starnuelsub.com.ng/api/airtime/`,
+						{
+							mobile_number: phone?.split(" ")?.join(""),
+							network: product_id,
+							ref: item_id,
+							amount,
+						},
+						{
+							headers: {
+								Authorization: `TOKEN ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.STARNEUL_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toString() === "true"
+								? 200
+								: resBuy?.data?.status?.toString() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.data?.reference || item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.data?.status?.toString() !== "pending") {
+						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? {
+										test_available:
+											Number(wallet2?.test_available) + Number(amount),
+								  }
+								: {
+										available: Number(wallet2?.available) + Number(amount),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+									reference: item_id,
+									msg: resErr?.message,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: item_id,
+							statusText: resErr?.msg ? resErr?.msg : "failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+						});
+						newTransactionFailed?.save();
+
+						await SocketTransaction(
+							{ ...newTransactionFailed?._doc, user: req?.user },
+							req
+						);
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.message || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.data?.current_status === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+							reference: item_id,
+							msg: resErr?.message,
 						};
 						resBuy = error?.response;
 						console.log(

@@ -999,6 +999,8 @@ export const addBiller = async (req, res) => {
 				"maskawasub",
 				"vickybest",
 				"rossytechs",
+				"odisco",
+				"starnuel",
 			],
 			checked = [],
 			checkedName = [];
@@ -2276,6 +2278,72 @@ export const getMaskawaSubBalance = async (req, res) => {
 		res.json({
 			msg: "Maskawa Sub balance retrieved successfully",
 			data: data?.user,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getStarnuelBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "starnuel", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://starnuel.com.ng/api/user", {
+				headers: {
+					Authorization: `Token ${
+						tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.STARNUEL_KEY
+					}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Starnuel balance retrieved successfully",
+			data: data?.user || data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
+
+export const getOdiscoBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "odisco", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`https://odisco.com.ng/api/balance/?apikey=${
+					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.ODISCO_KEY
+				}`
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log(error.message);
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Odisco balance retrieved successfully",
+			data: data?.user || data,
 		});
 	} catch (error) {
 		console.log(error.message);

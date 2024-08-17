@@ -25,6 +25,7 @@ import {
 	getMCDBalance,
 	getMoavoxpayBalance,
 	getMoavoxpayDataPlans,
+	getOdiscoBalance,
 	getOgdamsBalance,
 	getOgdamsDataPlans,
 	getRingoBalance,
@@ -34,6 +35,7 @@ import {
 	getRPIBalance,
 	getRPIPlans,
 	getSMEPlugPlans,
+	getStarnuelBalance,
 	getTeetopBalance,
 	getTeetopDataPlans,
 	getUzoBestPlans,
@@ -149,6 +151,14 @@ router
 		UserAdminAuth,
 		getDataMeSolutionBalance
 	);
+
+router
+	.route("/odisco/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getOdiscoBalance);
+
+router
+	.route("/starnuel/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getStarnuelBalance);
 
 router
 	.route("/maskawasub")
