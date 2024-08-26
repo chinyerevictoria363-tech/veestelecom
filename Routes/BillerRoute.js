@@ -28,6 +28,8 @@ import {
 	getOdiscoBalance,
 	getOgdamsBalance,
 	getOgdamsDataPlans,
+	getProviderBalance,
+	getProviderPlans,
 	getRingoBalance,
 	getRingoDataPlans,
 	getRossyTechsBalance,
@@ -232,6 +234,21 @@ router
 		UserAdminAuth,
 		getDataStationBalance
 	);
+
+router
+	.route(["/kvdata"])
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getProviderPlans
+	);
+
+router
+	.route(["/kvdata/balance"])
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
 router
 	.route("/rossytechs")

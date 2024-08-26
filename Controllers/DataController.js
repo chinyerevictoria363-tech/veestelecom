@@ -251,6 +251,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("kvdata")) {
+			nameType = "kvdata";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -328,6 +331,7 @@ export const addDataBundle = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1168,6 +1172,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
+			nameType = "kvdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -1430,22 +1437,35 @@ export const buyDataBundle = async (req, res) => {
 				]);
 		}
 
-		if (nameType === "datastation") {
+		if (["kvdata", "datastation"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: "datastation", $options: "i" },
+				billerId: { $regex: nameType, $options: "i" },
 			});
 			try {
 				var resp = await axios.get(
-					`${
-						process.env.DATASTATION_URL || "https://datastation.com.ng"
-					}/api/user`,
+					nameType === "datastation"
+						? `${
+								process.env.DATASTATION_URL || "https://datastation.com.ng"
+						  }/api/user`
+						: nameType === "kvdata"
+						? `https://kvdata.net/api/user`
+						: "",
 					{
 						headers: {
-							Authorization: `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.DATASTATION_KEY
-							}`,
+							Authorization:
+								nameType === "datastation"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.DATASTATION_KEY
+									  }`
+									: nameType === "kvdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.KVDATA_KEY
+									  }`
+									: "",
 						},
 					}
 				);
@@ -1466,7 +1486,7 @@ export const buyDataBundle = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on datastation account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -2099,6 +2119,7 @@ export const buyDataBundle = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -2113,6 +2134,8 @@ export const buyDataBundle = async (req, res) => {
 							  }/api/data/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/data/`
+							: nameType === "kvdata"
+							? `https://kvdata.net/api/data/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/data/`
 							: nameType === "maskawasub"
@@ -2144,6 +2167,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "kvdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KVDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -4529,6 +4558,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("kvdata")) {
+			nameType = "kvdata";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -4601,6 +4633,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -5213,6 +5246,98 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		
+		let tokenBillerKvdata = await BillerModel.findOne({
+			billerId: { $regex: "kvdata", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+					`https://kvdata.net/api/user`,
+					{
+						headers: {
+							Authorization: `Token ${
+								tokenBillerKvdata?.apiKey
+									? tokenBillerKvdata?.apiKey
+									: process.env.KVDATA_KEY
+							}`,
+						},
+					}
+				),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedKvdata = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedKvdata = {
+					...returnedKvdata,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedKvdata = {
+					...returnedKvdata,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedKvdata = {
+					...returnedKvdata,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedKvdata = {
+					...returnedKvdata,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedKvdata = [
+				...returnedKvdata?.mtn,
+				...returnedKvdata?.glo,
+				...returnedKvdata?.airtel,
+				...returnedKvdata?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerRossyTechs = await BillerModel.findOne({
 			billerId: { $regex: "rossytechs", $options: "i" },
 		});
@@ -5664,6 +5789,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "datastation",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("kvdata")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedKvdata?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "kvdata",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

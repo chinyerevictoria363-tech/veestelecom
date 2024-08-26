@@ -219,6 +219,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
+			nameType = "kvdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -428,22 +431,33 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
-		if (nameType === "datastation") {
+		if (["kvdata", "datastation"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: "datastation", $options: "i" },
+				billerId: { $regex: nameType, $options: "i" },
 			});
 			try {
 				var resp = await axios.get(
-					`${
-						process.env.DATASTATION_URL || "https://datastation.com.ng"
-					}/api/user`,
+					nameType === "datastation"
+						? `${
+								process.env.DATASTATION_URL || "https://datastation.com.ng"
+						  }/api/user`
+						: nameType === "kvdata"
+						? `https://kvdata.net/api/user`
+						: "",
 					{
 						headers: {
-							Authorization: `Token ${
+							Authorization:
+							nameType === 'datastation'? `Token ${
 								tokenBiller?.apiKey
 									? tokenBiller?.apiKey
 									: process.env.DATASTATION_KEY
-							}`,
+							}`:
+							nameType === 'kvdata'? `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.KVDATA_KEY
+							}`:
+							"",
 						},
 					}
 				);
@@ -464,7 +478,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on datastation account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -1099,6 +1113,7 @@ export const buyAirtime = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -1119,6 +1134,8 @@ export const buyAirtime = async (req, res) => {
 							  }/api/topup/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/topup/`
+							: nameType === "kvdata"
+							? `https://kvdata.net/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -1151,6 +1168,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "kvdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KVDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -2866,6 +2889,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("datastation")) {
 			nameType = "datastation";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
+			nameType = "kvdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -2936,7 +2962,7 @@ export const generateAirtimePin = async (req, res) => {
 			}
 		}
 		if (
-			["rossytechs", "datastation", "datamesolution", "maskawasub"]?.includes(
+			["rossytechs", "datastation", "datamesolution", "maskawasub","kvdata"]?.includes(
 				nameType
 			)
 		) {
@@ -3044,22 +3070,33 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (nameType === "datastation") {
+		if (["kvdata", "datastation"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
-				billerId: { $regex: "datastation", $options: "i" },
+				billerId: { $regex: nameType, $options: "i" },
 			});
 			try {
 				var resp = await axios.get(
-					`${
-						process.env.DATASTATION_URL || "https://datastation.com.ng"
-					}/api/user`,
+					nameType === "datastation"
+						? `${
+								process.env.DATASTATION_URL || "https://datastation.com.ng"
+						  }/api/user`
+						: nameType === "kvdata"
+						? `https://kvdata.net/api/user`
+						: "",
 					{
 						headers: {
-							Authorization: `Token ${
+							Authorization:
+							nameType === 'datastation'? `Token ${
 								tokenBiller?.apiKey
 									? tokenBiller?.apiKey
 									: process.env.DATASTATION_KEY
-							}`,
+							}`:
+							nameType === 'kvdata'? `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.KVDATA_KEY
+							}`:
+							"",
 						},
 					}
 				);
@@ -3080,7 +3117,7 @@ export const generateAirtimePin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on datastation account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -3297,6 +3334,7 @@ export const generateAirtimePin = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -3316,6 +3354,8 @@ export const generateAirtimePin = async (req, res) => {
 							  }/api/topup/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/topup/`
+							: nameType === "kvdata"
+							? `https://kvdata.net/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -3352,6 +3392,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "kvdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KVDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -3503,6 +3549,7 @@ export const generateAirtimePin = async (req, res) => {
 							"datamesolution",
 							"maskawasub",
 							"rossytechs",
+							"kvdata"
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");

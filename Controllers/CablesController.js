@@ -215,6 +215,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -419,6 +420,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -618,6 +620,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1687,20 +1690,35 @@ if (nameType === "datamesolution") {
 		]);
 }
 
-if (nameType === "datastation") {
+if (["kvdata", "datastation"]?.includes(nameType)) {
 	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "datastation", $options: "i" },
+		billerId: { $regex: nameType, $options: "i" },
 	});
 	try {
 		var resp = await axios.get(
-			`${process.env.DATASTATION_URL || "https://datastation.com.ng"}/api/user`,
+			nameType === "datastation"
+				? `${
+						process.env.DATASTATION_URL || "https://datastation.com.ng"
+				  }/api/user`
+				: nameType === "kvdata"
+				? `https://kvdata.net/api/user`
+				: "",
 			{
 				headers: {
-					Authorization: `Token ${
-						tokenBiller?.apiKey
-							? tokenBiller?.apiKey
-							: process.env.DATASTATION_KEY
-					}`,
+					Authorization:
+						nameType === "datastation"
+							? `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.DATASTATION_KEY
+							  }`
+							: nameType === "kvdata"
+							? `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.KVDATA_KEY
+							  }`
+							: "",
 				},
 			}
 		);
@@ -1721,7 +1739,7 @@ if (nameType === "datastation") {
 				details:
 					req?.userAuth === "api"
 						? ""
-						: "Insufficient fund on datastation account",
+						: `Insufficient fund on ${nameType} account`,
 			},
 		]);
 }
@@ -1936,6 +1954,7 @@ if (nameType === "honourworld") {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
+					"kvdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -1950,6 +1969,8 @@ if (nameType === "honourworld") {
 							  }/api/cablessub/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/cablessub/`
+							: nameType === "kvdata"
+							? `https://kvdata.net/api/cablessub/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/cablessub/`
 							: nameType === "maskawasub"
@@ -1980,6 +2001,12 @@ if (nameType === "honourworld") {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.DATASTATION_KEY
+										  }`
+										: nameType === "kvdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.KVDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
