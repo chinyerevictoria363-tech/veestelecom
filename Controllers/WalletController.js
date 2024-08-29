@@ -8007,6 +8007,10 @@ export const WebhookLinkPayvessel = async (req, res) => {
 				customer: payload?.customer,
 				order: payload?.order,
 				transaction: payload?.transaction,
+				hash,
+				payvessel_signature,
+				header: req?.header,
+				headers: req?.headers,
 			},
 			"webhook"
 		);
@@ -8067,10 +8071,10 @@ export const WebhookLinkPayvessel = async (req, res) => {
 			}
 
 			let pender = new PendingHistoryModel({
-				data: data,
+				data,
 				user: walletId?.user,
 				amount: mainAmount,
-				statusText: data?.status || "successful",
+				statusText: data?.message || "successful",
 				status: true,
 				type: data?.channel || "virtual",
 				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
