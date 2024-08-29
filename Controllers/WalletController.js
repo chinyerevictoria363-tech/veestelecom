@@ -7994,7 +7994,9 @@ export const WebhookLinkPayvessel = async (req, res) => {
 			}),
 			billerKey =
 				tokenBiller?.secondApiKey || process.env?.PAYVESSEL_SECRET_KEY;
-		const payvessel_signature = req.header("HTTP_PAYVESSEL_HTTP_SIGNATURE");
+		const payvessel_signature =
+			req.header?.("HTTP_PAYVESSEL_HTTP_SIGNATURE") ||
+			req?.headers?.["payvessel-http-signature"];
 
 		let hash = crypto
 			.createHmac("sha512", billerKey)
@@ -8011,6 +8013,7 @@ export const WebhookLinkPayvessel = async (req, res) => {
 				payvessel_signature,
 				header: req?.header,
 				headers: req?.headers,
+				secret: billerKey,
 			},
 			"webhook"
 		);
