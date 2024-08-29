@@ -5788,6 +5788,13 @@ export const getWalletProviderStat = async (req, res) => {
 					provider: "budpay",
 				},
 			},
+			mFindPayvessel = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "payvessel",
+				},
+			},
 			mFindManual = {
 				$match: {
 					domain: "live",
@@ -5807,6 +5814,9 @@ export const getWalletProviderStat = async (req, res) => {
 			find1B = [mFindBudpay, ...nFind],
 			find2B = [mFindBudpay, ...nFindDaily],
 			find3B = [mFindBudpay, ...nFindWeekly],
+			find1Pv = [mFindPayvessel, ...nFind],
+			find2Pv = [mFindPayvessel, ...nFindDaily],
+			find3Pv = [mFindPayvessel, ...nFindWeekly],
 			find1I = [mFindManual, ...nFind],
 			find2I = [mFindManual, ...nFindDaily],
 			find3I = [mFindManual, ...nFindWeekly];
@@ -5823,6 +5833,9 @@ export const getWalletProviderStat = async (req, res) => {
 			dash1Budpay = await PendingHistoryModel.aggregate(find1B),
 			dash2Budpay = await PendingHistoryModel.aggregate(find2B),
 			dash3Budpay = await PendingHistoryModel.aggregate(find3B),
+			dash1Payvessel = await PendingHistoryModel.aggregate(find1Pv),
+			dash2Payvessel = await PendingHistoryModel.aggregate(find2Pv),
+			dash3Payvessel = await PendingHistoryModel.aggregate(find3Pv),
 			dash1Manual = await PendingHistoryModel.aggregate(find1I),
 			dash2Manual = await PendingHistoryModel.aggregate(find2I),
 			dash3Manual = await PendingHistoryModel.aggregate(find3I);
@@ -5852,6 +5865,11 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.month?.toString() === m?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPayvesselMonthly = dash1Payvessel?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualMonthly = dash1Manual?.find(
 				item =>
 					item?._id?.month?.toString() === m?.toString() &&
@@ -5871,6 +5889,8 @@ export const getWalletProviderStat = async (req, res) => {
 					: 0,
 				budpayCount: findBudpayMonthly?.count ? findBudpayMonthly?.count : 0,
 				budpayTotal: findBudpayMonthly?.total ? findBudpayMonthly?.total : 0,
+				payvesselCount: findPayvesselMonthly?.count || 0,
+				payvesselTotal: findPayvesselMonthly?.total || 0,
 				manualCount: findManualMonthly?.count ? findManualMonthly?.count : 0,
 				manualTotal: findManualMonthly?.total ? findManualMonthly?.total : 0,
 			});
@@ -5896,6 +5916,11 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.week?.toString() === w?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPayvesselWeekly = dash3Payvessel?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualWeekly = dash3Manual?.find(
 				item =>
 					item?._id?.week?.toString() === w?.toString() &&
@@ -5915,6 +5940,12 @@ export const getWalletProviderStat = async (req, res) => {
 					: 0,
 				budpayCount: findBudpayWeekly?.count ? findBudpayWeekly?.count : 0,
 				budpayTotal: findBudpayWeekly?.total ? findBudpayWeekly?.total : 0,
+				payvesselCount: findPayvesselWeekly?.count
+					? findPayvesselWeekly?.count
+					: 0,
+				payvesselTotal: findPayvesselWeekly?.total
+					? findPayvesselWeekly?.total
+					: 0,
 				manualCount: findManualWeekly?.count ? findManualWeekly?.count : 0,
 				manualTotal: findManualWeekly?.total ? findManualWeekly?.total : 0,
 			});
@@ -5940,6 +5971,11 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.day?.toString() === d?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPayvesselDaily = dash2Payvessel?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualDaily = dash2Manual?.find(
 				item =>
 					item?._id?.day?.toString() === d?.toString() &&
@@ -5955,6 +5991,12 @@ export const getWalletProviderStat = async (req, res) => {
 				paystackTotal: findPaystackDaily?.total ? findPaystackDaily?.total : 0,
 				budpayCount: findBudpayDaily?.count ? findBudpayDaily?.count : 0,
 				budpayTotal: findBudpayDaily?.total ? findBudpayDaily?.total : 0,
+				payvesselCount: findPayvesselDaily?.count
+					? findPayvesselDaily?.count
+					: 0,
+				payvesselTotal: findPayvesselDaily?.total
+					? findPayvesselDaily?.total
+					: 0,
 				manualCount: findManualDaily?.count ? findManualDaily?.count : 0,
 				manualTotal: findManualDaily?.total ? findManualDaily?.total : 0,
 			});
