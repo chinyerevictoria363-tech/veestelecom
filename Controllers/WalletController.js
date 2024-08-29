@@ -7874,3 +7874,244 @@ export const updateVirtualAccount = async (req, res) => {
 		});
 	}
 };
+
+export const generatePayvesselVirtualAccount = async (req, res) => {
+	try {
+		let { firstName, lastName, email, telephone } = req.user;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			findUser = await UserModel.findById(req?.user?._id);
+
+		var usecase = await UseCaseModel.find();
+
+		if (!findUser?.bvnNumber)
+			return ErrorResponse(
+				res,
+				400,
+				"Please update your profile BVN Number to proceed",
+				"bvnNumber"
+			);
+		var reverseConvertBVN;
+		if (findUser?.bvnNumber)
+			reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
+				"binary"
+			);
+
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "payvessel", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.PAYVESSEL_API_KEY,
+			billerSecret =
+				tokenBiller?.secondApiKey || process.env?.PAYVESSEL_SECRET_KEY,
+			billerBusiness =
+				tokenBiller?.thirdApiKey || process.env?.PAYVESSEL_BUSINESS_ID;
+
+		// console.log({billerBusiness, billerKey, billerSecret});
+
+		if (!billerKey || !billerSecret || !billerBusiness)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		let data = {
+			accountReference: wallet?.wallet_id,
+			email,
+			name: `${firstName} ${lastName}`,
+			businessid: billerBusiness,
+			bankcode: ["120001", "101"],
+			account_type: "STATIC",
+			phoneNumber: telephone,
+		};
+
+		if (reverseConvertBVN) {
+			data.bvn = reverseConvertBVN;
+		}
+
+		if (data?.bvn) {
+			try {
+				var resPayVessel = await axios.post(
+					`https://api.payvessel.com/api/external/request/customerReservedAccount/`,
+					data,
+					{
+						headers: {
+							"api-key": billerKey,
+							"api-secret": `Bearer ${billerSecret}`,
+							"Content-Type": "application/json",
+						},
+					}
+				);
+				console.log({
+					resPayCheck: resPayVessel?.data?.data || resPayVessel?.data,
+					user: req?.user,
+				});
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{ payvesselAccount: resPayVessel?.data?.data || resPayVessel?.data }
+				);
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIPayvessel: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.responseMessage
+						? error?.response?.data?.responseMessage
+						: error?.message
+				);
+			}
+		}
+
+		res.status(201).json({
+			status: "Okay",
+			msg: `Virtual account successfully generated`,
+			data: resPayVessel?.data || null,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookLinkPayvessel = async (req, res) => {
+	try {
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "payvessel", $options: "i" },
+			}),
+			billerKey =
+				tokenBiller?.secondApiKey || process.env?.PAYVESSEL_SECRET_KEY;
+		const payvessel_signature = req.header("HTTP_PAYVESSEL_HTTP_SIGNATURE");
+
+		let hash = crypto
+			.createHmac("sha512", billerKey)
+			.update(JSON.stringify(req.body))
+			.digest("hex");
+		let payload = req?.body;
+		console.log(
+			{
+				payload,
+				customer: payload?.customer,
+				order: payload?.order,
+				transaction: payload?.transaction,
+			},
+			"webhook"
+		);
+
+		const data = payload;
+		const amount = Number(data?.order?.amount);
+		const settlementAmount = Number(data?.order?.settlement_amount);
+		const fee = Number(data?.order?.fee);
+		const reference = data?.transaction?.reference;
+		const description = data?.order?.description;
+
+		if (hash !== payvessel_signature) {
+			return ErrorResponse(res, 400, "Invalid signature");
+		}
+
+		let userFind = await UserModel.findOne({
+			email: data?.customer?.email?.toLowerCase(),
+			// telephone: data?.customer?.phone,
+		});
+		console.log({ user: userFind?.email }, "payvessel");
+		var usecase = await UseCaseModel.find();
+
+		var walletId = await WalletModel.findOne({
+				user: userFind?._id,
+			}),
+			mainAmount = settlementAmount,
+			fundCharge = 0;
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.transaction.reference": reference,
+		});
+
+		if (!findPender && walletId && userFind) {
+			var newWallet = new WalletHistory({
+				user: walletId?.user,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(mainAmount),
+				type: "credit",
+				title: "wallet",
+				usage: "wallet",
+				description: `Linked Account Funding: ${description || "virtual"}`,
+				data,
+				amount: Number(mainAmount),
+				item_id: reference,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText:
+					usecase?.[0]?.autoFund !== "enable" ? "pending" : "successful",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: walletId?.user },
+					{
+						available: Number(walletId?.available) + Number(mainAmount),
+					},
+					{ new: true }
+				);
+			}
+
+			let pender = new PendingHistoryModel({
+				data: data,
+				user: walletId?.user,
+				amount: mainAmount,
+				statusText: data?.status || "successful",
+				status: true,
+				type: data?.channel || "virtual",
+				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+				wallet: newWallet,
+				provider: "payvessel",
+				gain: fundCharge || 0,
+				reference,
+			});
+
+			await pender?.save();
+
+			let newNotification = new NotificationModel({
+				user: walletId?.user,
+				title: "Payvessel",
+				recipients: [walletId?.user],
+				message: `Wallet funding of NGN ${numberWithCommas(
+					mainAmount
+				)} ${description}`,
+			});
+
+			await newNotification?.save();
+			req.user = userFind;
+
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				mainAmount,
+				"payvessel",
+				"wallet"
+			);
+
+			if (walletId?.pending_deficit > 0)
+				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
+		}
+
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

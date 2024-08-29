@@ -74,6 +74,14 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
+		fundWalletPayvessel: {
+			type: String,
+			default: "enable",
+		},
+		fundWalletPayvesselCard: {
+			type: String,
+			default: "enable",
+		},
 		fundWalletCharges: {
 			type: Number,
 			default: 20,

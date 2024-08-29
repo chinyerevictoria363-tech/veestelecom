@@ -95,6 +95,8 @@ router
 					fundWalletFlutterwave,
 					fundWalletBudpay,
 					fundWalletBudpayCard,
+					fundWalletPayvessel,
+					fundWalletPayvesselCard,
 					fundWalletCharges,
 					fundWalletMonnify,
 					fundWalletMonnifyCard,
@@ -264,6 +266,28 @@ router
 							{
 								msg: "Request type not valid",
 								param: "fundWalletBudpayCard",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletPayvessel) {
+					caseStudy = "Payvessel visibility option";
+					if (!valueArr?.includes(fundWalletPayvessel))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletPayvessel",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletPayvesselCard) {
+					caseStudy = "Payvessel card option";
+					if (!valueArr?.includes(fundWalletPayvesselCard))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletPayvesselCard",
 								suggestions: valueArr,
 							},
 						]);
@@ -663,6 +687,10 @@ router
 						fundWalletBudpay: fundWalletBudpay || newUseCase?.fundWalletBudpay,
 						fundWalletBudpayCard:
 							fundWalletBudpayCard || newUseCase?.fundWalletBudpayCard,
+						fundWalletPayvessel:
+							fundWalletPayvessel || newUseCase?.fundWalletPayvessel,
+						fundWalletPayvesselCard:
+							fundWalletPayvesselCard || newUseCase?.fundWalletPayvesselCard,
 						fundWalletCharges:
 							fundWalletCharges || newUseCase?.fundWalletCharges,
 						apiStatus: apiStatus || newUseCase?.apiStatus,
