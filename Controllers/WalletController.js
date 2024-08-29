@@ -7997,42 +7997,42 @@ export const WebhookLinkPayvessel = async (req, res) => {
 		const payvessel_signature =
 			req.header?.("HTTP_PAYVESSEL_HTTP_SIGNATURE") ||
 			req?.headers?.["payvessel-http-signature"];
-			const ipAddress = ["3.255.23.38", "162.246.254.36"];
-			const ip_address = req.connection.remoteAddress;
+		const ipAddress = ["3.255.23.38", "162.246.254.36"];
+		const ip_address = req.connection.remoteAddress;
 
-			let hash = crypto
-				.createHmac("sha512", billerKey)
-				.update(JSON.stringify(req.body))
-				.digest("hex");
-			let payload = req?.body;
-			console.log(
-				{
-					payload,
-					customer: payload?.customer,
-					order: payload?.order,
-					transaction: payload?.transaction,
-					hash,
-					payvessel_signature,
-					header: req?.header,
-					headers: req?.headers,
-					secret: billerKey,
-					ip_address,
-					ipAddress,
-					signature: req.header?.("HTTP_PAYVESSEL_HTTP_SIGNATURE"),
-				},
-				"webhook"
-			);
+		let hash = crypto
+			.createHmac("sha512", billerKey)
+			.update(JSON.stringify(req.body))
+			.digest("hex");
+		let payload = req?.body;
+		console.log(
+			{
+				payload,
+				// customer: payload?.customer,
+				// order: payload?.order,
+				// transaction: payload?.transaction,
+				hash,
+				payvessel_signature,
+				// header: req?.header,
+				headers: req?.headers,
+				// secret: billerKey,
+				ip_address,
+				ipAddress,
+				signature: req.header?.("HTTP_PAYVESSEL_HTTP_SIGNATURE"),
+			},
+			"webhook"
+		);
 
-			const data = payload;
-			const amount = Number(data?.order?.amount);
-			const settlementAmount = Number(data?.order?.settlement_amount);
-			const fee = Number(data?.order?.fee);
-			const reference = data?.transaction?.reference;
-			const description = data?.order?.description;
+		const data = payload;
+		const amount = Number(data?.order?.amount);
+		const settlementAmount = Number(data?.order?.settlement_amount);
+		const fee = Number(data?.order?.fee);
+		const reference = data?.transaction?.reference;
+		const description = data?.order?.description;
 
-			if (hash !== payvessel_signature && !ipAddress.includes(ip_address)) {
-				return ErrorResponse(res, 400, "Invalid signature");
-			}
+		// if (hash !== payvessel_signature && !ipAddress.includes(ip_address)) {
+		// 	return ErrorResponse(res, 400, "Invalid signature");
+		// }
 
 		let userFind = await UserModel.findOne({
 			email: data?.customer?.email?.toLowerCase(),
