@@ -1318,6 +1318,13 @@ export const buyCablesPlan = async (req, res) => {
 				"Bliz",
 				"Allbrite Digitals",
 				"Noney Data Plug",
+				"Rosezee Telecom",
+				"Durable Telecommunications",
+				"MySub",
+				"M.O Data Plug",
+				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
+				"Giwa Digital",
+				"QuickTopUp Telecom",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";

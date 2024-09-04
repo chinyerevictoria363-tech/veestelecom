@@ -1233,6 +1233,13 @@ export const buyDataBundle = async (req, res) => {
 				"Bliz",
 				"Allbrite Digitals",
 				"Noney Data Plug",
+				"Rosezee Telecom",
+				"Durable Telecommunications",
+				"MySub",
+				"M.O Data Plug",
+				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
+				"Giwa Digital",
+				"QuickTopUp Telecom",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -2119,7 +2126,7 @@ export const buyDataBundle = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -4633,7 +4640,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -4962,6 +4969,12 @@ export const scheduledUpdateProviderPrice = async () => {
 				"Bliz",
 				"Allbrite Digitals",
 				"Noney Data Plug",
+				"Rosezee Telecom",
+				"Durable Telecommunications",
+				"MySub",
+				"M.O Data Plug",
+				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
+				"Giwa Digital",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {
@@ -4993,7 +5006,11 @@ export const scheduledUpdateProviderPrice = async () => {
 					er,
 				});
 			}
-		if (["Vee's Telecom"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+		if (
+			["Vee's Telecom", "QuickTopUp Telecom"]?.includes(
+				process.env.AGENT_ACCOUNT_NAME
+			)
+		)
 			try {
 				let tokenBillerVickybest = await BillerModel.findOne({
 					billerId: { $regex: "vickybest", $options: "i" },
@@ -5246,23 +5263,20 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
-		
+
 		let tokenBillerKvdata = await BillerModel.findOne({
 			billerId: { $regex: "kvdata", $options: "i" },
 		});
 		try {
-			var resp = await axios.get(
-					`https://kvdata.net/api/user`,
-					{
-						headers: {
-							Authorization: `Token ${
-								tokenBillerKvdata?.apiKey
-									? tokenBillerKvdata?.apiKey
-									: process.env.KVDATA_KEY
-							}`,
-						},
-					}
-				),
+			var resp = await axios.get(`https://kvdata.net/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerKvdata?.apiKey
+								? tokenBillerKvdata?.apiKey
+								: process.env.KVDATA_KEY
+						}`,
+					},
+				}),
 				data = resp?.data?.data ? resp?.data?.data : resp?.data,
 				returnedKvdata = {},
 				dataPLan = data?.Dataplans;
