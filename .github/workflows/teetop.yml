@@ -71,6 +71,73 @@ jobs:
             pm2 restart teetop-vtuapi &&
             echo 'Code Deployed Successfully!'
           "
+
+      - name: Deploy to giwa0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL0 }} &&
+            cd ${{ secrets.GIWA_DIGITAL0 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart giwa0 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to giwa1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL1 }} &&
+            cd ${{ secrets.GIWA_DIGITAL1 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart giwa1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to giwa2
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL2 }} &&
+            cd ${{ secrets.GIWA_DIGITAL2 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart giwa2 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to quicktt0
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.QUICKTT0 }} &&
+            cd ${{ secrets.QUICKTT0 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart quicktt0 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to quicktt1
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.QUICKTT1 }} &&
+            cd ${{ secrets.QUICKTT1 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart quicktt1 &&
+            echo 'Code Deployed Successfully!'
+          "
+
+      - name: Deploy to quicktt2
+        run: |
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
+            git config --global --add safe.directory ${{ secrets.QUICKTT2 }} &&
+            cd ${{ secrets.QUICKTT2 }} &&
+            git pull &&
+            npm install --f &&
+            pm2 restart quicktt2 &&
+            echo 'Code Deployed Successfully!'
+          "
+
       - name: Deploy to bliz-api
         run: |
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
