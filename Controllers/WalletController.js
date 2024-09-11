@@ -642,7 +642,8 @@ export const updateManualApproval = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: findPender?.user },
 				{
-					available: Number(walletId?.available) + Number(findPender?.amount),
+					// available: Number(walletId?.available) + Number(findPender?.amount),
+					$inc: { available: Number(findPender?.amount) },
 				},
 				{ new: true }
 			);
@@ -695,8 +696,9 @@ export const updateManualApproval = async (req, res) => {
 						await WalletModel.findOneAndUpdate(
 							{ user: findWallet?.[i]?.user },
 							{
-								available:
-									Number(walletId?.available) - Number(findPender?.amount),
+								// available:
+								// 	Number(walletId?.available) - Number(findPender?.amount),
+								$inc: { available: -Number(findPender?.amount) },
 							},
 							{ new: true }
 						);
@@ -705,8 +707,9 @@ export const updateManualApproval = async (req, res) => {
 						await WalletModel.findOneAndUpdate(
 							{ user: findWallet?.[i]?.user },
 							{
-								available:
-									Number(walletId?.available) + Number(findPender?.amount),
+								// available:
+								// Number(walletId?.available) + Number(findPender?.amount),
+								$inc: { available: Number(findPender?.amount) },
 							},
 							{ new: true }
 						);
@@ -855,8 +858,12 @@ export const moveBonus = async (req, res) => {
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
 			{
-				available: findWallet?.available + Number(mainAmount),
-				bonus: findWallet?.bonus - Number(mainAmount),
+				// available: findWallet?.available + Number(mainAmount),
+				// bonus: findWallet?.bonus - Number(mainAmount)
+				$inc: {
+					available: Number(mainAmount),
+					bonus: -Number(mainAmount),
+				},
 			}
 		);
 
@@ -868,8 +875,12 @@ export const moveBonus = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(mainAmount),
+					// available: findWallet?.available - Number(mainAmount),
 					bonus: findWallet?.bonus,
+					$inc: {
+						available: -Number(mainAmount),
+						// bonus: Number(mainAmount)
+					},
 				}
 			);
 		}
@@ -983,8 +994,12 @@ export const moveCommission = async (req, res) => {
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
 			{
-				available: findWallet?.available + Number(mainAmount),
-				commission: findWallet?.commission - Number(mainAmount),
+				// available: findWallet?.available + Number(mainAmount),
+				// commission: findWallet?.commission - Number(mainAmount),
+				$inc: {
+					available: Number(mainAmount),
+					commission: -Number(mainAmount),
+				},
 			}
 		);
 
@@ -996,7 +1011,11 @@ export const moveCommission = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(mainAmount),
+					$inc: {
+						available: -Number(mainAmount),
+						// commission: Number(mainAmount)
+					},
+					// available: findWallet?.available - Number(mainAmount),
 					commission: findWallet?.commission,
 				}
 			);
@@ -1148,10 +1167,8 @@ export const addWallet = async (req, res) => {
 
 		let update =
 			req?.userDomain === "test"
-				? {
-						test_available: Number(findWallet?.test_available) + Number(amount),
-				  }
-				: { available: Number(findWallet?.available) + Number(amount) };
+				? { $inc: { test_available: Number(amount) } }
+				: { $inc: { available: Number(amount) } };
 		await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 
 		let newActivity = new ActivityModel({
@@ -1189,11 +1206,8 @@ export const addWallet = async (req, res) => {
 			await WalletHistory.findByIdAndDelete(newWallet?._id);
 			let update =
 				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet?.test_available) - Number(amount),
-					  }
-					: { available: Number(findWallet?.available) - Number(amount) };
+					? { $inc: { test_available: -Number(amount) } }
+					: { $inc: { available: -Number(amount) } };
 			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 		}
 		console.log(error.message);
@@ -1524,19 +1538,13 @@ export const transferFund = async (req, res) => {
 		if (usecase?.[0]?.autoFund === "enable") {
 			let update =
 				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet2?.test_available) + Number(amount),
-					  }
-					: { available: Number(findWallet2?.available) + Number(amount) };
+					? { $inc: { test_available: Number(amount) } }
+					: { $inc: { available: Number(amount) } };
 			await WalletModel.findOneAndUpdate({ user: findWallet2?.user }, update);
 			let update2 =
 				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet?.test_available) - Number(amount),
-					  }
-					: { available: Number(findWallet?.available) - Number(amount) };
+					? { $inc: { test_available: -Number(amount) } }
+					: { $inc: { available: -Number(amount) } };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update2);
 		}
 
@@ -1557,19 +1565,13 @@ export const transferFund = async (req, res) => {
 			if (usecase?.[0]?.autoFund === "enable") {
 				let update =
 					req?.userDomain === "test"
-						? {
-								test_available:
-									Number(findWallet2?.test_available) - Number(amount),
-						  }
-						: { available: Number(findWallet2?.available) - Number(amount) };
+						? { $inc: { test_available: -Number(amount) } }
+						: { $inc: { available: -Number(amount) } };
 				await WalletModel.findOneAndUpdate({ user: findWallet2?.user }, update);
 				let update2 =
 					req?.userDomain === "test"
-						? {
-								test_available:
-									Number(findWallet?.test_available) + Number(amount),
-						  }
-						: { available: Number(findWallet?.available) + Number(amount) };
+						? { $inc: { test_available: Number(amount) } }
+						: { $inc: { available: Number(amount) } };
 				await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update2);
 			}
 		}
@@ -3190,7 +3192,8 @@ export const WebhookFlutterwave = async (req, res) => {
 					await WalletModel.findOneAndUpdate(
 						{ user: walletId?.user },
 						{
-							available: Number(walletId?.available) + Number(factorAmount),
+							// available: Number(walletId?.available) + Number(factorAmount),
+							$inc: { available: Number(factorAmount) },
 						},
 						{ new: true }
 					);
@@ -3353,8 +3356,9 @@ export const WebhookLinkPaystack = async (req, res) => {
 						await WalletModel.findOneAndUpdate(
 							{ user: findPender?.user },
 							{
-								available:
-									Number(walletId?.available) + Number(findPender?.amount),
+								// available:
+								// 	Number(walletId?.available) + Number(findPender?.amount),
+								$inc: { available: Number(findPender?.amount) },
 							},
 							{ new: true }
 						);
@@ -3408,8 +3412,9 @@ export const WebhookLinkPaystack = async (req, res) => {
 					await WalletModel.findOneAndUpdate(
 						{ user: userFind?._id },
 						{
-							available:
-								Number(walletId?.available) + Number(data?.amount / 100),
+							// available:
+							// Number(walletId?.available) + Number(data?.amount / 100),
+							$inc: { available: Number(data?.amount / 100) },
 						},
 						{ new: true }
 					);
@@ -3576,8 +3581,9 @@ export const WebhookMonnify = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: walletId?.user },
 					{
-						available:
-							Number(walletId?.available) + Number(eventData?.settlementAmount),
+						// available:
+						// 	Number(walletId?.available) + Number(eventData?.settlementAmount)
+						$inc: { available: Number(eventData?.settlementAmount) },
 					},
 					{ new: true }
 				);
@@ -3714,7 +3720,8 @@ export const WebhookBudpay = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: walletId?.user },
 					{
-						available: Number(walletId?.available) + Number(mainAmount),
+						// available: Number(walletId?.available) + Number(mainAmount)
+						$inc: { available: Number(mainAmount) },
 					},
 					{ new: true }
 				);
@@ -3892,11 +3899,16 @@ export const fundWallet = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: req?.user?._id },
 					{
-						available:
-							Number(walletId?.available) +
-							Number(
+						// available:
+						// 	Number(walletId?.available) +
+						// 	Number(
+						// 		Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
+						// 	)
+						$inc: {
+							available: Number(
 								Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
 							),
+						},
 					},
 					{ new: true }
 				);
@@ -3951,7 +3963,8 @@ export const fundWallet = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: req?.user?._id },
 					{
-						available: Number(walletId?.available) - Number(amount),
+						// available: Number(walletId?.available) - Number(amount)
+						$inc: { available: -Number(amount) },
 					},
 					{ new: true }
 				);
@@ -4913,8 +4926,9 @@ export const moveReferral = async (req, res) => {
 		await WalletModel.findOneAndUpdate(
 			{ user: req?.user?._id },
 			{
-				available: findWallet?.available + Number(mainAmount),
-				referral: findWallet?.referral - Number(mainAmount),
+				// available: findWallet?.available + Number(mainAmount),
+				// referral: findWallet?.referral - Number(mainAmount)
+				$inc: { available: Number(mainAmount), referral: -Number(mainAmount) },
 			}
 		);
 
@@ -4926,7 +4940,8 @@ export const moveReferral = async (req, res) => {
 			await WalletModel.findOneAndUpdate(
 				{ user: req?.user?._id },
 				{
-					available: findWallet?.available - Number(mainAmount),
+					// available: findWallet?.available - Number(mainAmount)
+					$inc: { available: -Number(mainAmount) },
 					referral: findWallet?.referral,
 				}
 			);
@@ -5598,8 +5613,9 @@ export const fundWalletFlutterwave = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: req?.user?._id },
 					{
-						available:
-							Number(walletId?.available) + Number(res1?.data?.amount_settled),
+						// available:
+						// 	Number(walletId?.available) + Number(res1?.data?.amount_settled)
+						$inc: { available: Number(res1?.data?.amount_settled) },
 					},
 					{ new: true }
 				);
@@ -5648,8 +5664,9 @@ export const fundWalletFlutterwave = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: req?.user?._id },
 					{
-						available:
-							Number(walletId?.available) - Number(res1?.data?.amount_settled),
+						// available:
+						// 	Number(walletId?.available) - Number(res1?.data?.amount_settled)
+						$inc: { available: -Number(res1?.data?.amount_settled) },
 					},
 					{ new: true }
 				);
@@ -6426,10 +6443,8 @@ export const debitWallet = async (req, res) => {
 
 		let update =
 			req?.userDomain === "test"
-				? {
-						test_available: Number(findWallet?.test_available) - Number(amount),
-				  }
-				: { available: Number(findWallet?.available) - Number(amount) };
+				? { $inc: { test_available: -Number(amount) } }
+				: { $inc: { available: -Number(amount) } };
 		await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 
 		let newNotification = new NotificationModel({
@@ -6475,11 +6490,8 @@ export const debitWallet = async (req, res) => {
 			await WalletHistory.findByIdAndDelete(newWallet?._id);
 			let update =
 				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet?.test_available) - Number(amount),
-					  }
-					: { available: Number(findWallet?.available) - Number(amount) };
+					? { $inc: { test_available: -Number(amount) } }
+					: { $inc: { available: -Number(amount) } };
 			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 		}
 		console.log(error.message);
@@ -6635,7 +6647,7 @@ export const addCommission = async (req, res) => {
 							test_commission:
 								Number(findWallet?.test_commission) - Number(amount),
 					  }
-					: { available: Number(findWallet?.commission) - Number(amount) };
+					: { commission: Number(findWallet?.commission) - Number(amount) };
 			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
 		}
 		console.log(error.message);
@@ -8114,7 +8126,7 @@ export const WebhookLinkPayvessel = async (req, res) => {
 				await WalletModel.findOneAndUpdate(
 					{ user: walletId?.user },
 					{
-						available: Number(walletId?.available) + Number(mainAmount),
+						$inc: { available: Number(mainAmount) },
 					},
 					{ new: true }
 				);

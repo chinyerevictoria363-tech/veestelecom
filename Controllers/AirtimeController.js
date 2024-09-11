@@ -288,6 +288,7 @@ export const buyAirtime = async (req, res) => {
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
 				"QuickTopUp Telecom",
+				"OG DATA"
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -454,17 +455,19 @@ export const buyAirtime = async (req, res) => {
 					{
 						headers: {
 							Authorization:
-							nameType === 'datastation'? `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.DATASTATION_KEY
-							}`:
-							nameType === 'kvdata'? `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.KVDATA_KEY
-							}`:
-							"",
+								nameType === "datastation"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.DATASTATION_KEY
+									  }`
+									: nameType === "kvdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.KVDATA_KEY
+									  }`
+									: "",
 						},
 					}
 				);
@@ -769,13 +772,8 @@ export const buyAirtime = async (req, res) => {
 
 		let update1 =
 			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(factorPrice),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(factorPrice),
-				  };
+				? { $inc: { test_available: -Number(factorPrice) } }
+				: { $inc: { available: -Number(factorPrice) } };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
@@ -825,16 +823,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.code === 424 || !resErr) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -945,17 +938,12 @@ export const buyAirtime = async (req, res) => {
 					};
 					console.log({ data, dataRes, resBuy: resBuy?.data, url });
 					if (data?.status !== "ORDER_RECEIVED") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1018,16 +1006,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.status !== "ORDER_RECEIVED" || !resErr) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1120,7 +1103,7 @@ export const buyAirtime = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1236,17 +1219,12 @@ export const buyAirtime = async (req, res) => {
 					);
 
 					if (resBuy?.data?.Status?.toLowerCase() === "failed") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1323,16 +1301,11 @@ export const buyAirtime = async (req, res) => {
 					};
 
 					if (code === 300) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1455,16 +1428,11 @@ export const buyAirtime = async (req, res) => {
 					console.log({ airtime: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.status === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1532,16 +1500,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.status !== "400") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1672,16 +1635,11 @@ export const buyAirtime = async (req, res) => {
 							resBuy?.data?.content?.transactions?.status
 						)
 					) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1744,16 +1702,11 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -1853,16 +1806,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.data?.current_status !== "pending") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1944,15 +1892,15 @@ export const buyAirtime = async (req, res) => {
 					}
 				}
 			}
-			
+
 			if (nameType === "odisco") {
 				try {
 					resBuy = await axios.post(
 						`https://odisco.com.ng/api/airtime/?apikey=${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.ODISCO_KEY
-								}&network_code=${network}&phone=${phone?.split(" ")?.join("")}&amount=${amount}`,
+							tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.ODISCO_KEY
+						}&network_code=${network}&phone=${phone
+							?.split(" ")
+							?.join("")}&amount=${amount}`
 					);
 					dataRes = {
 						code:
@@ -1968,16 +1916,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.data?.status?.toString() !== "pending") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1995,7 +1938,8 @@ export const buyAirtime = async (req, res) => {
 								amount: factorPrice,
 								resData: resErr,
 								dataRes: {
-									code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+									code:
+										resErr?.data?.status?.toString() === "pending" ? 400 : 300,
 									reference: item_id,
 									msg: resErr?.message,
 								},
@@ -2059,7 +2003,7 @@ export const buyAirtime = async (req, res) => {
 					}
 				}
 			}
-			
+
 			if (nameType === "starneul") {
 				try {
 					resBuy = await axios.post(
@@ -2094,16 +2038,11 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.data?.status?.toString() !== "pending") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2121,7 +2060,8 @@ export const buyAirtime = async (req, res) => {
 								amount: factorPrice,
 								resData: resErr,
 								dataRes: {
-									code: resErr?.data?.status?.toString() === "pending" ? 400 : 300,
+									code:
+										resErr?.data?.status?.toString() === "pending" ? 400 : 300,
 									reference: item_id,
 									msg: resErr?.message,
 								},
@@ -2236,16 +2176,11 @@ export const buyAirtime = async (req, res) => {
 					if (
 						["pending", "processing"]?.includes(resErr?.status?.toLowerCase())
 					) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2436,16 +2371,11 @@ export const buyAirtime = async (req, res) => {
 					};
 
 					if (resBuy?.data?.code?.toString() === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2512,16 +2442,11 @@ export const buyAirtime = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -2788,14 +2713,16 @@ export const buyAirtime = async (req, res) => {
 			let update =
 				req?.userDomain === "test"
 					? {
-							test_available:
-								Number(wallet?.test_available) + Number(factorPrice),
-							test_commission:
-								Number(wallet?.test_commission) - Number(returnValue),
+							$inc: {
+								test_available: Number(factorPrice),
+								test_commission: -Number(returnValue),
+							},
 					  }
 					: {
-							available: Number(wallet?.available) - Number(factorPrice),
-							commission: Number(wallet?.commission) + Number(returnValue),
+							$inc: {
+								available: Number(factorPrice),
+								commission: -Number(returnValue),
+							},
 					  };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		}
@@ -2969,9 +2896,13 @@ export const generateAirtimePin = async (req, res) => {
 			}
 		}
 		if (
-			["rossytechs", "datastation", "datamesolution", "maskawasub","kvdata"]?.includes(
-				nameType
-			)
+			[
+				"rossytechs",
+				"datastation",
+				"datamesolution",
+				"maskawasub",
+				"kvdata",
+			]?.includes(nameType)
 		) {
 			try {
 				var resp = await axios.get(
@@ -3093,17 +3024,19 @@ export const generateAirtimePin = async (req, res) => {
 					{
 						headers: {
 							Authorization:
-							nameType === 'datastation'? `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.DATASTATION_KEY
-							}`:
-							nameType === 'kvdata'? `Token ${
-								tokenBiller?.apiKey
-									? tokenBiller?.apiKey
-									: process.env.KVDATA_KEY
-							}`:
-							"",
+								nameType === "datastation"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.DATASTATION_KEY
+									  }`
+									: nameType === "kvdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.KVDATA_KEY
+									  }`
+									: "",
 						},
 					}
 				);
@@ -3324,13 +3257,8 @@ export const generateAirtimePin = async (req, res) => {
 
 		let update1 =
 			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(factorPrice),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(factorPrice),
-				  };
+				? { $inc: { test_available: -Number(factorPrice) } }
+				: { $inc: { available: -Number(factorPrice) } };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
@@ -3341,7 +3269,7 @@ export const generateAirtimePin = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3462,17 +3390,12 @@ export const generateAirtimePin = async (req, res) => {
 					);
 
 					if (resBuy?.data?.Status?.toLowerCase() === "failed") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -3536,16 +3459,11 @@ export const generateAirtimePin = async (req, res) => {
 
 					console.log({ airtime_pin: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
@@ -3556,7 +3474,7 @@ export const generateAirtimePin = async (req, res) => {
 							"datamesolution",
 							"maskawasub",
 							"rossytechs",
-							"kvdata"
+							"kvdata",
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");
@@ -3711,17 +3629,12 @@ export const generateAirtimePin = async (req, res) => {
 					);
 
 					if (resBuy?.data?.status?.toLowerCase() === "failed") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -3785,16 +3698,11 @@ export const generateAirtimePin = async (req, res) => {
 
 					console.log({ airtime_pin: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "airtime_pin", nameType);

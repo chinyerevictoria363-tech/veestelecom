@@ -1022,13 +1022,8 @@ export const generateEducationPin = async (req, res) => {
 
 		let update1 =
 			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(factorPrice),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(factorPrice),
-				  };
+				? { $inc: { test_available: -Number(factorPrice) } }
+				: { $inc: { available: -Number(factorPrice) } };
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
 		if (req?.userDomain === "live") {
@@ -1086,16 +1081,11 @@ export const generateEducationPin = async (req, res) => {
 
 					console.log({ education: resp?.data }, nameType);
 					if (resp?.data?.content?.error) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1119,16 +1109,11 @@ export const generateEducationPin = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "education", nameType, {
@@ -1200,16 +1185,11 @@ export const generateEducationPin = async (req, res) => {
 							resBuy?.data?.content?.transactions?.status
 						)
 					) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1271,16 +1251,11 @@ export const generateEducationPin = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -1453,18 +1428,12 @@ export const generateEducationPin = async (req, res) => {
 						};
 
 						if (resBuy?.data?.Status?.toLowerCase() === "failed") {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -1529,17 +1498,12 @@ export const generateEducationPin = async (req, res) => {
 					}
 					console.log({ education: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					console.log({ errorAPI: resErr }, "education", nameType);
@@ -1725,16 +1689,11 @@ export const generateEducationPin = async (req, res) => {
 					};
 
 					if (resBuy?.data?.code?.toString() === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1800,16 +1759,11 @@ export const generateEducationPin = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -1991,16 +1945,11 @@ export const generateEducationPin = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2065,16 +2014,11 @@ export const generateEducationPin = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1

@@ -22,6 +22,9 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 1,
 		},
+		referralBonusMini: {
+			type: Number,
+		},
 		referralCommission: {
 			type: Number,
 			default: 10,

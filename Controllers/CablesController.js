@@ -1325,6 +1325,7 @@ export const buyCablesPlan = async (req, res) => {
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
 				"QuickTopUp Telecom",
+				"OG DATA",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1940,13 +1941,8 @@ if (nameType === "honourworld") {
 
 		let update1 =
 			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(factorPrice),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(factorPrice),
-				  };
+				? { $inc: { test_available: -Number(factorPrice) } }
+				: { $inc: { available: -Number(factorPrice) } };
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
@@ -2066,16 +2062,11 @@ if (nameType === "honourworld") {
 						nameType
 					);
 					if (resBuy?.data?.Status?.toLowerCase() === "failed") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -2141,16 +2132,11 @@ if (nameType === "honourworld") {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -2304,16 +2290,11 @@ if (nameType === "honourworld") {
 					console.log({ cables: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.status === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -2393,16 +2374,11 @@ if (nameType === "honourworld") {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.code?.toString() !== "400") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -2518,17 +2494,12 @@ if (nameType === "honourworld") {
 					};
 					console.log({ data, dataRes, resBuy: resBuy?.data, url });
 					if (data?.status !== "ORDER_RECEIVED") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2595,16 +2566,11 @@ if (nameType === "honourworld") {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.status !== "ORDER_RECEIVED" || !resErr) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -2720,17 +2686,12 @@ if (nameType === "honourworld") {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -3048,16 +3009,11 @@ if (nameType === "honourworld") {
 							resBuy?.data?.content?.transactions?.status
 						)
 					) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -3124,16 +3080,11 @@ if (nameType === "honourworld") {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -3286,16 +3237,11 @@ if (nameType === "honourworld") {
 					};
 
 					if (resBuy?.data?.code?.toString() === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -3366,16 +3312,11 @@ if (nameType === "honourworld") {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({

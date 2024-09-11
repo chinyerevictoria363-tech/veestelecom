@@ -45,7 +45,8 @@ export const buyElectricity = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, disco, phoneNumber, amount, meterNo, pin, apiRefId } = req?.body;
+		var { type, disco, phoneNumber, amount, meterNo, pin, apiRefId } =
+			req?.body;
 
 		let typeArr = ["PREPAID", "POSTPAID"],
 			errArr = [];
@@ -260,6 +261,7 @@ export const buyElectricity = async (req, res) => {
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
 				"QuickTopUp Telecom",
+				"OG DATA",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -737,13 +739,8 @@ export const buyElectricity = async (req, res) => {
 
 		let update1 =
 			req?.userDomain === "test"
-				? {
-						test_available:
-							Number(wallet?.test_available) - Number(factorPrice),
-				  }
-				: {
-						available: Number(wallet?.available) - Number(factorPrice),
-				  };
+				? { $inc: { test_available: -Number(factorPrice) } }
+				: { $inc: { available: -Number(factorPrice) } };
 
 		await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 
@@ -757,7 +754,7 @@ export const buyElectricity = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata",
 				]?.includes(nameType)
 			) {
 				let MeterType = 1;
@@ -908,16 +905,11 @@ export const buyElectricity = async (req, res) => {
 						nameType
 					);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 					let resErr = error.response?.data;
@@ -1056,17 +1048,12 @@ export const buyElectricity = async (req, res) => {
 					};
 					console.log({ data, dataRes, resBuy: resBuy?.data, url });
 					if (data?.status !== "ORDER_RECEIVED") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1129,16 +1116,11 @@ export const buyElectricity = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.status !== "ORDER_RECEIVED" || !resErr) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1263,16 +1245,11 @@ export const buyElectricity = async (req, res) => {
 					console.log({ electricity: resBuy?.data }, nameType);
 
 					if (resBuy?.data?.status === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -1350,16 +1327,11 @@ export const buyElectricity = async (req, res) => {
 				} catch (error) {
 					let resErr = error?.response?.data;
 					if (resErr?.code?.toString() !== "400") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
@@ -1480,16 +1452,11 @@ export const buyElectricity = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -1650,16 +1617,11 @@ export const buyElectricity = async (req, res) => {
 					};
 
 					if (resBuy?.data?.code?.toString() === "300") {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(amount),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(amount),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1726,16 +1688,11 @@ export const buyElectricity = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(amount),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(amount),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -1892,16 +1849,11 @@ export const buyElectricity = async (req, res) => {
 							resBuy?.data?.content?.transactions?.status
 						)
 					) {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1964,16 +1916,11 @@ export const buyElectricity = async (req, res) => {
 						});
 					}
 				} catch (error) {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -2329,7 +2276,8 @@ export const validateELectricityMeterNo = async (req, res) => {
 							"secret-key": `${
 								tokenBiller?.apiKey
 									? tokenBiller?.secondApiKey
-									: process.env.VTPASS_SECRET_KEY || process.env.TEMP_VTPASS_SECRET_KEY
+									: process.env.VTPASS_SECRET_KEY ||
+									  process.env.TEMP_VTPASS_SECRET_KEY
 							}`,
 						},
 					}
@@ -2795,73 +2743,88 @@ export let referralSystem = async (
 			let walletUser = await WalletModel.findOne({
 				user: referral?.referee,
 			});
-			var returnValue2 = 10;
+			var returnValue2 = 10,
+				passThrough = "true";
+			if (thisCase === "wallet")
+				if (
+					usecase?.[0]?.referralBonusMini &&
+					usecase?.[0]?.referralBonusMini > factorPrice
+				)
+					passThrough = "false";
 			if (usecase?.[0]?.referralBonusFixed === "fixed")
 				returnValue2 = Number(usecase?.[0]?.referralBonusValue);
 			if (usecase?.[0]?.referralBonusFixed === "percentage")
 				returnValue2 =
 					(Number(usecase?.[0]?.referralBonusValue) / 100) *
 					Number(factorPrice);
-			let findExisting = await WalletHistory.find({
-				"data.user": referral?.user?.toString(),
-				"data.referee": referral?.referee?.toString(),
-				"title": "referral",
-			});
-			if (findExisting?.length < usecase?.[0]?.referralBonusLimit)
-				if (walletUser) {
-					try {
-						var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|R", {
+			if (passThrough === "true") {
+				let findExisting = await WalletHistory.find({
+					"data.user": referral?.user?.toString(),
+					"data.referee": referral?.referee?.toString(),
+					"title": "referral",
+				});
+				if (findExisting?.length < usecase?.[0]?.referralBonusLimit)
+					if (walletUser) {
+						try {
+							var wallet_item_id = await getSerialNo(
+								res,
+								WalletHistory,
+								"WH|R",
+								{
+									user: walletUser?.user,
+									title: "referral",
+								}
+							);
+						} catch (error) {
+							console.log({ error: error.message });
+							return ErrorResponse(res, 400, error.message);
+						}
+
+						var newWallet = new WalletHistory({
 							user: walletUser?.user,
+							prevBalance:
+								req?.userDomain === "test"
+									? Number(walletUser?.test_referral)
+									: Number(walletUser?.referral),
+							balance:
+								req?.userDomain === "test"
+									? Number(walletUser?.test_referral)
+									: Number(walletUser?.referral) + Number(returnValue2),
+							type: "credit",
+							description: `Referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
+							item_id: wallet_item_id,
+							amount: Number(returnValue2),
+							domain: "live",
+							channel: "auth",
+							// data: req?.body,
+							status: true,
+							statusText: "funded",
 							title: "referral",
+							data: {
+								user: referral?.user?.toString(),
+								referee: referral?.referee?.toString(),
+								type,
+								case: thisCase,
+							},
 						});
-					} catch (error) {
-						console.log({ error: error.message });
-						return ErrorResponse(res, 400, error.message);
+						await newWallet?.save();
+
+						let update =
+							req?.userDomain === "test"
+								? {
+										test_referral:
+											Number(walletUser?.test_referral) + Number(returnValue2),
+								  }
+								: {
+										referral:
+											Number(walletUser?.referral) + Number(returnValue2),
+								  };
+						await WalletModel.findOneAndUpdate(
+							{ user: walletUser?.user },
+							update
+						);
 					}
-
-					var newWallet = new WalletHistory({
-						user: walletUser?.user,
-						prevBalance:
-							req?.userDomain === "test"
-								? Number(walletUser?.test_referral)
-								: Number(walletUser?.referral),
-						balance:
-							req?.userDomain === "test"
-								? Number(walletUser?.test_referral)
-								: Number(walletUser?.referral) + Number(returnValue2),
-						type: "credit",
-						description: `Referral bonus for user ${req?.user?.lastName} ${req?.user?.firstName}`,
-						item_id: wallet_item_id,
-						amount: Number(returnValue2),
-						domain: "live",
-						channel: "auth",
-						// data: req?.body,
-						status: true,
-						statusText: "funded",
-						title: "referral",
-						data: {
-							user: referral?.user?.toString(),
-							referee: referral?.referee?.toString(),
-							type,
-							case: thisCase,
-						},
-					});
-					await newWallet?.save();
-
-					let update =
-						req?.userDomain === "test"
-							? {
-									test_referral:
-										Number(walletUser?.test_referral) + Number(returnValue2),
-							  }
-							: {
-									referral: Number(walletUser?.referral) + Number(returnValue2),
-							  };
-					await WalletModel.findOneAndUpdate(
-						{ user: walletUser?.user },
-						update
-					);
-				}
+			}
 		}
 	}
 };

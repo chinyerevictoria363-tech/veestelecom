@@ -1240,6 +1240,7 @@ export const buyDataBundle = async (req, res) => {
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
 				"QuickTopUp Telecom",
+				"OG DATA",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1704,7 +1705,9 @@ export const buyDataBundle = async (req, res) => {
 
 		if (walletType === "CG_WALLET" && req?.userDomain === "live") {
 			let update1 = {
-				volume: Number(findCgWallet?.volume) - Number(volume),
+				$inc: {
+					volume: -Number(volume),
+				},
 			};
 			await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 				new: true,
@@ -1712,13 +1715,8 @@ export const buyDataBundle = async (req, res) => {
 		} else {
 			let update1 =
 				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(wallet?.test_available) - Number(factorPrice),
-					  }
-					: {
-							available: Number(wallet?.available) - Number(factorPrice),
-					  };
+					? { $inc: { test_available: -Number(factorPrice) } }
+					: { $inc: { available: -Number(factorPrice) } };
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1, {
 				new: true,
 			});
@@ -1763,23 +1761,20 @@ export const buyDataBundle = async (req, res) => {
 							// network: findPlanId?.network?._id,
 						});
 						let update1 = {
-							volume: Number(findCgWallet?.volume) + Number(volume),
+							$inc: {
+								volume: Number(volume),
+							},
 						};
 						await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 							new: true,
 						});
 					} else {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -1894,8 +1889,11 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
+
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
 								update1,
@@ -1904,20 +1902,14 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({
-								user: req?.user?._id,
-							});
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2003,7 +1995,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2013,18 +2007,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2242,7 +2230,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2252,20 +2242,14 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({
-								user: req?.user?._id,
-							});
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2378,7 +2362,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2388,18 +2374,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2554,7 +2534,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2564,20 +2546,14 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({
-								user: req?.user?._id,
-							});
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2687,7 +2663,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2697,18 +2675,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2876,7 +2848,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -2886,17 +2860,11 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -2974,22 +2942,19 @@ export const buyDataBundle = async (req, res) => {
 							// network: findPlanId?.network?._id,
 						});
 						let update1 = {
-							volume: Number(findCgWallet?.volume) + Number(volume),
+							$inc: {
+								volume: Number(volume),
+							},
 						};
 						await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 							new: true,
 						});
 					} else {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -3102,7 +3067,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3112,18 +3079,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -3258,7 +3219,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3268,18 +3231,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -3402,7 +3359,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3412,18 +3371,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -3564,7 +3517,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3574,18 +3529,12 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -3796,7 +3745,9 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								volume: Number(findCgWallet?.volume) + Number(volume),
+								$inc: {
+									volume: Number(volume),
+								},
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3806,17 +3757,11 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 							let update1 =
 								req?.userDomain === "test"
-									? {
-											test_available:
-												Number(wallet2?.test_available) + Number(factorPrice),
-									  }
-									: {
-											available:
-												Number(wallet2?.available) + Number(factorPrice),
-									  };
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
 							await WalletModel.findOneAndUpdate(
 								{ user: req?.user?._id },
 								update1
@@ -3899,22 +3844,19 @@ export const buyDataBundle = async (req, res) => {
 							// network: findPlanId?.network?._id,
 						});
 						let update1 = {
-							volume: Number(findCgWallet?.volume) + Number(volume),
+							$inc: {
+								volume: Number(volume),
+							},
 						};
 						await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 							new: true,
 						});
 					} else {
-						let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
-								? {
-										test_available:
-											Number(wallet2?.test_available) + Number(factorPrice),
-								  }
-								: {
-										available: Number(wallet2?.available) + Number(factorPrice),
-								  };
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
 						await WalletModel.findOneAndUpdate(
 							{ user: req?.user?._id },
 							update1
@@ -4002,23 +3944,20 @@ export const buyDataBundle = async (req, res) => {
 						// network: findPlanId?.network?._id,
 					});
 					let update1 = {
-						volume: Number(findCgWallet?.volume) + Number(volume),
+						$inc: {
+							volume: Number(volume),
+						},
 					};
 					await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 						new: true,
 					});
 				} else {
-					let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 
 					let update1 =
 						req?.userDomain === "test"
-							? {
-									test_available:
-										Number(wallet2?.test_available) + Number(factorPrice),
-							  }
-							: {
-									available: Number(wallet2?.available) + Number(factorPrice),
-							  };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 				}
 				var newTransactionFailed = new TransactionModel({
@@ -4262,9 +4201,12 @@ export const buyDataBundle = async (req, res) => {
 					category: findPlanId?.category?._id,
 					// network: findPlanId?.network?._id,
 				});
-				let update1 = {
-					volume: Number(findCgWallet?.volume) + Number(volume),
-				};
+				 let update1 = {
+				 
+									$inc: {
+										volume: Number(volume),
+								 }
+			};
 				await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 					new: true,
 				});
@@ -4272,13 +4214,8 @@ export const buyDataBundle = async (req, res) => {
 				await WalletHistory.findByIdAndDelete(newHistory?._id);
 				let update =
 					req?.userDomain === "test"
-						? {
-								test_available:
-									Number(wallet?.test_available) + Number(factorPrice),
-						  }
-						: {
-								available: Number(wallet?.available) - Number(factorPrice),
-						  };
+						? { $inc: { test_available: Number(factorPrice) } }
+						: { $inc: { available: Number(factorPrice) } };
 				await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 			}
 		}
@@ -4975,6 +4912,7 @@ export const scheduledUpdateProviderPrice = async () => {
 				"M.O Data Plug",
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
+				"OG DATA",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			try {

@@ -108,6 +108,7 @@ router
 					referralBonusFixed,
 					referralBonusValue,
 					referralBonusLimit,
+					referralBonusMini,
 					referralCommission,
 					apiStatus,
 					appStatus,
@@ -192,6 +193,16 @@ router
 							400,
 							"Invalid amount, kindly double check",
 							"referralBonusLimit"
+						);
+				}
+				if (referralBonusMini) {
+					caseStudy = "Referral bonus wallet minimum deposit";
+					if (Number(referralBonusMini) < 0)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid amount, kindly double check",
+							"referralBonusMini"
 						);
 				}
 				if (referralCommission) {
@@ -707,6 +718,8 @@ router
 						referralBonus: referralBonus || newUseCase?.referralBonus,
 						referralBonusLimit:
 							referralBonusLimit || newUseCase?.referralBonusLimit,
+						referralBonusMini:
+							referralBonusMini || newUseCase?.referralBonusMini,
 						referralBonusValue:
 							referralBonusValue || newUseCase?.referralBonusValue,
 						referralBonusFixed:
