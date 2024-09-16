@@ -40,6 +40,7 @@ import {
 	getStarnuelBalance,
 	getTeetopBalance,
 	getTeetopDataPlans,
+	getTermiiSMSBalance,
 	getUzoBestPlans,
 	getVickyBalance,
 	getVickyDataPlans,
@@ -191,6 +192,16 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getConsultSMSBalance
+	);
+
+router
+	.route("/termii/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getTermiiSMSBalance
 	);
 
 router

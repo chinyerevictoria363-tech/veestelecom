@@ -3891,3 +3891,36 @@ export const getConsultSMSBalance = async (req, res) => {
 		});
 	}
 };
+
+export const getTermiiSMSBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "termii", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`https://api.ng.termii.com/api/get-balance?api_key=${
+					tokenBiller?.apiKey || process.env.TERMII_API_KEY
+				}`
+			);
+
+			var data = resp?.data?.data || resp?.data;
+			console.log({ termii: resp?.data });
+		} catch (error) {
+			console.log({ err: error.message });
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Termii SMS balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error.message,
+		});
+	}
+};
