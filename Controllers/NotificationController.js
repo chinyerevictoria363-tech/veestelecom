@@ -420,8 +420,9 @@ export const getAllNotifications = async (req, res) => {
 
 		let paginator = await Paginator(NotificationModel, find, {
 			...req?.query,
-			select:
-				"-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin -recipients -isRead -isDeliveredTo -isNotifiedTo",
+			select: `-toAdmin -fromAdmin -isReadAdmin -isDeliveredAdmin -admin -recipients ${
+				req?.user?.isAdmin ? "" : "-isRead -isDeliveredTo -isNotifiedTo"
+			}`,
 			populate: {
 				path: "user",
 				select: "firstName lastName email telephone privilege",
