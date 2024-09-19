@@ -268,7 +268,7 @@ export const createNotify = async (req, res) => {
 							number = number?.replace("0", "234");
 						console.log({ number });
 
-						// return number;
+						return number;
 					}),
 					from:
 						tokenBiller?.secondApiKey ||
@@ -292,7 +292,7 @@ export const createNotify = async (req, res) => {
 						}
 					);
 					console.log({ res: res?.data }, "termii");
-					if (res?.data?.statusCode === 400) {
+					if ([400, 500]?.includes(res?.data?.statusCode)) {
 						await NotificationModel.findByIdAndDelete(newNotification?._id);
 						return ErrorResponse(res, 400, res?.data?.message?.[0], "termii");
 					}
