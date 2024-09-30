@@ -215,7 +215,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata","gladtidingsdata"
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -420,7 +420,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata","gladtidingsdata"
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -620,7 +620,7 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata","gladtidingsdata"
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1698,7 +1698,7 @@ if (nameType === "datamesolution") {
 		]);
 }
 
-if (["kvdata", "datastation"]?.includes(nameType)) {
+if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 	let tokenBiller = await BillerModel.findOne({
 		billerId: { $regex: nameType, $options: "i" },
 	});
@@ -1710,6 +1710,8 @@ if (["kvdata", "datastation"]?.includes(nameType)) {
 				  }/api/user`
 				: nameType === "kvdata"
 				? `https://kvdata.net/api/user`
+				: nameType === "gladtidingsdata"
+				? `https://gladtidingsdata.com/api/user`
 				: "",
 			{
 				headers: {
@@ -1725,6 +1727,12 @@ if (["kvdata", "datastation"]?.includes(nameType)) {
 									tokenBiller?.apiKey
 										? tokenBiller?.apiKey
 										: process.env.KVDATA_KEY
+							  }`
+							: nameType === "gladtidingsdata"
+							? `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.GLADTIDINGSDATA_KEY
 							  }`
 							: "",
 				},
@@ -1957,7 +1965,7 @@ if (nameType === "honourworld") {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata","gladtidingsdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -1974,6 +1982,8 @@ if (nameType === "honourworld") {
 							? `https://rossytechs.com/api/cablessub/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/cablessub/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/cablessub/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/cablessub/`
 							: nameType === "maskawasub"
@@ -2010,6 +2020,12 @@ if (nameType === "honourworld") {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${

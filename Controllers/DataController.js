@@ -254,6 +254,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+			nameType = "gladtidingsdata";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -331,7 +334,7 @@ export const addDataBundle = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
-					"kvdata"
+					"kvdata","gladtidingsdata"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1175,6 +1178,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+			nameType = "gladtidingsdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -1445,7 +1451,7 @@ export const buyDataBundle = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -1457,6 +1463,8 @@ export const buyDataBundle = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -1472,6 +1480,12 @@ export const buyDataBundle = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -2114,7 +2128,7 @@ export const buyDataBundle = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata",
+					"kvdata","gladtidingsdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -2131,6 +2145,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://datamesolution.com/api/data/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/data/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/data/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/data/`
 							: nameType === "maskawasub"
@@ -2168,6 +2184,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -4505,6 +4527,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+			nameType = "gladtidingsdata";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -4577,7 +4602,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
-					"kvdata",
+					"kvdata","gladtidingsdata"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -5290,6 +5315,94 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		let tokenBillerGladtidingsdata = await BillerModel.findOne({
+			billerId: { $regex: "gladtidingsdata", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(`https://gladtidingsdata.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerGladtidingsdata?.apiKey
+								? tokenBillerGladtidingsdata?.apiKey
+								: process.env.GLADTIDINGSDATA_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedGladtidingsdata = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedGladtidingsdata = {
+					...returnedGladtidingsdata,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedGladtidingsdata = {
+					...returnedGladtidingsdata,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedGladtidingsdata = {
+					...returnedGladtidingsdata,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedGladtidingsdata = {
+					...returnedGladtidingsdata,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedGladtidingsdata = [
+				...returnedGladtidingsdata?.mtn,
+				...returnedGladtidingsdata?.glo,
+				...returnedGladtidingsdata?.airtel,
+				...returnedGladtidingsdata?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerRossyTechs = await BillerModel.findOne({
 			billerId: { $regex: "rossytechs", $options: "i" },
 		});
@@ -5779,6 +5892,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "kvdata",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("gladtidingsdata")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedGladtidingsdata?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "gladtidingsdata",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

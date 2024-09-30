@@ -247,7 +247,7 @@ router
 	);
 
 router
-	.route(["/kvdata"])
+	.route(["/kvdata", "/gladtidingsdata"])
 	.get(
 		UserAuth,
 		UserActive,
@@ -258,7 +258,7 @@ router
 	);
 
 router
-	.route(["/kvdata/balance"])
+	.route(["/kvdata/balance", "/gladtidingsdata/balance"])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
 router

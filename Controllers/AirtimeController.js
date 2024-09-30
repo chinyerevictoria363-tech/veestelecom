@@ -222,6 +222,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+			nameType = "gladtidingsdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -439,7 +442,7 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -451,6 +454,8 @@ export const buyAirtime = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -466,6 +471,12 @@ export const buyAirtime = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -1103,7 +1114,7 @@ export const buyAirtime = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata",
+					"kvdata","gladtidingsdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -1126,6 +1137,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://rossytechs.com/api/topup/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/topup/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -1164,6 +1177,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -2826,6 +2845,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+			nameType = "gladtidingsdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -2901,7 +2923,7 @@ export const generateAirtimePin = async (req, res) => {
 				"datastation",
 				"datamesolution",
 				"maskawasub",
-				"kvdata",
+				"kvdata","gladtidingsdata"
 			]?.includes(nameType)
 		) {
 			try {
@@ -3008,7 +3030,7 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation","gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -3020,6 +3042,8 @@ export const generateAirtimePin = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -3035,6 +3059,12 @@ export const generateAirtimePin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -3270,6 +3300,7 @@ export const generateAirtimePin = async (req, res) => {
 					"maskawasub",
 					"rossytechs",
 					"kvdata",
+					"gladtidingsdata"
 				]?.includes(nameType)
 			) {
 				try {
@@ -3291,6 +3322,8 @@ export const generateAirtimePin = async (req, res) => {
 							? `https://rossytechs.com/api/topup/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/topup/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -3333,6 +3366,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -3475,6 +3514,7 @@ export const generateAirtimePin = async (req, res) => {
 							"maskawasub",
 							"rossytechs",
 							"kvdata",
+							"gladtidingsdata",
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");

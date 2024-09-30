@@ -515,6 +515,11 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
+		) {
+			nameType = "gladtidingsdata";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -770,7 +775,7 @@ export const generateEducationPin = async (req, res) => {
 					},
 				]);
 		}
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -782,6 +787,8 @@ export const generateEducationPin = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -797,6 +804,12 @@ export const generateEducationPin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -1325,6 +1338,7 @@ export const generateEducationPin = async (req, res) => {
 					"maskawasub",
 					"rossytechs",
 					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1341,6 +1355,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://datamesolution.com/api/epin/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/epin/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/epin/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/epin/`
 							: nameType === "maskawasub"
@@ -1376,6 +1392,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${

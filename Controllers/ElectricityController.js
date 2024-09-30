@@ -460,7 +460,7 @@ export const buyElectricity = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -472,6 +472,8 @@ export const buyElectricity = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -487,6 +489,12 @@ export const buyElectricity = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -755,6 +763,7 @@ export const buyElectricity = async (req, res) => {
 					"maskawasub",
 					"rossytechs",
 					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				let MeterType = 1;
@@ -816,6 +825,8 @@ export const buyElectricity = async (req, res) => {
 							? `https://datamesolution.com/api/billpayment/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/billpayment/`
+							: nameType === "gladtidingsdata"
+							? `https://gladtidingsdata.com/api/billpayment/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/billpayment/`
 							: nameType === "maskawasub"
@@ -853,6 +864,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "gladtidingsdata"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GLADTIDINGSDATA_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${

@@ -1002,6 +1002,7 @@ export const addBiller = async (req, res) => {
 				"odisco",
 				"starnuel",
 				"kvdata",
+				"gladtidingsdata",
 			],
 			checked = [],
 			checkedName = [];
@@ -2023,10 +2024,12 @@ export const getProviderBalance = async (req, res) => {
 
 		if (req?.originalUrl?.includes("/biller/kvdata/balance"))
 			nameType = "kvdata";
+		if (req?.originalUrl?.includes("/biller/gladtidingsdata/balance"))
+			nameType = "gladtidingsdata";
 
 		if (!nameType) return;
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -2038,6 +2041,8 @@ export const getProviderBalance = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -2053,6 +2058,12 @@ export const getProviderBalance = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
@@ -2085,10 +2096,12 @@ export const getProviderPlans = async (req, res) => {
 		let nameType;
 
 		if (req?.originalUrl?.includes("/biller/kvdata")) nameType = "kvdata";
+		if (req?.originalUrl?.includes("/biller/gladtidingsdata"))
+			nameType = "gladtidingsdata";
 
 		if (!nameType) return;
 
-		if (["kvdata", "datastation"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -2100,6 +2113,8 @@ export const getProviderPlans = async (req, res) => {
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
 						: "",
 					{
 						headers: {
@@ -2115,6 +2130,12 @@ export const getProviderPlans = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
 									  }`
 									: "",
 						},
