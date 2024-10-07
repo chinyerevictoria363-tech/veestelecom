@@ -2292,13 +2292,13 @@ export const RegisterAdmin = async (req, res) => {
 				await UserModel.findByIdAndDelete(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
-				return ErrorResponse(
-					res,
-					400,
-					error?.response?.data?.error_description
-						? error?.response?.data?.error_description
-						: error?.message
-				);
+				// return ErrorResponse(
+				// 	res,
+				// 	400,
+				// 	error?.response?.data?.error_description
+				// 		? error?.response?.data?.error_description
+				// 		: error?.message
+				// );
 			}
 
 			try {
@@ -2327,13 +2327,13 @@ export const RegisterAdmin = async (req, res) => {
 				await UserModel.findByIdAndDelete(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
-				return ErrorResponse(
-					res,
-					400,
-					error?.response?.data?.responseMessage
-						? error?.response?.data?.responseMessage
-						: error?.message
-				);
+				// return ErrorResponse(
+				// 	res,
+				// 	400,
+				// 	error?.response?.data?.responseMessage
+				// 		? error?.response?.data?.responseMessage
+				// 		: error?.message
+				// );
 			}
 		}
 
@@ -2406,11 +2406,7 @@ export const RegisterAdmin = async (req, res) => {
 		}
 		console.log({ token, email });
 
-		await UserModel.findByIdAndUpdate(
-			newUser?._id,
-			{ wallet: newWallet?._id },
-			{ new: true }
-		);
+		await UserModel.findByIdAndUpdate(newUser?._id, { wallet: newWallet?._id });
 
 		let newAdmin = await UserModel.findById(newUser?._id)
 			.select("-password -token")
