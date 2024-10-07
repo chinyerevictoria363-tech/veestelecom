@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
-import hbs from "hbs";
 import nodemailer from "nodemailer";
 import axios from "axios";
+import { hbs2 } from "../Server.js";
 
 const __dirname = path.resolve();
 
@@ -33,7 +33,7 @@ export let EmailGmail = async details => {
 	);
 
 	// Create email generator
-	var template = hbs.compile(source);
+	var template = hbs2.handlebars.compile(source, { noEscape: true });
 	let transporter = nodemailer.createTransport({
 		service: "gmail",
 		auth: {
@@ -41,8 +41,6 @@ export let EmailGmail = async details => {
 			pass: process.env.MAIL_PASS,
 		},
 	});
-
-	var template = hbs.compile(source);
 
 	const htmlToSend = template({
 		url: details?.url,

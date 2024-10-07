@@ -5,7 +5,8 @@ import "colors";
 import morgan from "morgan";
 import cors from "cors";
 import path from "path";
-import hbs from "hbs";
+import fs from "fs";
+import { create } from "express-handlebars";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
 import schedule from "node-schedule";
@@ -83,11 +84,33 @@ app.use(helmet());
 const __dirname = path.resolve();
 app.use(express.static(path.join(__dirname, "Public")));
 
-// set the view engine to hbs
-app.set("views", path.join(__dirname, "views"));
+// // set the view engine to hbs
+// app.set("views", path.join(__dirname, "views"));
+// app.set("view engine", "hbs");
+// hbs.registerPartials(path.join(__dirname, "views/partials"), err => {
+// 	if (err) console.log({ err });
+// });
+
+export const hbs2 = create({
+	extname: "hbs",
+	// partialsDir: [path.join(__dirname, "views/partials")],
+	partialsDir: path.join(__dirname, "views/partials"),
+});
+
+// set the view engine to ejs
+app.engine("hbs", hbs2.engine);
 app.set("view engine", "hbs");
-hbs.registerPartials(path.join(__dirname, "views/partials"), err => {
-	if (err) console.log({ err });
+app.set("views", path.join(__dirname, "views"));
+
+// Register partials dynamically
+const partialsDir = path.join(__dirname, "views/partials");
+
+// Read and register each partial
+fs.readdirSync(partialsDir).forEach(file => {
+	const filePath = path.join(partialsDir, file);
+	const partialName = path.basename(file, path.extname(file));
+	const partialContent = fs.readFileSync(filePath, "utf8");
+	hbs2?.handlebars?.registerPartial(partialName, partialContent);
 });
 
 app.get("/", async (req, res) => {

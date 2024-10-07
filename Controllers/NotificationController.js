@@ -173,7 +173,7 @@ export const createNotify = async (req, res) => {
 						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
 						email: thisUser?.email,
 						subject: `${process.env.AGENT_ACCOUNT_NAME || ""}: ${title}`,
-						message: newNotification?.message,
+						message: `<pre>${message}</pre>`,
 						privilege: thisUser?.privilege,
 						type: "notification",
 						image: image ? savedData?.[0] : null,
