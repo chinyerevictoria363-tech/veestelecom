@@ -114,7 +114,7 @@ fs.readdirSync(partialsDir).forEach(file => {
 });
 
 app.get("/", async (req, res) => {
-	res.render("pages/index", {
+	res.render("layouts/main", {
 		year: new Date().getFullYear(),
 		account: process?.env.AGENT_ACCOUNT_NAME,
 		image: process.env.IMAGE_URL,
