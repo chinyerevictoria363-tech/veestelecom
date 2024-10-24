@@ -1806,6 +1806,12 @@ export const buyElectricity = async (req, res) => {
 					if (disco?.toUpperCase()?.includes("EEDC")) {
 						serviceID = "enugu";
 					}
+					if (disco?.toUpperCase()?.includes("ABA")) {
+						serviceID = "aba";
+					}
+					if (disco?.toUpperCase()?.includes("YEDC")) {
+						serviceID = "yola";
+					}
 					if (disco?.toUpperCase()?.includes("BEDC")) {
 						serviceID = "benin";
 					}
@@ -2264,6 +2270,12 @@ export const validateELectricityMeterNo = async (req, res) => {
 				}
 				if (disco?.toUpperCase()?.includes("EEDC")) {
 					serviceID = "enugu";
+				}
+				if (disco?.toUpperCase()?.includes("ABA")) {
+					serviceID = "aba";
+				}
+				if (disco?.toUpperCase()?.includes("YEDC")) {
+					serviceID = "yola";
 				}
 				if (disco?.toUpperCase()?.includes("BEDC")) {
 					serviceID = "benin";
