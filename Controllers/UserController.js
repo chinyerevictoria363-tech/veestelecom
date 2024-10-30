@@ -509,6 +509,21 @@ export const LoginUser = async (req, res) => {
 				strictPopulate: false,
 			});
 
+		if (user?.bvnNumber) {
+			var checkReverseConvertBVN = Buffer.from(
+				user?.bvnNumber,
+				"base64"
+			).toString("binary");
+			user.bvnNumber = checkReverseConvertBVN;
+		}
+		if (user?.ninNumber) {
+			var checkReverseConvertNIN = Buffer.from(
+				user?.ninNumber,
+				"base64"
+			).toString("binary");
+			user.ninNumber = checkReverseConvertNIN;
+		}
+
 		res.json({
 			status: "Okay",
 			msg: `Welcome ${userData?.firstName} ${userData?.lastName}`,
