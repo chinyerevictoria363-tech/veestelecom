@@ -11,6 +11,7 @@ import {
 	fundWallet,
 	fundWalletFlutterwave,
 	fundWalletMonnify,
+	generateBillStackVirtualAccount,
 	generateBudpayVirtualAccount,
 	generatePayvesselVirtualAccount,
 	generateTransactionReference,
@@ -42,6 +43,7 @@ import {
 	verifyBudpay,
 	WebhookBudpay,
 	WebhookFlutterwave,
+	WebhookLinkBillStack,
 	WebhookLinkPaystack,
 	WebhookLinkPayvessel,
 	WebhookMonnify,
@@ -438,6 +440,17 @@ router
 	);
 
 router
+	.route("/generate-virtual-account-billstack")
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generateBillStackVirtualAccount
+	);
+
+router
 	.route("/generate-virtual-account")
 	.get(UserAuthNonNecessary, updateVirtualAccount)
 	.post(
@@ -475,5 +488,7 @@ router.route("/manage-webhook-budpay").post(WebhookBudpay);
 router.route("/manage-webhook-flutterwave").post(WebhookFlutterwave);
 
 router.route("/manage-webhook-payvessel").post(WebhookLinkPayvessel);
+
+router.route("/manage-webhook-billstack").post(WebhookLinkBillStack);
 
 export default router;

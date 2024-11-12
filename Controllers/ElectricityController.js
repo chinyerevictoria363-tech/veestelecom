@@ -2241,7 +2241,7 @@ export const validateELectricityMeterNo = async (req, res) => {
 			resBuy;
 
 		let tokenBiller = await BillerModel.findOne({
-			name: { $regex: nameType, $options: "i" },
+			billerId: { $regex: nameType, $options: "i" },
 		});
 
 		if (nameType === "vtpass") {

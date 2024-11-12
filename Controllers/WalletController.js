@@ -8181,3 +8181,311 @@ export const WebhookLinkPayvessel = async (req, res) => {
 		});
 	}
 };
+
+
+export const generateBillStackVirtualAccount = async (req, res) => {
+	try {
+		let { firstName, lastName, email, telephone } = req.user;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			findUser = await UserModel.findById(req?.user?._id);
+
+		if (!findUser?.bvnNumber)
+			return ErrorResponse(
+				res,
+				400,
+				"Please update your profile BVN Number to proceed",
+				"bvnNumber"
+			);
+		var reverseConvertBVN;
+		if (findUser?.bvnNumber)
+			reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
+				"binary"
+			);
+
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "billstack", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.BILLSTACK_SECRET_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		let data = {
+			reference: wallet?.wallet_id,
+			email,
+			phone: telephone,
+			firstName,
+			lastName,
+		};
+
+		if (reverseConvertBVN) {
+			data.bvn = reverseConvertBVN;
+		}
+		let possibleAccounts = [
+				"9PSB",
+				"SAFEHAVEN",
+				"PROVIDUS",
+				"BANKLY",
+				"PALMPAY",
+			],
+			newResolution = { references: [wallet?.wallet_id] };
+		if (data?.bvn) {
+			for (let p = 0; p < possibleAccounts.length; p++) {
+				const element = possibleAccounts[p];
+
+				try {
+					var resBillStack = await axios.post(
+						`https://api.billstack.co/v2/thirdparty/generateVirtualAccount/`,
+						{
+							...data,
+							bank: element,
+							reference: `${data?.reference}-${element}`,
+						},
+						{
+							headers: {
+								"Authorization": `Bearer ${billerKey}`,
+								"Content-Type": "application/json",
+							},
+						}
+					);
+					let newBill = resBillStack.data?.data || resBillStack.data;
+					console.log({
+						resBill: newBill,
+						element,
+						account: newBill?.account,
+					});
+					if (!newBill?.status) {
+						if (
+							newBill?.message !== "Mutliple request at a time for same email"
+						)
+							return ErrorResponse(res, 400, newBill?.message);
+					}
+					if (newResolution?.account) {
+						let newArray = [...newResolution?.account];
+						newBill?.account?.forEach(it => {
+							newArray?.push(it);
+						});
+						newResolution = {
+							...newResolution,
+							account: newArray,
+							references: [...newResolution?.references, newBill?.reference],
+						};
+					} else {
+						newResolution = {
+							...newResolution,
+							...newBill,
+							references: [...newResolution?.references, newBill?.reference],
+						};
+					}
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIBillStack: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.responseMessage
+							? error?.response?.data?.responseMessage
+							: error?.message
+					);
+				}
+			}
+
+			if (newResolution?.account) {
+				let newBillStack = wallet?.billstackAccount;
+				if (newBillStack) {
+					let newArray = [...newResolution?.account];
+					newBillStack?.account?.forEach(it => {
+						newArray?.push(it);
+					});
+					newResolution = {
+						...newResolution,
+						account: newArray,
+						references: [...newResolution?.references, newBillStack?.reference],
+					};
+				}
+				await WalletModel.findOneAndUpdate(
+					{ user: req?.user?._id },
+					{ billstackAccount: newResolution }
+				);
+
+				try {
+					var resBillStack = await axios.post(
+						`https://api.billstack.co/v2/thirdparty/upgradeVirtualAccount/`,
+						{ customer: data?.email, bvn: data?.bvn },
+						{
+							headers: {
+								"Authorization": `Bearer ${billerKey}`,
+								"Content-Type": "application/json",
+							},
+						}
+					);
+					let newBill = resBillStack.data?.data || resBillStack.data;
+					console.log({
+						resBillVirtual: newBill,
+						user: req?.user,
+					});
+				} catch (error) {
+					console.log({ error: error.message });
+					console.log({ errorAPIBillStack: error.response?.data });
+					return ErrorResponse(
+						res,
+						400,
+						error?.response?.data?.responseMessage
+							? error?.response?.data?.responseMessage
+							: error?.message
+					);
+				}
+			}
+		}
+
+		res.status(201).json({
+			status: "Okay",
+			msg: `Virtual account successfully generated`,
+			data: resBillStack?.data || null,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookLinkBillStack = async (req, res) => {
+	try {
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "billstack", $options: "i" },
+			}),
+			billerKey = tokenBiller?.apiKey || process.env?.BILLSTACK_SECRET_KEY;
+		const billstack_signature =
+			req.header?.("x-wiaxy-signature") || req?.headers?.["x-wiaxy-signature"];
+
+		let hash = crypto.createHash("md5").update(billerKey).digest("hex");
+		let payload = req?.body;
+		console.log(
+			{
+				payload,
+				hash,
+				billstack_signature,
+				headers: req?.headers,
+				signature: req.header?.("x-wiaxy-signature"),
+			},
+			"webhook"
+		);
+
+		const data = payload?.data || payload;
+		const settlementAmount = Number(data?.amount);
+		const reference = data?.reference;
+		const description = data?.description || data?.type;
+
+		if (hash !== billstack_signature) {
+			return ErrorResponse(res, 400, "Invalid signature");
+		}
+
+		var walletId = await WalletModel.findOne({
+			billstackAccount: { $in: [data?.merchant_reference] },
+		});
+		let userFind = await UserModel.findOne({
+			_id: walletId?.user,
+		});
+		console.log({ user: userFind?.email }, "billstack");
+		var usecase = await UseCaseModel.find(),
+			mainAmount = settlementAmount,
+			fundCharge = 0;
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.reference": reference,
+		});
+
+		if (!findPender && walletId && userFind) {
+			var newWallet = new WalletHistory({
+				user: walletId?.user,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(mainAmount),
+				type: "credit",
+				title: "wallet",
+				usage: "wallet",
+				description: `Linked Account Funding: ${description || "virtual"}`,
+				data,
+				amount: Number(mainAmount),
+				item_id: reference,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText:
+					usecase?.[0]?.autoFund !== "enable" ? "pending" : "successful",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: walletId?.user },
+					{
+						$inc: { available: Number(mainAmount) },
+					},
+					{ new: true }
+				);
+			}
+
+			let pender = new PendingHistoryModel({
+				data,
+				user: walletId?.user,
+				amount: mainAmount,
+				statusText: data?.message || "successful",
+				status: true,
+				type: data?.channel || "virtual",
+				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+				wallet: newWallet,
+				provider: "billstack",
+				gain: fundCharge || 0,
+				reference,
+			});
+
+			await pender?.save();
+
+			let newNotification = new NotificationModel({
+				user: walletId?.user,
+				title: "BillStack",
+				recipients: [walletId?.user],
+				message: `Wallet funding of NGN ${numberWithCommas(
+					mainAmount
+				)} ${description}`,
+			});
+
+			await newNotification?.save();
+			req.user = userFind;
+
+			await referralSystem(
+				req,
+				res,
+				usecase,
+				mainAmount,
+				"billstack",
+				"wallet"
+			);
+
+			if (walletId?.pending_deficit > 0)
+				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
+		}
+
+		res.json({ msg: "Viola" });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
