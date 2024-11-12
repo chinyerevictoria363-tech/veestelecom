@@ -44,8 +44,8 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.TEETOP_API }} &&
             cd ${{ secrets.TEETOP_API }} &&
-            git pull &&
             git remote set-url origin ${{ secrets.REPO_URL }} &&
+            git pull &&
             npm install --f &&
             pm2 restart teetop-api &&
             echo 'Code Deployed Successfully!'
