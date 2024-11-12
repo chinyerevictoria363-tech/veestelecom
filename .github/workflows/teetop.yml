@@ -45,6 +45,7 @@ jobs:
             git config --global --add safe.directory ${{ secrets.TEETOP_API }} &&
             cd ${{ secrets.TEETOP_API }} &&
             git pull &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             npm install --f &&
             pm2 restart teetop-api &&
             echo 'Code Deployed Successfully!'
@@ -55,6 +56,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.TEETOP_PURCHASE }} &&
             cd ${{ secrets.TEETOP_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart teetop-purchase &&
@@ -66,6 +68,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.TEETOP_VTUAPI }} &&
             cd ${{ secrets.TEETOP_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart teetop-vtuapi &&
@@ -77,6 +80,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL0 }} &&
             cd ${{ secrets.GIWA_DIGITAL0 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart giwa0 &&
@@ -88,6 +92,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL1 }} &&
             cd ${{ secrets.GIWA_DIGITAL1 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart giwa1 &&
@@ -99,6 +104,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.GIWA_DIGITAL2 }} &&
             cd ${{ secrets.GIWA_DIGITAL2 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart giwa2 &&
@@ -110,6 +116,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.QUICKTT0 }} &&
             cd ${{ secrets.QUICKTT0 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart quicktt0 &&
@@ -121,6 +128,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.QUICKTT1 }} &&
             cd ${{ secrets.QUICKTT1 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart quicktt1 &&
@@ -132,6 +140,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.QUICKTT2 }} &&
             cd ${{ secrets.QUICKTT2 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart quicktt2 &&
@@ -143,6 +152,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.BLIZ_API }} &&
             cd ${{ secrets.BLIZ_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart bliz-api &&
@@ -154,6 +164,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.BLIZ_PURCHASE }} &&
             cd ${{ secrets.BLIZ_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart bliz-purchase &&
@@ -165,6 +176,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.BLIZ_VTUAPI }} &&
             cd ${{ secrets.BLIZ_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart bliz-vtuapi &&
@@ -176,6 +188,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.KEMTECH_API }} &&
             cd ${{ secrets.KEMTECH_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart kemtech &&
@@ -187,6 +200,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.KEMTECH_PURCHASE }} &&
             cd ${{ secrets.KEMTECH_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart kemtech-purchase &&
@@ -198,6 +212,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.KEMTECH_VTUAPI }} &&
             cd ${{ secrets.KEMTECH_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart kemtech-vtuapi &&
@@ -209,6 +224,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.FANTASTIC_API }} &&
             cd ${{ secrets.FANTASTIC_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart ff-api &&
@@ -220,6 +236,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.FANTASTIC_PURCHASE }} &&
             cd ${{ secrets.FANTASTIC_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart ff-purchase &&
@@ -231,6 +248,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.FANTASTIC_VTUAPI }} &&
             cd ${{ secrets.FANTASTIC_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart ff-vtuapi &&
@@ -242,6 +260,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.ALLBRITE_API }} &&
             cd ${{ secrets.ALLBRITE_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart allbrite &&
@@ -253,6 +272,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.ALLBRITE_PURCHASE }} &&
             cd ${{ secrets.ALLBRITE_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart allbrite-purchase &&
@@ -264,6 +284,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.MEL_API }} &&
             cd ${{ secrets.MEL_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart mel-api &&
@@ -275,6 +296,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.MEL_PURCHASE }} &&
             cd ${{ secrets.MEL_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart mel-purchase &&
@@ -286,6 +308,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.NONEY_API }} &&
             cd ${{ secrets.NONEY_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart noney-all &&
@@ -297,6 +320,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.SPRINT_API }} &&
             cd ${{ secrets.SPRINT_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart sprint-api &&
@@ -308,6 +332,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.SPRINT_PURCHASE }} &&
             cd ${{ secrets.SPRINT_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart sprint-purchase &&
@@ -319,6 +344,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.V12_API }} &&
             cd ${{ secrets.V12_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart v12pay &&
@@ -330,6 +356,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.VEE_API }} &&
             cd ${{ secrets.VEE_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart vee-api &&
@@ -341,6 +368,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.VEE_PURCHASE }} &&
             cd ${{ secrets.VEE_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart vee-purchase &&
@@ -352,6 +380,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.VICKYBEST_API }} &&
             cd ${{ secrets.VICKYBEST_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart vicky-api &&
@@ -363,6 +392,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.VICKYBEST_PURCHASE }} &&
             cd ${{ secrets.VICKYBEST_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart vicky-purchase &&
@@ -374,6 +404,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.VICKYBEST_VTUAPI }} &&
             cd ${{ secrets.VICKYBEST_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart vicky-vtuapi &&
@@ -385,6 +416,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.YEMA_API }} &&
             cd ${{ secrets.YEMA_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart yema-api &&
@@ -396,6 +428,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.YEMA_PURCHASE }} &&
             cd ${{ secrets.YEMA_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart yema-purchase &&
@@ -407,6 +440,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_IP }} "
             git config --global --add safe.directory ${{ secrets.YEMA_VTUAPI }} &&
             cd ${{ secrets.YEMA_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart yema-vtuapi &&
@@ -418,6 +452,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.ALC_API }} &&
             cd ${{ secrets.ALC_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart alc-api &&
@@ -429,6 +464,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.ALC_PURCHASE }} &&
             cd ${{ secrets.ALC_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart alc0 alc1 &&
@@ -440,6 +476,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.ALC_VTUAPI }} &&
             cd ${{ secrets.ALC_VTUAPI }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart alc0 alc1 &&
@@ -451,6 +488,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.DURABLE0 }} &&
             cd ${{ secrets.DURABLE0 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart durable0 &&
@@ -462,6 +500,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.DURABLE1 }} &&
             cd ${{ secrets.DURABLE1 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart durable1 &&
@@ -473,6 +512,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.DURABLE2 }} &&
             cd ${{ secrets.DURABLE2 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart durable3 &&
@@ -484,6 +524,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.HOUSEAID_API }} &&
             cd ${{ secrets.HOUSEAID_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart houseaid &&
@@ -495,6 +536,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.MO_API }} &&
             cd ${{ secrets.MO_API }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart modata-api &&
@@ -506,6 +548,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.MO_PURCHASE }} &&
             cd ${{ secrets.MO_PURCHASE }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart modata-purchase &&
@@ -517,6 +560,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.MYSUB0 }} &&
             cd ${{ secrets.MYSUB0 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart mysub0 &&
@@ -528,6 +572,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.MYSUB1 }} &&
             cd ${{ secrets.MYSUB1 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart mysub1 &&
@@ -539,6 +584,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.MYSUB2 }} &&
             cd ${{ secrets.MYSUB2 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart mysub2 &&
@@ -550,6 +596,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.ROSEZEE0 }} &&
             cd ${{ secrets.ROSEZEE0 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart rosezee0 &&
@@ -561,6 +608,7 @@ jobs:
           ssh -i ~/.ssh/id_rsa ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER2_IP }} -p ${{ secrets.SERVER_PORT }} "
             git config --global --add safe.directory ${{ secrets.ROSEZEE1 }} &&
             cd ${{ secrets.ROSEZEE1 }} &&
+            git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
             npm install --f &&
             pm2 restart rosezee1 &&
