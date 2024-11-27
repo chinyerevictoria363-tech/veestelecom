@@ -2922,7 +2922,9 @@ export const generateVirtualAccount = async (req, res) => {
 				contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
 				customerEmail: email,
 				customerName: `${lastName} ${firstName}`,
-				getAllAvailableBanks: true,
+				// getAllAvailableBanks: true,
+				getAllAvailableBanks: false,
+				preferredBanks: ["035", "232", "50515"],
 			},
 			pending_deficit = 0,
 			bvnCharge = 0,
@@ -7847,7 +7849,9 @@ export const updateVirtualAccount = async (req, res) => {
 			);
 
 		let data = {
-			getAllAvailableBanks: true,
+			// getAllAvailableBanks: true,
+			getAllAvailableBanks: false,
+			preferredBanks: ["035", "232", "50515"],
 		};
 		try {
 			var resAuth = await axios.post(

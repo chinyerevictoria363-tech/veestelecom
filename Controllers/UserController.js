@@ -170,52 +170,52 @@ export const RegisterUser = async (req, res) => {
 				if (error) return ErrorResponse(res, 400, error.message, "wallet");
 			}
 
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					var resAuth = await axios.post(
-						`/api/v1/auth/login`,
-						{},
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							auth: {
-								username: process?.env?.MONNIFY_API_KEY,
-								password: process?.env?.MONNIFY_SECRET_KEY,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-			}
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+			// 	try {
+			// 		var resAuth = await axios.post(
+			// 			`/api/v1/auth/login`,
+			// 			{},
+			// 			{
+			// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 				auth: {
+			// 					username: process?.env?.MONNIFY_API_KEY,
+			// 					password: process?.env?.MONNIFY_SECRET_KEY,
+			// 				},
+			// 			}
+			// 		);
+			// 	} catch (error) {
+			// 		console.log({ error: error.message });
+			// 		console.log({ errorAPIMonnify: error.response?.data });
+			// 	}
+			// }
 
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					let data = {
-						accountReference: wallet_id,
-						accountName: `${newUser?.lastName} ${newUser?.firstName}`,
-						currencyCode: "NGN",
-						contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
-						customerEmail: newUser?.email,
-						customerName: `${newUser?.lastName} ${newUser?.firstName}`,
-						getAllAvailableBanks: true,
-					};
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+			// 	try {
+			// 		let data = {
+			// 			accountReference: wallet_id,
+			// 			accountName: `${newUser?.lastName} ${newUser?.firstName}`,
+			// 			currencyCode: "NGN",
+			// 			contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+			// 			customerEmail: newUser?.email,
+			// 			customerName: `${newUser?.lastName} ${newUser?.firstName}`,
+			// 			getAllAvailableBanks: true,
+			// 		};
 
-					var resMon = await axios.post(
-						`/api/v2/bank-transfer/reserved-accounts`,
-						data,
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							headers: {
-								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-			}
+			// 		var resMon = await axios.post(
+			// 			`/api/v2/bank-transfer/reserved-accounts`,
+			// 			data,
+			// 			{
+			// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 				headers: {
+			// 					Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+			// 				},
+			// 			}
+			// 		);
+			// 	} catch (error) {
+			// 		console.log({ error: error.message });
+			// 		console.log({ errorAPIMonnify: error.response?.data });
+			// 	}
+			// }
 
 			let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
 
@@ -310,19 +310,19 @@ export const RegisterUser = async (req, res) => {
 		});
 	} catch (error) {
 		if (usecase?.[0]?.otpRegistration !== "enable") {
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				if (resMon?.data?.responseBody) {
-					await axios.delete(
-						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							headers: {
-								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-							},
-						}
-					);
-				}
-			}
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+				// if (resMon?.data?.responseBody) {
+				// 	await axios.delete(
+				// 		`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+				// 		{
+				// 			baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+				// 			headers: {
+				// 				Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+				// 			},
+				// 		}
+				// 	);
+				// }
+			// }
 		}
 		console.log(error.message);
 		await UserModel.findByIdAndDelete(newUser?._id);
@@ -935,52 +935,52 @@ export const confirmEmail2 = async (req, res) => {
 				if (error) return ErrorResponse(res, 400, error.message, "wallet");
 			}
 
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					var resAuth = await axios.post(
-						`/api/v1/auth/login`,
-						{},
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							auth: {
-								username: process?.env?.MONNIFY_API_KEY,
-								password: process?.env?.MONNIFY_SECRET_KEY,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-			}
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+			// 	try {
+			// 		var resAuth = await axios.post(
+			// 			`/api/v1/auth/login`,
+			// 			{},
+			// 			{
+			// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 				auth: {
+			// 					username: process?.env?.MONNIFY_API_KEY,
+			// 					password: process?.env?.MONNIFY_SECRET_KEY,
+			// 				},
+			// 			}
+			// 		);
+			// 	} catch (error) {
+			// 		console.log({ error: error.message });
+			// 		console.log({ errorAPIMonnify: error.response?.data });
+			// 	}
+			// }
 
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					let data = {
-						accountReference: wallet_id,
-						accountName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
-						currencyCode: "NGN",
-						contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
-						customerEmail: otpCheck?.email,
-						customerName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
-						getAllAvailableBanks: true,
-					};
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+			// 	try {
+			// 		let data = {
+			// 			accountReference: wallet_id,
+			// 			accountName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
+			// 			currencyCode: "NGN",
+			// 			contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+			// 			customerEmail: otpCheck?.email,
+			// 			customerName: `${otpCheck?.lastName} ${otpCheck?.firstName}`,
+			// 			getAllAvailableBanks: true,
+			// 		};
 
-					var resMon = await axios.post(
-						`/api/v2/bank-transfer/reserved-accounts`,
-						data,
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							headers: {
-								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-			}
+			// 		var resMon = await axios.post(
+			// 			`/api/v2/bank-transfer/reserved-accounts`,
+			// 			data,
+			// 			{
+			// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 				headers: {
+			// 					Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+			// 				},
+			// 			}
+			// 		);
+			// 	} catch (error) {
+			// 		console.log({ error: error.message });
+			// 		console.log({ errorAPIMonnify: error.response?.data });
+			// 	}
+			// }
 
 			let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
 
@@ -1048,19 +1048,19 @@ export const confirmEmail2 = async (req, res) => {
 			{ new: true }
 		);
 		if (!walletCheck) {
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				if (resMon?.data?.responseBody) {
-					await axios.delete(
-						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							headers: {
-								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-							},
-						}
-					);
-				}
-			}
+			// if (process.env?.MONNIFY_SECRET_KEY) {
+			// 	if (resMon?.data?.responseBody) {
+			// 		await axios.delete(
+			// 			`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+			// 			{
+			// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 				headers: {
+			// 					Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+			// 				},
+			// 			}
+			// 		);
+			// 	}
+			// }
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -2289,68 +2289,68 @@ export const RegisterAdmin = async (req, res) => {
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
 
-		if (process.env?.MONNIFY_SECRET_KEY) {
-			try {
-				var resAuth = await axios.post(
-					`/api/v1/auth/login`,
-					{},
-					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-						auth: {
-							username: process?.env?.MONNIFY_API_KEY,
-							password: process?.env?.MONNIFY_SECRET_KEY,
-						},
-					}
-				);
-			} catch (error) {
-				await WalletModel.findByIdAndDelete(newWallet?._id);
-				await UserModel.findByIdAndDelete(newUser?._id);
-				console.log({ error: error.message });
-				console.log({ errorAPIMonnify: error.response?.data });
-				// return ErrorResponse(
-				// 	res,
-				// 	400,
-				// 	error?.response?.data?.error_description
-				// 		? error?.response?.data?.error_description
-				// 		: error?.message
-				// );
-			}
+		// if (process.env?.MONNIFY_SECRET_KEY) {
+		// 	try {
+		// 		var resAuth = await axios.post(
+		// 			`/api/v1/auth/login`,
+		// 			{},
+		// 			{
+		// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+		// 				auth: {
+		// 					username: process?.env?.MONNIFY_API_KEY,
+		// 					password: process?.env?.MONNIFY_SECRET_KEY,
+		// 				},
+		// 			}
+		// 		);
+		// 	} catch (error) {
+		// 		await WalletModel.findByIdAndDelete(newWallet?._id);
+		// 		await UserModel.findByIdAndDelete(newUser?._id);
+		// 		console.log({ error: error.message });
+		// 		console.log({ errorAPIMonnify: error.response?.data });
+		// 		// return ErrorResponse(
+		// 		// 	res,
+		// 		// 	400,
+		// 		// 	error?.response?.data?.error_description
+		// 		// 		? error?.response?.data?.error_description
+		// 		// 		: error?.message
+		// 		// );
+		// 	}
 
-			try {
-				let data = {
-					accountReference: wallet_id,
-					accountName: `${lastName} ${firstName}`,
-					currencyCode: "NGN",
-					contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
-					customerEmail: email,
-					customerName: `${lastName} ${firstName}`,
-					getAllAvailableBanks: true,
-				};
+		// 	try {
+		// 		let data = {
+		// 			accountReference: wallet_id,
+		// 			accountName: `${lastName} ${firstName}`,
+		// 			currencyCode: "NGN",
+		// 			contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+		// 			customerEmail: email,
+		// 			customerName: `${lastName} ${firstName}`,
+		// 			getAllAvailableBanks: true,
+		// 		};
 
-				var resMon = await axios.post(
-					`/api/v2/bank-transfer/reserved-accounts`,
-					data,
-					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-						headers: {
-							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-						},
-					}
-				);
-			} catch (error) {
-				await WalletModel.findByIdAndDelete(newWallet?._id);
-				await UserModel.findByIdAndDelete(newUser?._id);
-				console.log({ error: error.message });
-				console.log({ errorAPIMonnify: error.response?.data });
-				// return ErrorResponse(
-				// 	res,
-				// 	400,
-				// 	error?.response?.data?.responseMessage
-				// 		? error?.response?.data?.responseMessage
-				// 		: error?.message
-				// );
-			}
-		}
+		// 		var resMon = await axios.post(
+		// 			`/api/v2/bank-transfer/reserved-accounts`,
+		// 			data,
+		// 			{
+		// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+		// 				headers: {
+		// 					Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+		// 				},
+		// 			}
+		// 		);
+		// 	} catch (error) {
+		// 		await WalletModel.findByIdAndDelete(newWallet?._id);
+		// 		await UserModel.findByIdAndDelete(newUser?._id);
+		// 		console.log({ error: error.message });
+		// 		console.log({ errorAPIMonnify: error.response?.data });
+		// 		// return ErrorResponse(
+		// 		// 	res,
+		// 		// 	400,
+		// 		// 	error?.response?.data?.responseMessage
+		// 		// 		? error?.response?.data?.responseMessage
+		// 		// 		: error?.message
+		// 		// );
+		// 	}
+		// }
 
 		let billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
 
@@ -2437,19 +2437,19 @@ export const RegisterAdmin = async (req, res) => {
 		await UserModel.findByIdAndDelete(newUser?._id);
 		await WalletModel.findByIdAndDelete(newWallet?._id);
 
-		if (process.env?.MONNIFY_SECRET_KEY) {
-			if (resMon?.data?.responseBody) {
-				await axios.delete(
-					`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
-					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-						headers: {
-							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-						},
-					}
-				);
-			}
-		}
+		// if (process.env?.MONNIFY_SECRET_KEY) {
+		// 	if (resMon?.data?.responseBody) {
+		// 		await axios.delete(
+		// 			`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+		// 			{
+		// 				baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+		// 				headers: {
+		// 					Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+		// 				},
+		// 			}
+		// 		);
+		// 	}
+		// }
 
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
