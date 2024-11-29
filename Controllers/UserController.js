@@ -845,6 +845,9 @@ export const confirmEmail2 = async (req, res) => {
 
 		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
 
+		if (otpCheck?.isEmailVerified)
+			return ErrorResponse(res, 400, "User Email already verified", "email");
+
 		if (otpCheck?.isAdmin) {
 			var getP = getUniquePasscode(),
 				password = `@Pass${getP}`;
