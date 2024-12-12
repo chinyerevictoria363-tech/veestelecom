@@ -2864,6 +2864,9 @@ export const generateAirtimePin = async (req, res) => {
 		) {
 			nameType = "deluxeintricate";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
+			nameType = "clubkonnect";
+		}
 		// nameType = "deluxeintricate";
 
 		if (!nameType)
@@ -2923,7 +2926,8 @@ export const generateAirtimePin = async (req, res) => {
 				"datastation",
 				"datamesolution",
 				"maskawasub",
-				"kvdata","gladtidingsdata"
+				"kvdata",
+				"gladtidingsdata",
 			]?.includes(nameType)
 		) {
 			try {
@@ -3030,7 +3034,7 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation","gladtidingsdata"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -3285,6 +3289,40 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "clubkonnect") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "clubkonnect", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
+						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+					}&APIKey=${
+						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+					}`
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
 		let update1 =
 			req?.userDomain === "test"
 				? { $inc: { test_available: -Number(factorPrice) } }
@@ -3300,7 +3338,7 @@ export const generateAirtimePin = async (req, res) => {
 					"maskawasub",
 					"rossytechs",
 					"kvdata",
-					"gladtidingsdata"
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3826,6 +3864,194 @@ export const generateAirtimePin = async (req, res) => {
 					});
 				}
 			}
+			if (nameType === "clubkonnect") {
+				let tokenBiller = await BillerModel.findOne({
+					billerId: { $regex: "clubkonnect", $options: "i" },
+				});
+
+				let product_id = "01";
+
+				if (network?.toUpperCase() === "AIRTEL") product_id = "04";
+				if (network?.toUpperCase() === "GLO") product_id = "02";
+				if (network?.toUpperCase() === "9MOBILE") product_id = "03";
+				try {
+					resBuy = await axios.get(
+						`https://www.nellobytesystems.com/APIEPINV1.asp?UserID=${
+							tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+						}&APIKey=${
+							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+						}&MobileNetwork=${product_id}&Value=${amount}${
+							process.env.CLUBKONNECT_CALLBACK
+								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+								: ""
+						}&RequestID=${item_id}`
+					);
+
+					var data = resBuy?.data?.data ? resBuy?.data?.data : resBuy?.data;
+					dataRes = {
+						code: data?.status === "ORDER_RECEIVED" ? 400 : 300,
+						message: data?.status,
+						msg: data?.status,
+						reference: data?.orderid,
+					};
+					console.log({ airtime_pin: data, dataRes, resBuy: resBuy?.data });
+					if (data?.status !== "ORDER_RECEIVED") {
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime_pin",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								network_amount: amount,
+								quantity,
+								name_on_card: name,
+								network,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+							code: dataRes?.code,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
+						let er = resBuy?.data?.status;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime_pin-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data,
+						code = resErr?.status === "ORDER_RECEIVED" ? 400 : 300;
+
+					if (code === 300) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						dataRes = {
+							code: resErr?.status === "ORDER_RECEIVED" ? 400 : 300,
+							reference: resErr?.orderid,
+							message: resErr?.status || "failed",
+							msg: resErr?.status || "failed",
+						};
+
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime_pin",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								network_amount: amount,
+								quantity,
+								name_on_card: name,
+								network,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.message || "failed",
+							code: dataRes?.code || 300,
+							description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "airtime_pin", nameType);
+						let er = resErr?.status || error?.message || error;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `airtime_pin-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = dataRes;
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime_pin side"
+						);
+					}
+				}
+			}
 		}
 
 		if (req?.userDomain === "live")
@@ -3867,6 +4093,7 @@ export const generateAirtimePin = async (req, res) => {
 			prevBalance: Number(debitWallet),
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
+			code: dataRes?.code || 200,
 		});
 		newTransaction?.save();
 

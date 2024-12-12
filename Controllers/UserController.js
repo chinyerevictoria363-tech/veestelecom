@@ -25,7 +25,10 @@ import ManualAccountModel from "../Models/ManualAccountModel.js";
 import ActivityModel from "../Models/ActivityModel.js";
 import { client } from "../Server.js";
 import CgBalanceModel from "../Models/CgBalanceModel.js";
-import { Paginator } from "../Middlewares/Paginator.js";
+import {
+	fetchInBatchesWithCursor,
+	Paginator,
+} from "../Middlewares/Paginator.js";
 import BillerModel from "../Models/BillerModel.js";
 import { getSerialNo } from "./DataController.js";
 
@@ -311,17 +314,17 @@ export const RegisterUser = async (req, res) => {
 	} catch (error) {
 		if (usecase?.[0]?.otpRegistration !== "enable") {
 			// if (process.env?.MONNIFY_SECRET_KEY) {
-				// if (resMon?.data?.responseBody) {
-				// 	await axios.delete(
-				// 		`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
-				// 		{
-				// 			baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-				// 			headers: {
-				// 				Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-				// 			},
-				// 		}
-				// 	);
-				// }
+			// if (resMon?.data?.responseBody) {
+			// 	await axios.delete(
+			// 		`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
+			// 		{
+			// 			baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+			// 			headers: {
+			// 				Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
+			// 			},
+			// 		}
+			// 	);
+			// }
 			// }
 		}
 		console.log(error.message);
@@ -1734,7 +1737,7 @@ export const getUsers = async (req, res) => {
 			"user",
 			"marketer",
 			"customer-care",
-			"standalone"
+			"standalone",
 		];
 
 		if (!typeArr?.includes(type))
@@ -1963,7 +1966,7 @@ export const getUserTotalAmount = async (req, res) => {
 			"user",
 			"marketer",
 			"customer-care",
-			"standalone"
+			"standalone",
 		];
 
 		if (!typeArr?.includes(type))
@@ -1982,6 +1985,9 @@ export const getUserTotalAmount = async (req, res) => {
 			referralValue = [],
 			transactionValue = [];
 
+		// fetchInBatchesWithCursor
+
+		// let totalData = await fetchInBatchesWithCursor(UserModel, find, "wallet");
 		let totalData = await UserModel.find(find).populate("wallet");
 
 		for (let i = 0; i < totalData.length; i++) {
@@ -2638,7 +2644,7 @@ export const switchUserAgentUser = async (req, res) => {
 
 		let { user } = req?.params,
 			{ type } = req?.query,
-			typeArr = ["user", "reseller", "topuser", 'standalone'];
+			typeArr = ["user", "reseller", "topuser", "standalone"];
 
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 400, null, null, [
@@ -2730,6 +2736,14 @@ export const getAllUsers = async (req, res) => {
 		// 		.sort("-createdAt"),
 		// 	returnData = [];
 
+		// let paginator = {
+		// 	data: await fetchInBatchesWithCursor(UserModel, find, "wallet"),
+		// };
+		// paginator.paginate = {
+		// 	limit: paginator?.data?.length,
+		// 	total: paginator?.data?.length,
+		// 	result: paginator?.data?.length,
+		// };
 		let paginator = await Paginator(UserModel, find, {
 			...req?.query,
 			select: "-password -token",

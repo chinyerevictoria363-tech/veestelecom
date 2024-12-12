@@ -3361,7 +3361,7 @@ export const manageClubKonnectCallback = async (req, res) => {
 			}
 		}
 		if (["ORDER_COMPLETED"]?.includes(data?.orderstatus?.toString())) {
-			await TransactionModel.findByIdAndUpdate(findTransaction?._id, {
+			let upd = {
 				code: 200,
 				properties: {
 					...findTransaction?.properties,
@@ -3373,7 +3373,15 @@ export const manageClubKonnectCallback = async (req, res) => {
 				},
 				status: true,
 				statusText: data?.orderremark,
-			});
+			};
+
+			if (data?.TXN_EPIN) {
+				upd = {
+					...upd,
+					properties: { ...upd?.properties, data_pin: data?.TXN_EPIN },
+				};
+			}
+			await TransactionModel.findByIdAndUpdate(findTransaction?._id, upd);
 		}
 
 		res.json({ msg: "Viola" });
