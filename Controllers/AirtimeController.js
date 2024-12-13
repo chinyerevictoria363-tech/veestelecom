@@ -3893,6 +3893,7 @@ export const generateAirtimePin = async (req, res) => {
 						message: data?.status,
 						msg: data?.status,
 						reference: data?.orderid,
+						config: resBuy?.config,
 					};
 					console.log({ airtime_pin: data, dataRes, resBuy: resBuy?.data });
 					if (data?.status !== "ORDER_RECEIVED") {
