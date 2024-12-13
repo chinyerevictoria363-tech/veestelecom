@@ -3880,7 +3880,7 @@ export const generateAirtimePin = async (req, res) => {
 							tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
 						}&APIKey=${
 							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
-						}&MobileNetwork=${product_id}&Value=${amount}${
+						}&MobileNetwork=${product_id}&Value=${amount}&Quantity=${quantity}${
 							process.env.CLUBKONNECT_CALLBACK
 								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
 								: ""
