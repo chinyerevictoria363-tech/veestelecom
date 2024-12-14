@@ -1178,7 +1178,9 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
+		) {
 			nameType = "gladtidingsdata";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
@@ -2128,7 +2130,8 @@ export const buyDataBundle = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3726,8 +3729,10 @@ export const buyDataBundle = async (req, res) => {
 									: nameType === "vickybest"
 									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
-									? process.env.HONOURWORLD_API_ENDPOINT
-									: nameType === "kemtech"
+									? process.env.HONOURWORLD_API_ENDPOINT2 ||
+									  process.env.HONOURWORLD_API_ENDPOINT
+									: // ? process.env.HONOURWORLD_API_ENDPOINT
+									nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
 									: nameType === "moavoxpay"
 									? process.env.MOAVOXPAY_API_ENDPOINT
@@ -4223,12 +4228,11 @@ export const buyDataBundle = async (req, res) => {
 					category: findPlanId?.category?._id,
 					// network: findPlanId?.network?._id,
 				});
-				 let update1 = {
-				 
-									$inc: {
-										volume: Number(volume),
-								 }
-			};
+				let update1 = {
+					$inc: {
+						volume: Number(volume),
+					},
+				};
 				await CgBalanceModel.findByIdAndUpdate(findCgWallet?._id, update1, {
 					new: true,
 				});
@@ -4602,7 +4606,8 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"clubkonnect",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -4902,7 +4907,10 @@ export const scheduledUpdateProviderPrice = async () => {
 								: process.env.HONOURWORLD_API_KEY
 						}`,
 					},
-					baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
+					baseURL:
+						process.env.HONOURWORLD_API_ENDPOINT2 ||
+						process.env.HONOURWORLD_API_ENDPOINT,
+					// baseURL: process?.env?.HONOURWORLD_API_ENDPOINT,
 				});
 				returnedDataHonour = [
 					...resData?.data?.data?.map(item => {

@@ -1603,8 +1603,10 @@ export const buyElectricity = async (req, res) => {
 									: nameType === "vickybest"
 									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
-									? process.env.HONOURWORLD_API_ENDPOINT
-									: nameType === "moavoxpay"
+									? process.env.HONOURWORLD_API_ENDPOINT2 ||
+									  process.env.HONOURWORLD_API_ENDPOINT
+									: // ? process.env.HONOURWORLD_API_ENDPOINT
+									nameType === "moavoxpay"
 									? process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
