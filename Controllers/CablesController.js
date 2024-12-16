@@ -1808,8 +1808,9 @@ if (nameType === "honourworld") {
 				}`,
 			},
 			baseURL:
-				process.env.HONOURWORLD_API_ENDPOINT2 ||
-				process.env.HONOURWORLD_API_ENDPOINT,
+				 // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
+									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  "https://api.honourworld.com"
 		});
 
 		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3223,10 +3224,10 @@ if (nameType === "honourworld") {
 									: nameType === "vickybest"
 									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
-									? process.env.HONOURWORLD_API_ENDPOINT2 ||
-									  process.env.HONOURWORLD_API_ENDPOINT
-									: // ? process.env.HONOURWORLD_API_ENDPOINT
-									nameType === "kemtech"
+									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
+									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  "https://api.honourworld.com"
+									: nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
 									: nameType === "moavoxpay"
 									? process.env.MOAVOXPAY_API_ENDPOINT

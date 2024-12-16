@@ -222,7 +222,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
+		) {
 			nameType = "gladtidingsdata";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
@@ -291,7 +293,7 @@ export const buyAirtime = async (req, res) => {
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 				"Giwa Digital",
 				"QuickTopUp Telecom",
-				"OG DATA"
+				"OG DATA",
 			]?.includes(process.env.AGENT_ACCOUNT_NAME)
 		)
 			activeDuplicate = "false";
@@ -1114,7 +1116,8 @@ export const buyAirtime = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2358,10 +2361,10 @@ export const buyAirtime = async (req, res) => {
 									: nameType === "vickybest"
 									? process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
-									? process.env.HONOURWORLD_API_ENDPOINT2 ||
-									  process.env.HONOURWORLD_API_ENDPOINT
-									: // ? process.env.HONOURWORLD_API_ENDPOINT
-									nameType === "moavoxpay"
+									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
+									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  "https://api.honourworld.com"
+									: nameType === "moavoxpay"
 									? process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
@@ -2847,7 +2850,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
-		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
+		) {
 			nameType = "gladtidingsdata";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
@@ -3220,8 +3225,9 @@ export const generateAirtimePin = async (req, res) => {
 						}`,
 					},
 					baseURL:
-						process.env.HONOURWORLD_API_ENDPOINT2 ||
-						process.env.HONOURWORLD_API_ENDPOINT,
+						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
+						//   process.env.HONOURWORLD_API_ENDPOINT
+						"https://api.honourworld.com",
 				});
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
