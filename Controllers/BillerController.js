@@ -3124,7 +3124,10 @@ export const getTeetopBalance = async (req, res) => {
 				mainErrDataObj: error?.response?.data?.error?.[0],
 			});
 			return res.status(400).json({
-				msg: error.message,
+				msg:
+					error?.response?.data?.error?.[0]?.message ||
+					error?.response?.data?.error?.[0]?.msg ||
+					error.message,
 			});
 		}
 
@@ -3256,7 +3259,10 @@ export const getVickyBalance = async (req, res) => {
 				mainErrDataObj: error?.response?.data?.error?.[0],
 			});
 			return res.status(400).json({
-				msg: error.message,
+				msg:
+					error?.response?.data?.error?.[0]?.message ||
+					error?.response?.data?.error?.[0]?.msg ||
+					error.message,
 			});
 		}
 
@@ -3389,7 +3395,10 @@ export const getMoavoxpayBalance = async (req, res) => {
 				mainErrDataObj: error?.response?.data?.error?.[0],
 			});
 			return res.status(400).json({
-				msg: error.message,
+				msg:
+					error?.response?.data?.error?.[0]?.message ||
+					error?.response?.data?.error?.[0]?.msg ||
+					error.message,
 			});
 		}
 
@@ -3522,7 +3531,10 @@ export const getKemtechBalance = async (req, res) => {
 				mainErrDataObj: error?.response?.data?.error?.[0],
 			});
 			return res.status(400).json({
-				msg: error.message,
+				msg:
+					error?.response?.data?.error?.[0]?.message ||
+					error?.response?.data?.error?.[0]?.msg ||
+					error.message,
 			});
 		}
 
@@ -3646,7 +3658,7 @@ export const getHonourworldBalance = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
-					"https://api.honourworld.com",
+					"https://api.honourworld.com/api/v2",
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3658,7 +3670,10 @@ export const getHonourworldBalance = async (req, res) => {
 				mainErrDataObj: error?.response?.data?.error?.[0],
 			});
 			return res.status(400).json({
-				msg: error.message,
+				msg:
+					error?.response?.data?.error?.[0]?.message ||
+					error?.response?.data?.error?.[0]?.msg ||
+					error.message,
 			});
 		}
 
@@ -3692,7 +3707,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
-					"https://api.honourworld.com",
+					"https://api.honourworld.com/api/v2",
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3721,7 +3736,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
-					"https://api.honourworld.com",
+					"https://api.honourworld.com/api/v2",
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
