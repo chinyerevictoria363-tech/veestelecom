@@ -3731,7 +3731,7 @@ export const buyDataBundle = async (req, res) => {
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
-									  "https://api.honourworld.com"
+									  "https://api.honourworld.com/api/v2"
 									: nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
 									: nameType === "moavoxpay"
@@ -4910,7 +4910,7 @@ export const scheduledUpdateProviderPrice = async () => {
 					baseURL:
 						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 						//   process.env.HONOURWORLD_API_ENDPOINT
-						"https://api.honourworld.com",
+						"https://api.honourworld.com/api/v2",
 				});
 				returnedDataHonour = [
 					...resData?.data?.data?.map(item => {

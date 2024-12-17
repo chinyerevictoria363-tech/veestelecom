@@ -2363,7 +2363,7 @@ export const buyAirtime = async (req, res) => {
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
-									  "https://api.honourworld.com"
+									  "https://api.honourworld.com/api/v2"
 									: nameType === "moavoxpay"
 									? process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemtech"
@@ -3227,7 +3227,7 @@ export const generateAirtimePin = async (req, res) => {
 					baseURL:
 						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 						//   process.env.HONOURWORLD_API_ENDPOINT
-						"https://api.honourworld.com",
+						"https://api.honourworld.com/api/v2",
 				});
 
 				var data = resp?.data?.data ? resp?.data?.data : resp?.data;

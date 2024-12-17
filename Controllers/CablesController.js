@@ -1810,7 +1810,7 @@ if (nameType === "honourworld") {
 			baseURL:
 				 // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
-									  "https://api.honourworld.com"
+									  "https://api.honourworld.com/api/v2"
 		});
 
 		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3226,7 +3226,7 @@ if (nameType === "honourworld") {
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
-									  "https://api.honourworld.com"
+									  "https://api.honourworld.com/api/v2"
 									: nameType === "kemtech"
 									? process.env.KEMTECH_API_ENDPOINT
 									: nameType === "moavoxpay"
