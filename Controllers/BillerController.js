@@ -3117,7 +3117,12 @@ export const getTeetopBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message, errData: error?.response?.data });
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				mainErrData: error?.response?.data?.error,
+				mainErrDataObj: error?.response?.data?.error?.[0],
+			});
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3244,7 +3249,12 @@ export const getVickyBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message, errData: error?.response?.data });
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				mainErrData: error?.response?.data?.error,
+				mainErrDataObj: error?.response?.data?.error?.[0],
+			});
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3372,7 +3382,12 @@ export const getMoavoxpayBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message, errData: error?.response?.data });
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				mainErrData: error?.response?.data?.error,
+				mainErrDataObj: error?.response?.data?.error?.[0],
+			});
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3500,7 +3515,12 @@ export const getKemtechBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message, errData: error?.response?.data });
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				mainErrData: error?.response?.data?.error,
+				mainErrDataObj: error?.response?.data?.error?.[0],
+			});
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3631,7 +3651,12 @@ export const getHonourworldBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message, errData: error?.response?.data });
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				mainErrData: error?.response?.data?.error,
+				mainErrDataObj: error?.response?.data?.error?.[0],
+			});
 			return res.status(400).json({
 				msg: error.message,
 			});
