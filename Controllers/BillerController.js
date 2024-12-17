@@ -3117,7 +3117,7 @@ export const getTeetopBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3244,7 +3244,7 @@ export const getVickyBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3372,7 +3372,7 @@ export const getMoavoxpayBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3500,7 +3500,7 @@ export const getKemtechBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3631,7 +3631,7 @@ export const getHonourworldBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3762,7 +3762,7 @@ export const getClubKonnectBalance = async (req, res) => {
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3865,7 +3865,7 @@ export const getClubKonnectDataPlans = async (req, res) => {
 				],
 			};
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3898,7 +3898,7 @@ export const getConsultSMSBalance = async (req, res) => {
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			console.log({ consult: resp?.data });
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
@@ -3931,7 +3931,7 @@ export const getTermiiSMSBalance = async (req, res) => {
 			var data = resp?.data?.data || resp?.data;
 			console.log({ termii: resp?.data });
 		} catch (error) {
-			console.log({ err: error.message });
+			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
 				msg: error.message,
 			});
