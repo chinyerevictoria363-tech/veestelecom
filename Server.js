@@ -61,6 +61,7 @@ import { FilterAirtimeCurrent } from "./Controllers/AirtimeController.js";
 import { FilterCablesCurrent } from "./Controllers/CablesController.js";
 import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
 import { resendWebhookCalls } from "./Controllers/TransactionController.js";
+import { cronJobToUpdateUserPrivilegeInWallet } from "./Controllers/UserController.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -159,7 +160,18 @@ if (!process.env.MY_ENV_SKIPPED) {
 	schedule.scheduleJob("0 */1 * * *", async () =>
 		scheduledUpdateProviderPrice()
 	);
+	// schedule.scheduleJob("0 */12 * * *", async () =>
+	// 	cronJobToUpdateUserPrivilegeInWallet()
+	// );
 }
+
+let init = 1;
+schedule.scheduleJob("*/1 * * * *", async () => {
+	if (init === 1) {
+		cronJobToUpdateUserPrivilegeInWallet();
+		init++;
+	}
+});
 
 schedule.scheduleJob("*/5 * * * *", async () => {
 	FilterAirtimeCurrent();

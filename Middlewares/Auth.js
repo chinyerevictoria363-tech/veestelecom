@@ -169,6 +169,183 @@ export const UserAuth = async (req, res, next) => {
 	}
 };
 
+export const User2FAAuth = async (req, res, next) => {
+	try {
+		let token = req.header("Authorization");
+		if (!token) {
+			// if (process.env.MY_ENV!== "production")
+			// console.log({ header: req?.headers }, "token");
+			return res.status(401).json({
+				error: [{ msg: "Forbidden, Unauthorized User", path: "token" }],
+			});
+		}
+
+		let user,
+			tokenAuthCheck = token?.split(" "),
+			tokenAuth,
+			tokenDomain;
+
+		if (tokenAuthCheck?.[0] === "Bearer") {
+			let checkLevel = tokenAuthCheck?.[1]?.split("_")?.[1];
+			let checkKey = await ApikeyModel.findOne(
+				checkLevel === "live"
+					? { live_key: tokenAuthCheck?.[1] }
+					: { test_key: tokenAuthCheck?.[1] }
+			);
+
+			if (!checkKey)
+				return res.status(403).json({
+					error: [
+						{
+							msg: "Invalid Authentication, Unauthorized User",
+							path: "token",
+						},
+					],
+				});
+
+			let thisUser = await UserModel.findById(checkKey?.user);
+
+			if (thisUser?.privilege !== "agent" && !thisUser?.isAdmin)
+				return res.status(403).json({
+					error: [
+						{
+							msg: "Your account is not yet upgraded as an agent",
+							path: "key",
+						},
+					],
+				});
+
+			tokenAuth = "api";
+			tokenDomain = checkLevel;
+
+			user = {
+				id: checkKey?.user,
+			};
+		} else {
+			let tokenSplit = token?.split(".");
+
+			if (tokenSplit.length !== 3) {
+				// if (process.env.MY_ENV!== "production")
+				// console.log({ header: req?.headers }, "forbidden");
+				return res.status(401).json({
+					error: [{ msg: "Forbidden, Unauthorized User", path: "token" }],
+				});
+			}
+
+			let source = req.header("frontend-source");
+
+			let sourceArr = ["webadmin", "webuser", "app"];
+
+			tokenAuth = sourceArr?.includes(source) ? source : "auth";
+			tokenDomain = "live";
+
+			try {
+				let secret =
+					process.env.ACCESS_TOKEN_SECRET ||
+					`${process.env.AGENT_ACCOUNT_NAME}mysecret`;
+
+				secret = reverseString(secret);
+
+				user = jwt.verify(token, secret);
+
+				if (
+					req?.method?.toUpperCase() === "GET" &&
+					req?.originalUrl?.includes("/user/login")
+				) {
+					if (tokenAuth !== "app")
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid Authorization. Re-login to continue.",
+							"token"
+						);
+
+					let userJwt = await JwtToken.findOne({
+						user: user?.id,
+						// channel: tokenAuth,
+					});
+
+					if (!userJwt)
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid Authorization. Re-login to continue.",
+							"token"
+						);
+					if (userJwt?.refreshToken !== token) {
+						return ErrorResponse(
+							res,
+							400,
+							"Invalid Authorization. Re-login to continue.",
+							"token"
+						);
+					}
+				}
+			} catch (error) {
+				// if (process.env.MY_ENV !== "production")
+				console.log({ errorAuth: error?.message });
+				return res.status(403).json({
+					error: [
+						{
+							msg: "Invalid Authentication, Unauthorized User",
+							path: "token",
+						},
+					],
+				});
+			}
+		}
+
+		let userFind = await UserModel.findById(user?.id).select(
+			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin role is2FAEnabled is2FASecret bvnNumber ninNumber"
+		);
+
+		if (!userFind) {
+			return res.status(404).json({
+				error: [
+					{
+						msg: "Unauthorized User, User not found",
+						path: "user",
+					},
+				],
+			});
+		}
+
+		// if (!userFind.isEmailVerified)
+		// 	return ErrorResponse(
+		// 		res,
+		// 		400,
+		// 		"Unauthorized User, Please verify your email to continue...",
+		// 		"email"
+		// 	);
+
+		const detector = new DeviceDetector({
+			clientIndexes: true,
+			deviceIndexes: true,
+			deviceAliasCode: false,
+			// ... all options scroll to Setter/Getter/Options
+		});
+
+		const clientHints = new ClientHints();
+		const userAgent = req.headers["user-agent"];
+		const clientHintData = clientHints.parse(req.headers);
+		const result1 = detector.detect(userAgent, clientHintData);
+
+		req.user = userFind;
+		req.userDomain = tokenDomain;
+		req.userAuth = tokenAuth;
+		req.deviceInfo = {
+			...result1,
+			ip: req?.ip,
+		};
+
+		next();
+	} catch (error) {
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}` }],
+		});
+	}
+};
+
 export const UserNonAdminAuth = async (req, res, next) => {
 	try {
 		if (req.user.isAdmin) {

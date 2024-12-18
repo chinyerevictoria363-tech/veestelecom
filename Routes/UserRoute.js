@@ -14,6 +14,7 @@ import {
 	getUsersWalletPurchase,
 	getUserTotalAmount,
 	LoginUser,
+	LoginUserRefreshToken,
 	RegisterAdmin,
 	RegisterUser,
 	resendOtp,
@@ -28,10 +29,13 @@ import {
 } from "../Controllers/UserController.js";
 import {
 	DevAuth,
+	User2FAAuth,
 	UserActive,
 	UserAdminAuth,
 	UserAuth,
 	UserAuthNonNecessary,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
 	UserLoginTimer,
 	UserNonApiAuth,
 } from "../Middlewares/Auth.js";
@@ -137,6 +141,8 @@ router
 	.route("/")
 	.post(
 		UserAuthNonNecessary,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
 		[
 			check("email", "Email is required").isEmail(),
 			check("telephone", "Telephone is required").isMobilePhone("any"),
@@ -151,7 +157,12 @@ router
 		],
 		RegisterUser
 	)
-	.get(UserAuth, getUserDetails)
+	.get(
+		UserAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		getUserDetails
+	)
 	.put(UserAuth, UserNonApiAuth, updateUserProfile);
 
 router.put(
@@ -223,19 +234,29 @@ router
 		validateResetOtp
 	);
 
-router.route("/login").post(
-	UserAuthNonNecessary,
-	[
-		check("email", "Email/Telephone detail is required").notEmpty(),
-		check(
-			"password",
-			"Password length required of minimum length of 6"
-		).isLength({
-			min: 6,
-		}),
-	],
-	LoginUser
-);
+router
+	.route("/login")
+	.post(
+		UserAuthNonNecessary,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		[
+			check("email", "Email/Telephone detail is required").notEmpty(),
+			check(
+				"password",
+				"Password length required of minimum length of 6"
+			).isLength({
+				min: 6,
+			}),
+		],
+		LoginUser
+	)
+	.get(
+		User2FAAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		LoginUserRefreshToken
+	);
 
 router.route("/logout").post(UserAuth, async (req, res) => {
 	try {

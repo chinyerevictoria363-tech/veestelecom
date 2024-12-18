@@ -527,12 +527,44 @@ export const LoginUser = async (req, res) => {
 			user.ninNumber = checkReverseConvertNIN;
 		}
 
-		res.json({
+		
+		let main = {
 			status: "Okay",
-			msg: `Welcome ${userData?.firstName} ${userData?.lastName}`,
+			msg: `Welcome ${userData?.firstName} ${userData?.lastName}${
+				userData?.is2FAEnabled === "enable"
+					? " Please, Authenticate with your Authenticator App"
+					: ""
+			}`,
 			token: accesstoken,
 			data: user,
-		});
+			is2FAEnabled: userData?.is2FAEnabled,
+		};
+
+		if (req?.userAuth === "app") {
+			const refreshAccesstoken = createUserToken(
+				{
+					id: userData?._id,
+					expAt: moment().add(30, "d"),
+				},
+				"30d",
+				"enable"
+			);
+			main.refreshToken = refreshAccesstoken;
+
+			await JwtToken.findOneAndUpdate(
+				{ user: userData?._id },
+				{ refreshToken: refreshAccesstoken }
+			);
+		}
+
+		res.json(main);
+
+		// res.json({
+		// 	status: "Okay",
+		// 	msg: `Welcome ${userData?.firstName} ${userData?.lastName}`,
+		// 	token: accesstoken,
+		// 	data: user,
+		// });
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
@@ -653,6 +685,170 @@ export const getReferrals = async (req, res) => {
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const LoginUserRefreshToken = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+
+		var usecase = await UseCaseModel.find();
+
+		let userData = await UserModel.findById(req?.user?._id)
+			.select(
+				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio isAdmin role status statusText password is2FAEnabled is2FASecret"
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			});
+
+		// If no user in db
+		if (!userData)
+			return ErrorResponse(res, 400, "User does not exist", "email");
+
+		if (!userData?.isAdmin)
+			if (usecase?.[0]?.login !== "enable")
+				return ErrorResponse(
+					res,
+					400,
+					"This service is currently not available, please try again later",
+					"login"
+				);
+
+		if (!userData?.status) {
+			if (userData?.statusText === "pending")
+				return res.status(403).json({
+					error: [
+						{
+							msg: `Access denied, your account is ${
+								userData?.statusText || "inactive/suspended"
+							}. Contact support for help`,
+							detail: `Account inactive, either not yet activated or suspended, contact admin`,
+						},
+					],
+				});
+			if (userData?.isAdmin && req?.userAuth === "admin")
+				if (userData?.privilege !== "superadmin")
+					return res.status(403).json({
+						error: [
+							{
+								msg: `Access denied, your account is ${
+									userData?.statusText || "inactive/suspended"
+								}. Contact support for help`,
+								detail: `Account inactive, either not yet activated or suspended, contact admin`,
+							},
+						],
+					});
+		}
+
+		if (req?.userAuth === "admin")
+			if (!userData?.isAdmin)
+				return ErrorResponse(res, 400, `Unauthorised user..`, "user");
+
+		// If login success, create accesstoken
+		const accesstoken = createUserToken(
+			{
+				id: userData._id,
+				expAt: moment().add(1, "d"),
+			},
+			null,
+			userData?.is2FAEnabled
+		);
+
+		if (userData?.is2FAEnabled !== "enable") {
+			await UserModel.findOneAndUpdate(
+				{ _id: userData._id },
+				{ lastVisited: Date.now() }
+			);
+
+			// if (process.env.MY_ENV !== "production")
+				console.log({
+					reqAuth: req?.userAuth,
+					body: { email: req?.user?.email },
+				});
+			let userJwt = await JwtToken.findOne({
+				user: userData?._id,
+				// channel: req?.userAuth,
+			});
+
+			if (userJwt) {
+				await JwtToken.findByIdAndUpdate(
+					userJwt?._id,
+					{
+						token: accesstoken,
+						channel: req?.userAuth,
+						deviceProperties: req?.deviceInfo,
+					},
+					{ new: true }
+				);
+			} else {
+				let newJwt = new JwtToken({
+					user: userData?._id,
+					token: accesstoken,
+					channel: req?.userAuth,
+					deviceProperties: req?.deviceInfo,
+				});
+
+				await newJwt.save();
+			}
+
+			let newActivity = new ActivityModel({
+				user: userData?._id,
+				message: `Successful Login`,
+				reference: userData?._id,
+				IdPath: "User",
+				deviceProperties: req?.deviceInfo,
+				channel: req?.userAuth,
+				isAdmin: userData?.isAdmin && req?.userAuth === "admin",
+			});
+
+			await newActivity?.save();
+		}
+
+		let user = userData;
+		delete user?.password;
+
+		let main = {
+			msg: `Welcome ${userData?.firstName} ${userData?.lastName}${
+				userData?.is2FAEnabled === "enable"
+					? " Please, Authenticate with your Authenticator App"
+					: ""
+			}`,
+			token: accesstoken,
+			data: user,
+			is2FAEnabled: userData?.is2FAEnabled,
+		};
+
+		if (req?.userAuth === "app") {
+			const refreshAccesstoken = createUserToken(
+				{
+					id: userData?._id,
+					expAt: moment().add(30, "d"),
+				},
+				"30d",
+				"enable"
+			);
+			main.refreshToken = refreshAccesstoken;
+
+			await JwtToken.findOneAndUpdate(
+				{ user: userData?._id },
+				{ refreshToken: refreshAccesstoken }
+			);
+		}
+
+		res.json(main);
+	} catch (error) {
+		// if (process.env.MY_ENV !== "production") 
+			console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
 		});
 	}
 };
@@ -1978,52 +2174,80 @@ export const getUserTotalAmount = async (req, res) => {
 				},
 			]);
 
-		let find = { privilege: type };
-		let walletValue = [],
-			bonusValue = [],
-			commissionValue = [],
-			referralValue = [],
-			transactionValue = [];
+		// let find = { privilege: type };
+		// let walletValue = [],
+		// 	bonusValue = [],
+		// 	commissionValue = [],
+		// 	referralValue = [],
+		// 	transactionValue = [];
 
 		// fetchInBatchesWithCursor
 
 		// let totalData = await fetchInBatchesWithCursor(UserModel, find, "wallet");
-		let totalData = await UserModel.find(find).populate("wallet");
+		// let totalData = await UserModel.find(find).populate("wallet");
 
-		for (let i = 0; i < totalData.length; i++) {
-			if (totalData?.[i]?.wallet) {
-				walletValue?.push(totalData?.[i]?.wallet?.available);
-				bonusValue?.push(totalData?.[i]?.wallet?.bonus);
-				commissionValue?.push(totalData?.[i]?.wallet?.commission);
-				referralValue?.push(totalData?.[i]?.wallet?.referral);
+		// for (let i = 0; i < totalData.length; i++) {
+		// 	if (totalData?.[i]?.wallet) {
+		// 		walletValue?.push(totalData?.[i]?.wallet?.available);
+		// 		bonusValue?.push(totalData?.[i]?.wallet?.bonus);
+		// 		commissionValue?.push(totalData?.[i]?.wallet?.commission);
+		// 		referralValue?.push(totalData?.[i]?.wallet?.referral);
 
-				if (!notransact) {
-					let findTrans = await TransactionModel.find({
-						user: totalData?.[i]?._id,
-						status: true,
-						code: 200,
-						domain: "live",
-					});
+		// 		if (!notransact) {
+		// 			let findTrans = await TransactionModel.find({
+		// 				user: totalData?.[i]?._id,
+		// 				status: true,
+		// 				code: 200,
+		// 				domain: "live",
+		// 			});
 
-					let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
+		// 			let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
 
-					transactionValue?.push(amount);
-				}
-			}
-		}
+		// 			transactionValue?.push(amount);
+		// 		}
+		// 	}
+		// }
 
-		let wallet = walletValue?.reduce((a, i) => (a += Number(i)), 0);
-		let bonus = bonusValue?.reduce((a, i) => (a += Number(i)), 0);
-		let commission = commissionValue?.reduce((a, i) => (a += Number(i)), 0);
-		let referral = referralValue?.reduce((a, i) => (a += Number(i)), 0);
-		let transactions = transactionValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let wallet = walletValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let bonus = bonusValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let commission = commissionValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let referral = referralValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let transactions = transactionValue?.reduce((a, i) => (a += Number(i)), 0);
+		// let findUsers = await WalletModel.find({ privilege: { $exists: false } });
+		// console.log({
+		// 	type,
+		// 	length: findUsers?.length,
+		// 	value: findUsers?.reduce((ac, i) => (ac += i?.available), 0),
+		// });
+
+		let lFind = {
+				$match: {
+					privilege: type,
+				},
+			},
+			nFindin = [
+				{
+					$group: {
+						_id: null,
+						available: { $sum: "$available" },
+						commission: { $sum: "$commission" },
+						bonus: { $sum: "$bonus" },
+						referral: { $sum: "$referral" },
+						count: { $sum: 1 },
+					},
+				},
+			],
+			find1in = [lFind, ...nFindin];
+
+		let dash1in = await WalletModel.aggregate(find1in);
 
 		let main = {
-			wallet,
-			transactions,
-			bonus,
-			commission,
-			referral,
+			// transactions,
+			// bonus,
+			// commission,
+			// referral,
+			...dash1in?.[0],
+			wallet: dash1in?.[0]?.available,
 		};
 
 		// let success = client.set(
@@ -3409,5 +3633,84 @@ export const getSingleUser = async (req, res) => {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
+	}
+};
+
+export const cronJobToUpdateUserPrivilegeInWallet = async () => {
+	try {
+		console.log("cronJobToUpdateUserPrivilegeInWallet initiated", {
+			time: moment(),
+		});
+
+		// const cursor = UserModel.find({}).cursor();
+
+		// let batch = [],
+		// 	total = 0;
+		// for (
+		// 	let doc = await cursor.next();
+		// 	doc != null;
+		// 	doc = await cursor.next()
+		// ) {
+		// 	batch.push(doc);
+
+		// 	if (batch.length === 500) {
+		// 		// Process the batch here
+		// 		console.log(`Processing batch of ${batch.length} documents`);
+		// 		for (let u = 0; u < batch.length; u++) {
+		// 			const element = batch[u],
+		// 				findWallet = await WalletModel.findOne({ user: element?._id });
+		// 			if (findWallet) {
+		// 				if (findWallet?.privilege !== element?.privilege)
+		// 					await WalletModel.findByIdAndUpdate(findWallet?._id, {
+		// 						privilege: element?.privilege,
+		// 					});
+		// 			}
+		// 			// console.log({
+		// 			// 	u,
+		// 			// 	privilege: element?.privilege,
+		// 			// 	email: element?.email,
+		// 			// });
+		// 		}
+		// 		total += batch?.length;
+		// 		batch = []; // Reset the batch
+		// 	}
+		// }
+
+		// // Process remaining documents
+		// if (batch.length > 0) {
+		// 	console.log(`Processing final batch of ${batch.length} documents`);
+		// }
+
+		let findAllUsers = await UserModel.find({});
+
+		console.log(
+			{ totalUsers: findAllUsers?.length },
+			"cronJobToUpdateUserPrivilegeInWallet fetched users",
+			{ time: moment() }
+		);
+
+		for (let u = 0; u < findAllUsers.length; u++) {
+			const element = findAllUsers[u],
+				findWallet = await WalletModel.findOne({ user: element?._id });
+			if (findWallet) {
+				if (findWallet?.privilege !== element?.privilege)
+					if (element?.email !== "ifeoluwabk4ever@gmail.com")
+						await WalletModel.findByIdAndUpdate(findWallet?._id, {
+							privilege: element?.privilege,
+						});
+			}
+			// console.log({
+			// 	u,
+			// 	privilege: element?.privilege,
+			// 	email: element?.email,
+			// });
+		}
+		console.log(
+			{ totalUsers: findAllUsers?.length },
+			"cronJobToUpdateUserPrivilegeInWallet completed",
+			{ time: moment() }
+		);
+	} catch (error) {
+		console.log({ err: error.message });
 	}
 };
