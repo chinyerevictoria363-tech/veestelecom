@@ -11,6 +11,9 @@ const JwtTokenSchema = new mongoose.Schema(
 			type: String,
 			required: true,
 		},
+		refreshToken: {
+			type: String,
+		},
 		domain: { type: String, default: "live" },
 		channel: { type: String, default: "auth", index: true },
 		deviceProperties: { type: Object, default: null },
