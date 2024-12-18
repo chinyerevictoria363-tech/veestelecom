@@ -161,18 +161,18 @@ if (!process.env.MY_ENV_SKIPPED) {
 		scheduledUpdateProviderPrice()
 	);
 
-	// schedule.scheduleJob("0 */12 * * *", async () =>
-	// 	cronJobToUpdateUserPrivilegeInWallet()
-	// );
+	schedule.scheduleJob("0 */12 * * *", async () =>
+		cronJobToUpdateUserPrivilegeInWallet()
+	);
 }
 
-let init = 1;
-schedule.scheduleJob("*/1 * * * *", async () => {
-	if (init === 1) {
-		cronJobToUpdateUserPrivilegeInWallet();
-		init++;
-	}
-});
+// let init = 1;
+// schedule.scheduleJob("*/1 * * * *", async () => {
+// 	if (init === 1) {
+// 		cronJobToUpdateUserPrivilegeInWallet();
+// 		init++;
+// 	}
+// });
 
 schedule.scheduleJob("*/5 * * * *", async () => {
 	FilterAirtimeCurrent();
