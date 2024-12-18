@@ -160,6 +160,7 @@ if (!process.env.MY_ENV_SKIPPED) {
 	schedule.scheduleJob("0 */1 * * *", async () =>
 		scheduledUpdateProviderPrice()
 	);
+
 	// schedule.scheduleJob("0 */12 * * *", async () =>
 	// 	cronJobToUpdateUserPrivilegeInWallet()
 	// );
