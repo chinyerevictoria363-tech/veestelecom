@@ -62,6 +62,7 @@ import { FilterCablesCurrent } from "./Controllers/CablesController.js";
 import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
 import { resendWebhookCalls } from "./Controllers/TransactionController.js";
 import { cronJobToUpdateUserPrivilegeInWallet } from "./Controllers/UserController.js";
+import EnvAlt from "./Models/EnvAlt.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -115,10 +116,12 @@ fs.readdirSync(partialsDir).forEach(file => {
 });
 
 app.get("/", async (req, res) => {
+	let envAltMain = await EnvAlt.find({}),
+		envAlt = envAltMain[0];
 	res.render("layouts/main", {
 		year: new Date().getFullYear(),
-		account: process?.env.AGENT_ACCOUNT_NAME,
-		image: process.env.IMAGE_URL,
+		account: envAlt?.agentAccountName || process?.env.AGENT_ACCOUNT_NAME,
+		image: envAlt?.imageUrl || process.env.IMAGE_URL,
 	});
 });
 

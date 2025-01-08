@@ -2,6 +2,7 @@ import { validationResult } from "express-validator";
 import ContactUsModel from "../Models/ContactModel.js";
 import { APIfeatures, pagination } from "../Middlewares/ClassExports.cjs";
 import { EmailGmail } from "../Middlewares/Mailer.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 // @route POST /cedo/feedback
 // @desc Send message
@@ -22,11 +23,16 @@ export const createMessage = async (req, res) => {
 			message,
 		});
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		let details = {
 			type: "feedback",
-			email: process.env.MAIL_USER,
+			email: envAlt?.mailUser || process.env.MAIL_USER,
 			// email: "bimatech4ever@gmail.com",
-			subject: `Mail from ${fullname} through ${process.env.AGENT_ACCOUNT_NAME} website`,
+			subject: `Mail from ${fullname} through ${
+				envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME
+			} website`,
 			message,
 			fullname,
 			Cemail: email,

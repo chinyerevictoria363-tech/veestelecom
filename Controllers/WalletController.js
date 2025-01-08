@@ -32,6 +32,7 @@ import CgBalanceModel from "../Models/CgBalanceModel.js";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { Paginator } from "../Middlewares/Paginator.js";
 import { AccountLinkingDebit } from "./UserController.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 export const delay = (t, val) =>
 	new Promise(resolve => setTimeout(resolve, t, val));
@@ -1637,13 +1638,20 @@ export const getWalletBalance = async (req, res) => {
 export const getWalletUser = async (req, res) => {
 	try {
 		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		if (req?.userDomain === "live") {
 			var tokenBiller = await BillerModel.findOne({
 					billerId: { $regex: "monnify", $options: "i" },
 				}),
 				billerKey =
-					tokenBiller?.secondApiKey || process.env?.MONNIFY_SECRET_KEY,
-				billerApi = tokenBiller?.apiKey || process.env?.MONNIFY_API_KEY;
+					tokenBiller?.secondApiKey ||
+					envAlt?.monnifySecretKey ||
+					process.env?.MONNIFY_SECRET_KEY,
+				billerApi =
+					tokenBiller?.apiKey ||
+					envAlt?.monnifyApiKey ||
+					process.env?.MONNIFY_API_KEY;
 
 			if (billerKey && !wallet?.monnifyAccount) {
 				try {
@@ -1651,7 +1659,9 @@ export const getWalletUser = async (req, res) => {
 						`/api/v1/auth/login`,
 						{},
 						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							baseURL:
+								envAlt?.monnifyApiEndpoint ||
+								process?.env?.MONNIFY_API_ENDPOINT,
 							auth: {
 								username: billerApi,
 								password: billerKey,
@@ -1674,7 +1684,9 @@ export const getWalletUser = async (req, res) => {
 					var resMon = await axios.get(
 						`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
 						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							baseURL:
+								envAlt?.monnifyApiEndpoint ||
+								process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 							},
@@ -2901,11 +2913,20 @@ export const generateVirtualAccount = async (req, res) => {
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
+		var envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "monnify", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
-			billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.monnifySecretKey ||
+				process.env?.MONNIFY_SECRET_KEY,
+			billerApi =
+				tokenBiller?.secondApiKey ||
+				envAlt?.monnifyApiKey ||
+				process.env?.MONNIFY_API_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -2919,7 +2940,8 @@ export const generateVirtualAccount = async (req, res) => {
 				accountReference: wallet?.wallet_id,
 				accountName: `${lastName} ${firstName}`,
 				currencyCode: "NGN",
-				contractCode: process?.env?.MONNIFY_CONTRACT_CODE,
+				contractCode:
+					envAlt?.monnifyContractCode || process?.env?.MONNIFY_CONTRACT_CODE,
 				customerEmail: email,
 				customerName: `${lastName} ${firstName}`,
 				// getAllAvailableBanks: true,
@@ -2949,7 +2971,8 @@ export const generateVirtualAccount = async (req, res) => {
 					`/api/v1/auth/login`,
 					{},
 					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						auth: {
 							username: billerApi,
 							password: billerKey,
@@ -2972,7 +2995,8 @@ export const generateVirtualAccount = async (req, res) => {
 				var resMonCheck = await axios.get(
 					`/api/v2/bank-transfer/reserved-accounts/${wallet?.wallet_id}`,
 					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 						},
@@ -2989,7 +3013,9 @@ export const generateVirtualAccount = async (req, res) => {
 						`/api/v2/bank-transfer/reserved-accounts`,
 						data,
 						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+							baseURL:
+								envAlt?.monnifyApiEndpoint ||
+								process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 							},
@@ -3033,7 +3059,8 @@ export const generateVirtualAccount = async (req, res) => {
 				await axios.delete(
 					`/api/v1/bank-transfer/reserved-accounts/reference/${wallet?.wallet_id}`,
 					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 						},
@@ -3107,12 +3134,19 @@ export const generateWalletAccount = async (req, res) => {
 
 export const WebhookFlutterwave = async (req, res) => {
 	try {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "flutterwave", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.flutterwaveSecretKey ||
+				process.env?.FLUTTERWAVE_SECRET_KEY,
 			billerApi =
-				tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY;
+				tokenBiller?.secondApiKey ||
+				envAlt?.flutterwavePublicKey ||
+				process.env?.FLUTTERWAVE_PUBLIC_KEY;
 		let hash = billerApi;
 
 		let { data, event } = req?.body;
@@ -3254,10 +3288,13 @@ export const WebhookFlutterwave = async (req, res) => {
 
 export const WebhookLinkPaystack = async (req, res) => {
 	try {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "paystack", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY;
+			billerKey =
+				tokenBiller?.apiKey || envAlt?.paystackKey || process.env?.PAYSTACK_KEY;
 
 		let hash = crypto
 			.createHmac("sha512", billerKey)
@@ -3497,10 +3534,15 @@ export const WebhookLinkPaystack = async (req, res) => {
 };
 
 const computeHash = async requestBody => {
+	let envAltMain = await EnvAlt.find({}),
+		envAlt = envAltMain[0];
 	var tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "monnify", $options: "i" },
 		}),
-		billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY;
+		billerKey =
+			tokenBiller?.apiKey ||
+			envAlt?.monnifySecretKey ||
+			process.env?.MONNIFY_SECRET_KEY;
 	const result = sha512.sha512.hmac(billerKey, requestBody);
 	return result;
 };
@@ -3661,7 +3703,10 @@ export const WebhookBudpay = async (req, res) => {
 			"budpay-webhook"
 		);
 
-		var billerKey = process.env?.BUDPAY_SECRET_KEY;
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		var billerKey = envAlt?.budpaySecretKey || process.env?.BUDPAY_SECRET_KEY;
 
 		let hash = await computeHashBudpay(JSON.stringify(req?.body), billerKey);
 		let hash2 = crypto
@@ -3775,10 +3820,14 @@ export const fundWallet = async (req, res) => {
 	try {
 		var usecase = await UseCaseModel.find();
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "paystack", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.PAYSTACK_KEY;
+			billerKey =
+				tokenBiller?.apiKey || envAlt?.paystackKey || process.env?.PAYSTACK_KEY;
 
 		if (usecase?.[0]?.fundWallet !== "enable")
 			return ErrorResponse(
@@ -5476,12 +5525,20 @@ export const fundWalletFlutterwave = async (req, res) => {
 				"fundWalletFlutterwave"
 			);
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "flutterwave", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.FLUTTERWAVE_SECRET_KEY,
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.flutterwaveSecretKey ||
+				process.env?.FLUTTERWAVE_SECRET_KEY,
 			billerApi =
-				tokenBiller?.secondApiKey || process.env?.FLUTTERWAVE_PUBLIC_KEY;
+				tokenBiller?.secondApiKey ||
+				envAlt?.flutterwavePublicKey ||
+				process.env?.FLUTTERWAVE_PUBLIC_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -6064,7 +6121,10 @@ export const initiateBudpayFunding = async (req, res) => {
 				"This service is currently not available, please try again later",
 				"fundWalletBudpay"
 			);
-		var billerKey = process.env?.BUDPAY_SECRET_KEY;
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		var billerKey = envAlt?.budpaySecretKey || process.env?.BUDPAY_SECRET_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -6227,7 +6287,11 @@ export const generateBudpayVirtualAccount = async (req, res) => {
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
-		var billerBudKey = process?.env?.BUDPAY_SECRET_KEY;
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		var billerBudKey =
+			envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
 
 		if (!billerBudKey)
 			return ErrorResponse(
@@ -6247,7 +6311,8 @@ export const generateBudpayVirtualAccount = async (req, res) => {
 				};
 
 				var resCheckCustomer = await axios.get(`/customer`, {
-						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -6261,7 +6326,8 @@ export const generateBudpayVirtualAccount = async (req, res) => {
 					if (findAccount) existCustomer = findAccount;
 					else {
 						var resCustomer = await axios.post(`/customer`, data, {
-							baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+							baseURL:
+								envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${billerBudKey}`,
 							},
@@ -6269,7 +6335,8 @@ export const generateBudpayVirtualAccount = async (req, res) => {
 					}
 				} else
 					var resCustomer = await axios.post(`/customer`, data, {
-						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -6284,7 +6351,8 @@ export const generateBudpayVirtualAccount = async (req, res) => {
 						reference: wallet?.wallet_id,
 					},
 					{
-						baseURL: process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -6982,7 +7050,10 @@ export const fundWalletMonnify = async (req, res) => {
 				"fundWalletMonnifyCard"
 			);
 
-		if (!process.env?.MONNIFY_API_KEY)
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		if (!process.env?.MONNIFY_API_KEY && !envAlt?.monnifyApiKey)
 			return ErrorResponse(
 				res,
 				400,
@@ -7381,7 +7452,9 @@ export const initiateMonnifyFunding = async (req, res) => {
 		// 		billerId: { $regex: "budpay", $options: "i" },
 		// 	}),
 		// 	billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_API_KEY;
-		var billerKey = process.env?.MONNIFY_API_KEY;
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+		var billerKey = envAlt?.monnifyApiKey || process.env?.MONNIFY_API_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -7458,7 +7531,8 @@ export const initiateMonnifyFunding = async (req, res) => {
 			paymentReference: wallet_item_id,
 			// "paymentDescription": "Trial transaction",
 			currencyCode: "NGN",
-			contractCode: process.env.MONNIFY_CONTRACT_CODE,
+			contractCode:
+				envAlt?.monnifyContractCode || process.env.MONNIFY_CONTRACT_CODE,
 			// "redirectUrl": "https://my-merchants-page.com/transaction/confirm",
 			// "paymentMethods":["CARD","ACCOUNT_TRANSFER"]
 		};
@@ -7468,10 +7542,12 @@ export const initiateMonnifyFunding = async (req, res) => {
 				`/api/v1/auth/login`,
 				{},
 				{
-					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					baseURL:
+						envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 					auth: {
-						username: process?.env?.MONNIFY_API_KEY,
-						password: process?.env?.MONNIFY_SECRET_KEY,
+						username: envAlt?.monnifyApiKey || process?.env?.MONNIFY_API_KEY,
+						password:
+							envAlt?.monnifySecretKey || process?.env?.MONNIFY_SECRET_KEY,
 					},
 				}
 			);
@@ -7492,10 +7568,12 @@ export const initiateMonnifyFunding = async (req, res) => {
 					`/api/v1/merchant/transactions/init-transaction`,
 					data,
 					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						auth: {
-							username: process?.env?.MONNIFY_API_KEY,
-							password: process?.env?.MONNIFY_SECRET_KEY,
+							username: envAlt?.monnifyApiKey || process?.env?.MONNIFY_API_KEY,
+							password:
+								envAlt?.monnifySecretKey || process?.env?.MONNIFY_SECRET_KEY,
 						},
 					}
 				);
@@ -7832,11 +7910,20 @@ export const updateVirtualAccount = async (req, res) => {
 
 		var wallets = await WalletModel.find(find);
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "monnify", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.MONNIFY_SECRET_KEY,
-			billerApi = tokenBiller?.secondApiKey || process.env?.MONNIFY_API_KEY;
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.monnifySecretKey ||
+				process.env?.MONNIFY_SECRET_KEY,
+			billerApi =
+				tokenBiller?.secondApiKey ||
+				envAlt?.monnifyApiKey ||
+				process.env?.MONNIFY_API_KEY;
 
 		console.log({ tokenBiller });
 
@@ -7858,7 +7945,8 @@ export const updateVirtualAccount = async (req, res) => {
 				`/api/v1/auth/login`,
 				{},
 				{
-					baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+					baseURL:
+						envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 					auth: {
 						username: billerApi,
 						password: billerKey,
@@ -7885,7 +7973,8 @@ export const updateVirtualAccount = async (req, res) => {
 					// `/api/v1/bank-transfer/reserved-accounts/add-linked-accounts/${wallet?.wallet_id}`,
 					// data,
 					{
-						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 						},
@@ -7965,14 +8054,24 @@ export const generatePayvesselVirtualAccount = async (req, res) => {
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "payvessel", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.PAYVESSEL_API_KEY,
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.payvesselApiKey ||
+				process.env?.PAYVESSEL_API_KEY,
 			billerSecret =
-				tokenBiller?.secondApiKey || process.env?.PAYVESSEL_SECRET_KEY,
+				tokenBiller?.secondApiKey ||
+				envAlt?.payvesselSecretKey ||
+				process.env?.PAYVESSEL_SECRET_KEY,
 			billerBusiness =
-				tokenBiller?.thirdApiKey || process.env?.PAYVESSEL_BUSINESS_ID;
+				tokenBiller?.thirdApiKey ||
+				envAlt?.payvesselBusinessID ||
+				process.env?.PAYVESSEL_BUSINESS_ID;
 
 		// console.log({billerBusiness, billerKey, billerSecret});
 
@@ -8047,11 +8146,15 @@ export const generatePayvesselVirtualAccount = async (req, res) => {
 
 export const WebhookLinkPayvessel = async (req, res) => {
 	try {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "payvessel", $options: "i" },
 			}),
 			billerKey =
-				tokenBiller?.secondApiKey || process.env?.PAYVESSEL_SECRET_KEY;
+				tokenBiller?.secondApiKey ||
+				envAlt?.payvesselSecretKey ||
+				process.env?.PAYVESSEL_SECRET_KEY;
 		const payvessel_signature =
 			req.header?.("HTTP_PAYVESSEL_HTTP_SIGNATURE") ||
 			req?.headers?.["payvessel-http-signature"];
@@ -8186,7 +8289,6 @@ export const WebhookLinkPayvessel = async (req, res) => {
 	}
 };
 
-
 export const generateBillStackVirtualAccount = async (req, res) => {
 	try {
 		let { firstName, lastName, email, telephone } = req.user;
@@ -8217,10 +8319,16 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "billstack", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.BILLSTACK_SECRET_KEY;
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.billstackSecretKey ||
+				process.env?.BILLSTACK_SECRET_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -8373,10 +8481,15 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 
 export const WebhookLinkBillStack = async (req, res) => {
 	try {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		var tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "billstack", $options: "i" },
 			}),
-			billerKey = tokenBiller?.apiKey || process.env?.BILLSTACK_SECRET_KEY;
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.billstackSecretKey ||
+				process.env?.BILLSTACK_SECRET_KEY;
 		const billstack_signature =
 			req.header?.("x-wiaxy-signature") || req?.headers?.["x-wiaxy-signature"];
 

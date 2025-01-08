@@ -3122,9 +3122,10 @@ export const manageWebhookCalls = async (user, transaction) => {
 		findTrans = await TransactionModel.findOne({
 			channel: "api",
 			_id: transaction,
-		});
+		}),
+		webhookUrl = findTrans?.callbackUrl || userApi?.webhook || null;
 
-	if (findTrans && userApi?.webhook && userFind) {
+	if (findTrans && webhookUrl && userFind) {
 		let findWebook = await WebhookModel.findOne({ user, transaction });
 		if (!findWebook) {
 			findWebook = new WebhookModel({
@@ -3153,7 +3154,7 @@ export const manageWebhookCalls = async (user, transaction) => {
 			.digest("hex");
 
 		try {
-			let resp = await axios.post(userApi?.webhook, body, {
+			let resp = await axios.post(webhookUrl, body, {
 				headers: {
 					[`x-webhook-signature`]: hash,
 				},

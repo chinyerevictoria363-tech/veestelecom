@@ -23,6 +23,7 @@ import bcrypt from "bcryptjs";
 import { client } from "../Server.js";
 import moment from "moment";
 import EducationPinModel from "../Models/EducationPinModel.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 export const createEducationPlan = async (req, res) => {
 	try {
@@ -437,7 +438,8 @@ export const generateEducationPin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, numberOfPin, subType, jambID, pin, apiRefId } = req?.body;
+		var { type, numberOfPin, subType, jambID, pin, apiRefId, callbackUrl } =
+			req?.body;
 
 		if (type?.toUpperCase() === "JAMB") {
 			let subTypeArr = ["utme", "de"];
@@ -546,6 +548,9 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 			nameType = "moavoxpay";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
+			nameType = "easyaccess";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -653,7 +658,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -680,7 +685,7 @@ export const generateEducationPin = async (req, res) => {
 						Authorization: `Token ${
 							tokenBiller?.apiKey
 								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
+								: process.env.MASKAWASUB_KEY
 						}`,
 					},
 				});
@@ -689,7 +694,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -715,7 +720,7 @@ export const generateEducationPin = async (req, res) => {
 						Authorization: `Token ${
 							tokenBiller?.apiKey
 								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
+								: process.env.DATAMESOLUTION_KEY
 						}`,
 					},
 				});
@@ -724,7 +729,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -759,7 +764,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -775,6 +780,9 @@ export const generateEducationPin = async (req, res) => {
 					},
 				]);
 		}
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -783,7 +791,9 @@ export const generateEducationPin = async (req, res) => {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -820,7 +830,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -867,7 +877,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -927,7 +937,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -948,6 +958,7 @@ export const generateEducationPin = async (req, res) => {
 					baseURL:
 						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 						//   process.env.HONOURWORLD_API_ENDPOINT
+						envAlt?.honourworldApiEndpoint ||
 						"https://api.honourworld.com/api/v2",
 				});
 
@@ -955,7 +966,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -991,7 +1002,7 @@ export const generateEducationPin = async (req, res) => {
 									: process.env.VTPASS_KEY
 							}`,
 							"public-key": `${
-								tokenBiller?.apiKey
+								tokenBiller?.thirdApiKey
 									? tokenBiller?.thirdApiKey
 									: process.env.VTPASS_PUBLIC_KEY
 							}`,
@@ -1001,7 +1012,7 @@ export const generateEducationPin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -1014,6 +1025,43 @@ export const generateEducationPin = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on vtpass account",
+					},
+				]);
+		}
+
+		if (nameType === "easyaccess") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "easyaccess", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://easyaccess.com.ng/api/wallet_balance.php`,
+					{
+						headers: {
+							AuthorizationToken: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.EASYACCESS_KEY,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on easyaccess account",
 					},
 				]);
 		}
@@ -1241,6 +1289,9 @@ export const generateEducationPin = async (req, res) => {
 							statusText: dataRes?.msg ? dataRes?.msg : "failed",
 							description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPin}`,
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1304,6 +1355,9 @@ export const generateEducationPin = async (req, res) => {
 						statusText: resErr?.message ? resErr?.message : "failed",
 						description: `${type} education purchase of NGN ${factorPrice} for ${numberOfPin}`,
 						code: resErr?.code ? resErr?.code : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1350,7 +1404,9 @@ export const generateEducationPin = async (req, res) => {
 							? `https://husmodataapi.com/api/epin/`
 							: nameType === "datastation"
 							? `${
-									process.env.DATASTATION_URL || "https://datastation.com.ng"
+									envAlt?.datastationUrl ||
+									process.env.DATASTATION_URL ||
+									"https://datastation.com.ng"
 							  }/api/epin/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/epin/`
@@ -1495,6 +1551,9 @@ export const generateEducationPin = async (req, res) => {
 									Number(factorPrice).toFixed(2)
 								)} for numberOfPin: ${numberOfPin}`,
 								code: dataRes?.code,
+								apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+								callbackUrl:
+									callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 							});
 							newTransactionFailed?.save();
 
@@ -1598,6 +1657,9 @@ export const generateEducationPin = async (req, res) => {
 						description: `${type} education pin purchase of NGN ${numberWithCommas(
 							Number(factorPrice).toFixed(2)
 						)} for numberOfPin: ${numberOfPin}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1676,17 +1738,21 @@ export const generateEducationPin = async (req, res) => {
 							},
 							baseURL:
 								nameType === "teetop"
-									? process.env.TEETOP_API_ENDPOINT
+									? envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT
 									: nameType === "vickybest"
-									? process.env.VICKYBEST_API_ENDPOINT
+									? envAlt?.vickybestApiEndpoint ||
+									  process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  envAlt?.honourworldApiEndpoint ||
 									  "https://api.honourworld.com/api/v2"
 									: nameType === "moavoxpay"
-									? process.env.MOAVOXPAY_API_ENDPOINT
+									? envAlt?.moavoxpayApiEndpoint ||
+									  process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemteh"
-									? process.env.KEMTECH_API_ENDPOINT
+									? envAlt?.kemtechApiEndpoint ||
+									  process.env.KEMTECH_API_ENDPOINT
 									: "",
 						}
 					);
@@ -1760,6 +1826,9 @@ export const generateEducationPin = async (req, res) => {
 								Number(factorPrice).toFixed(2)
 							)} for numberOfPin: ${numberOfPin}`,
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 
 						newTransactionFailed?.save();
@@ -1826,6 +1895,9 @@ export const generateEducationPin = async (req, res) => {
 							req?.userDomain === "test"
 								? wallet?.test_available
 								: wallet?.available,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1887,6 +1959,204 @@ export const generateEducationPin = async (req, res) => {
 							: er,
 						"honourworld"
 					);
+				}
+			}
+
+			if (nameType === "easyaccess") {
+				try {
+					let url = "";
+					if (type?.toLowerCase() === "waec")
+						url = "https://easyaccess.com.ng/api/waec_v2.php";
+					if (type?.toLowerCase() === "neco")
+						url = "https://easyaccess.com.ng/api/neco_v2.php";
+					if (type?.toLowerCase() === "nabteb")
+						url = "https://easyaccess.com.ng/api/nabteb_v2.php";
+					if (type?.toLowerCase() === "nbais")
+						url = "https://easyaccess.com.ng/api/nbais_v2.php";
+					resBuy = await axios.post(
+						url,
+						{
+							client_reference: item_id,
+							no_of_pins: numberOfPin,
+						},
+						{
+							headers: {
+								AuthorizationToken: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.EASYACCESS_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.success === "true"
+								? 200
+								: resBuy?.data?.success?.includes("false")
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference_no
+							? resBuy?.data?.reference_no
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ education: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status === "300") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference_no
+								? resBuy?.data?.reference_no
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "education", nameType);
+						let er = resBuy?.data?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.success?.includes("false")) {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference_no
+								? resErr?.reference_no
+								: getUniquePasscode(10),
+							statusText: resErr?.message ? resErr?.message : "failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						console.log({ errorAPI: resErr }, "education", nameType);
+						let er = resErr?.message ? resErr?.message : error?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"education side"
+						);
+					}
 				}
 			}
 
@@ -1967,6 +2237,8 @@ export const generateEducationPin = async (req, res) => {
 							)} for numberOfPin: ${numberOfPin}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2036,6 +2308,8 @@ export const generateEducationPin = async (req, res) => {
 							)} for numberOfPin: ${numberOfPin}`,
 							code: resErr?.code ? resErr?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2101,11 +2375,26 @@ export const generateEducationPin = async (req, res) => {
 		if (nameType === "ringo") {
 			actualAmount = resBuy?.data?.amountCharged;
 		}
+		if (nameType === "easyaccess") {
+			actualAmount = resBuy?.data?.amount;
+		}
 		if (nameType === "rpi") {
 			actualAmount = resBuy?.data?.paid_amount;
 		}
 		if (nameType === "vtpass") {
 			actualAmount = resBuy?.data?.content?.transactions?.total_amount;
+		}
+
+		let easyRes;
+
+		if (nameType === "easyaccess") {
+			easyRes = [];
+			for (let i = 1; i <= numberOfPin; i++) {
+				easyRes?.push({
+					pin: resBuy?.data?.[`pin${i > 1 ? i : ""}`],
+					serial: `pin${i}`,
+				});
+			}
 		}
 
 		var newTransaction = new TransactionModel({
@@ -2129,13 +2418,15 @@ export const generateEducationPin = async (req, res) => {
 					resBuy?.data?.data_pin ||
 					null,
 				data_pin:
-					resBuy?.data?.Pin ||
-					resBuy?.data?.cards ||
-					resBuy?.data?.tokens ||
-					resBuy?.data?.data_pin ||
-					resBuy?.data?.pins ||
-					resBuy?.data?.purchased_code ||
-					null,
+					nameType === "easyaccess"
+						? easyRes
+						: resBuy?.data?.Pin ||
+						  resBuy?.data?.cards ||
+						  resBuy?.data?.tokens ||
+						  resBuy?.data?.data_pin ||
+						  resBuy?.data?.pins ||
+						  resBuy?.data?.purchased_code ||
+						  null,
 			},
 			amount: factorPrice,
 			actualAmount,
@@ -2152,6 +2443,8 @@ export const generateEducationPin = async (req, res) => {
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
 			code: dataRes?.code || 200,
+			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+			callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 		});
 		newTransaction?.save();
 

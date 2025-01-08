@@ -24,6 +24,7 @@ import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { DeleteData } from "./AirtimeController.js";
 import BlacklistModel from "../Models/BlacklistModel.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 let currentUsers = [];
 
@@ -215,7 +216,8 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -420,7 +422,8 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -620,7 +623,8 @@ export const getCablesPlan = async (req, res) => {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1128,6 +1132,7 @@ export const buyCablesPlan = async (req, res) => {
 				pin,
 				dstvaddonCode,
 				apiRefId,
+				callbackUrl,
 			} = req.body,
 			errArr = [];
 
@@ -1307,6 +1312,11 @@ export const buyCablesPlan = async (req, res) => {
 
 		let activeDuplicate = "true";
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0],
+			agentAccountName =
+				envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME;
+
 		if (
 			[
 				"Vickybest Telecom",
@@ -1326,7 +1336,7 @@ export const buyCablesPlan = async (req, res) => {
 				"Giwa Digital",
 				"QuickTopUp Telecom",
 				"OG DATA",
-			]?.includes(process.env.AGENT_ACCOUNT_NAME)
+			]?.includes(agentAccountName)
 		)
 			activeDuplicate = "false";
 
@@ -1423,417 +1433,438 @@ export const buyCablesPlan = async (req, res) => {
 					"amount"
 				);
 		}
-console.log({ nameType });
+		console.log({ nameType });
 
-try {
-	var res1 = await axios.get(
-			`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-				req?.headers.host
-			}/api/v1/cables?type=${type}`,
-			{
-				headers: {
-					Authorization: req.header("Authorization"),
-					InApp: req?.header("Authorization"),
-				},
-			}
-		),
-		data = res1?.data?.data?.data
-			? res1?.data?.data?.data
-			: res1?.data?.data
-			? res1?.data?.data
-			: res1?.data;
-} catch (error) {
-	console.log({
-		errorAPI: error.response?.data,
-		message: error?.message,
-	});
-	let er = error?.response?.data?.message
-		? error?.response?.data?.message
-		: error?.message;
-	return ErrorResponse(
-		res,
-		400,
-		er === "Server Error" || er?.includes("getaddrinfo")
-			? `Service currently unavailable, try again later.${
-					req?.user?.isAdmin ? ` ${nameType?.toUpperCase()} returned ${er}` : ""
-			  }`
-			: er,
-		nameType
-	);
-}
-console.log({ data }, nameType);
-var findThis =
-	["vtpass", "ringo"]?.includes(nameType) && Array.isArray(data)
-		? data?.find(
-				item => item?.name === packagename && item?.code === productsCode
-		  )
-		: Array?.isArray(data)
-		? data?.find(
-				item => item?.package === packagename && item?.cable === productsCode
-		  )
-		: null;
-
-var findThisTwo;
-if (dstvaddonCode && type?.toUpperCase() === "DSTV") {
-	findThisTwo = dataAddon?.find(item => item?.code === dstvaddonCode);
-	if (!findThisTwo)
-		return ErrorResponse(
-			res,
-			400,
-			"Cable Plan Addon not found",
-			"dstvaddonCode"
-		);
-}
-
-var findThis =
-	[
-		"ringo",
-		"honourworld",
-		"vtpass",
-		"teetop",
-		"moavoxpay",
-		"kemtech",
-		"clubkonnect",
-		"vickybest",
-	]?.includes(nameType) && Array.isArray(data)
-		? data?.find(
-				item => item?.name === packagename && item?.code === productsCode
-		  )
-		: Array?.isArray(data)
-		? data?.find(
-				item => item?.package === packagename && item?.cable === productsCode
-		  )
-		: null;
-
-console.log({ findThis });
-if (!Array.isArray(data) && type?.toUpperCase() !== "STARTIMES")
-	if (!findThis)
-		return ErrorResponse(res, 400, "Cable Plan not found", "cables");
-
-if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
-
-let tokenBiller = await BillerModel.findOne({
-	billerId: { $regex: nameType, $options: "i" },
-});
-
-var wallet = await WalletModel.findOne({ user: req?.user?._id }),
-	factorPrice = Number(
-		type?.toUpperCase() === "STARTIMES"
-			? !["ringo", "honourworld"]?.includes(nameType)
-				? findThis?.plan_amount
-					? findThis?.plan_amount
-					: findThis?.price
-					? findThis?.price
-					: amount
-				: Array.isArray(data) && data?.length > 0
-				? findThis?.price
-				: amount
-			: findThis?.price
-	);
-
-if (dstvaddonCode && type?.toUpperCase() === "DSTV") {
-	factorPrice = Number(factorPrice) + Number(findThisTwo?.price);
-}
-console.log({ factorPrice, findThis, findThisTwo });
-if (!factorPrice)
-	return ErrorResponse(res, 400, "", "", [
-		{
-			msg: "Request could not be completed at the moment, please try again later",
-			path: "price",
-			details: "Could not determine price",
-		},
-	]);
-
-if (req?.userAuth !== "api") {
-	if (wallet?.wallet_pin) {
-		if (!pin)
+		try {
+			var res1 = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/cables?type=${type}`,
+					{
+						headers: {
+							Authorization: req.header("Authorization"),
+							InApp: req?.header("Authorization"),
+						},
+					}
+				),
+				data = res1?.data?.data?.data
+					? res1?.data?.data?.data
+					: res1?.data?.data
+					? res1?.data?.data
+					: res1?.data;
+		} catch (error) {
+			console.log({
+				errorAPI: error.response?.data,
+				message: error?.message,
+			});
+			let er = error?.response?.data?.message
+				? error?.response?.data?.message
+				: error?.message;
 			return ErrorResponse(
 				res,
 				400,
-				"Wallet transaction pin required",
-				"wallet_pin"
+				er === "Server Error" || er?.includes("getaddrinfo")
+					? `Service currently unavailable, try again later.${
+							req?.user?.isAdmin
+								? ` ${nameType?.toUpperCase()} returned ${er}`
+								: ""
+					  }`
+					: er,
+				nameType
 			);
-		let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
-		if (!isMatch)
-			return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
-	}
-}
-if (req?.userDomain === "test") {
-	if (Number(factorPrice) > Number(wallet?.test_available))
-		return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
-}
+		}
+		console.log({ data }, nameType);
+		var findThis =
+			["vtpass", "ringo"]?.includes(nameType) && Array.isArray(data)
+				? data?.find(
+						item => item?.name === packagename && item?.code === productsCode
+				  )
+				: Array?.isArray(data)
+				? data?.find(
+						item =>
+							item?.package === packagename && item?.cable === productsCode
+				  )
+				: null;
 
-if (req?.userDomain === "live") {
-	if (Number(factorPrice) > Number(wallet?.available))
-		return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
-}
+		var findThisTwo;
+		if (dstvaddonCode && type?.toUpperCase() === "DSTV") {
+			findThisTwo = dataAddon?.find(item => item?.code === dstvaddonCode);
+			if (!findThisTwo)
+				return ErrorResponse(
+					res,
+					400,
+					"Cable Plan Addon not found",
+					"dstvaddonCode"
+				);
+		}
 
-if (nameType === "husmo") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "husmo", $options: "i" },
-	});
-	try {
-		var resp = await axios.get("https://husmodataapi.com/api/user", {
-			headers: {
-				Authorization: `Token ${
-					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.HUSMODATA_KEY
-				}`,
-			},
+		var findThis =
+			[
+				"ringo",
+				"honourworld",
+				"vtpass",
+				"teetop",
+				"moavoxpay",
+				"kemtech",
+				"clubkonnect",
+				"vickybest",
+			]?.includes(nameType) && Array.isArray(data)
+				? data?.find(
+						item => item?.name === packagename && item?.code === productsCode
+				  )
+				: Array?.isArray(data)
+				? data?.find(
+						item =>
+							item?.package === packagename && item?.cable === productsCode
+				  )
+				: null;
+
+		console.log({ findThis });
+		if (!Array.isArray(data) && type?.toUpperCase() !== "STARTIMES")
+			if (!findThis)
+				return ErrorResponse(res, 400, "Cable Plan not found", "cables");
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, "", "", errArr);
+
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: nameType, $options: "i" },
 		});
 
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			factorPrice = Number(
+				type?.toUpperCase() === "STARTIMES"
+					? !["ringo", "honourworld"]?.includes(nameType)
+						? findThis?.plan_amount
+							? findThis?.plan_amount
+							: findThis?.price
+							? findThis?.price
+							: amount
+						: Array.isArray(data) && data?.length > 0
+						? findThis?.price
+						: amount
+					: findThis?.price
+			);
 
-	if (Number(data?.user?.wallet_balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api" ? "" : "Insufficient fund on husmo account",
-			},
-		]);
-}
-
-if (nameType === "clubkonnect") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "clubkonnect", $options: "i" },
-	});
-	try {
-		var resp = await axios.get(
-			`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
-				tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
-			}&APIKey=${tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY}`
-		);
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (Number(data?.balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api" ? "" : "Insufficient fund on husmo account",
-			},
-		]);
-}
-
-if (nameType === "maskawasub") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "maskawasub", $options: "i" },
-	});
-	try {
-		var resp = await axios.get("https://maskawasub.com/api/user", {
-			headers: {
-				Authorization: `Token ${
-					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.HUSMODATA_KEY
-				}`,
-			},
-		});
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (Number(data?.user?.wallet_balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api"
-						? ""
-						: "Insufficient fund on maskawasub account",
-			},
-		]);
-}
-
-if (nameType === "datamesolution") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "datamesolution", $options: "i" },
-	});
-	try {
-		var resp = await axios.get("https://datamesolution.com/api/user", {
-			headers: {
-				Authorization: `Token ${
-					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.HUSMODATA_KEY
-				}`,
-			},
-		});
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (Number(data?.user?.wallet_balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api"
-						? ""
-						: "Insufficient fund on datamesolution account",
-			},
-		]);
-}
-
-if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: nameType, $options: "i" },
-	});
-	try {
-		var resp = await axios.get(
-			nameType === "datastation"
-				? `${
-						process.env.DATASTATION_URL || "https://datastation.com.ng"
-				  }/api/user`
-				: nameType === "kvdata"
-				? `https://kvdata.net/api/user`
-				: nameType === "gladtidingsdata"
-				? `https://gladtidingsdata.com/api/user`
-				: "",
-			{
-				headers: {
-					Authorization:
-						nameType === "datastation"
-							? `Token ${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.DATASTATION_KEY
-							  }`
-							: nameType === "kvdata"
-							? `Token ${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.KVDATA_KEY
-							  }`
-							: nameType === "gladtidingsdata"
-							? `Token ${
-									tokenBiller?.apiKey
-										? tokenBiller?.apiKey
-										: process.env.GLADTIDINGSDATA_KEY
-							  }`
-							: "",
-				},
-			}
-		);
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (Number(data?.user?.wallet_balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api"
-						? ""
-						: `Insufficient fund on ${nameType} account`,
-			},
-		]);
-}
-
-if (nameType === "rossytechs") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "rossytechs", $options: "i" },
-	});
-	try {
-		var resp = await axios.get(`https://rossytechs.com/api/user`, {
-			headers: {
-				Authorization: `Token ${
-					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.ROSSYTECHS_KEY
-				}`,
-			},
-		});
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (Number(data?.user?.wallet_balance) < Number(factorPrice))
-		return ErrorResponse(res, 400, null, null, [
-			{
-				msg: "Service is not available at the moment, kindly check back later",
-				param: "biller",
-				details:
-					req?.userAuth === "api"
-						? ""
-						: "Insufficient fund on rossytechs account",
-			},
-		]);
-}
-
-if (nameType === "honourworld") {
-	let tokenBiller = await BillerModel.findOne({
-		billerId: { $regex: "honourworld", $options: "i" },
-	});
-	try {
-		var resp = await axios.get("/wallet/manage-wallet-balance", {
-			headers: {
-				Authorization: `Bearer ${
-					tokenBiller?.apiKey
-						? tokenBiller?.apiKey
-						: process.env.HONOURWORLD_API_KEY
-				}`,
-			},
-			baseURL:
-				 // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
-									  //   process.env.HONOURWORLD_API_ENDPOINT
-									  "https://api.honourworld.com/api/v2"
-		});
-
-		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-	} catch (error) {
-		console.log(error.message);
-		return res.status(400).json({
-			msg: error.message,
-		});
-	}
-
-	if (data?.balance)
-		if (Number(data?.balance) < Number(factorPrice))
-			return ErrorResponse(res, 400, null, null, [
+		if (dstvaddonCode && type?.toUpperCase() === "DSTV") {
+			factorPrice = Number(factorPrice) + Number(findThisTwo?.price);
+		}
+		console.log({ factorPrice, findThis, findThisTwo });
+		if (!factorPrice)
+			return ErrorResponse(res, 400, "", "", [
 				{
-					msg: "Service is not available at the moment, kindly check back later",
-					param: "biller",
-					details:
-						req?.userAuth === "api"
-							? ""
-							: "Insufficient fund on honourworld account",
+					msg: "Request could not be completed at the moment, please try again later",
+					path: "price",
+					details: "Could not determine price",
 				},
 			]);
-}
+
+		if (req?.userAuth !== "api") {
+			if (wallet?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, wallet?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+			}
+		}
+		if (req?.userDomain === "test") {
+			if (Number(factorPrice) > Number(wallet?.test_available))
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
+
+		if (req?.userDomain === "live") {
+			if (Number(factorPrice) > Number(wallet?.available))
+				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
+		}
+
+		if (nameType === "husmo") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "husmo", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://husmodataapi.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
+		if (nameType === "clubkonnect") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "clubkonnect", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://www.nellobytesystems.com/APIWalletBalanceV1.asp?UserID=${
+						tokenBiller?.apiKey || process.env.CLUBKONNECT_USERID
+					}&APIKey=${
+						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
+					}`
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on husmo account",
+					},
+				]);
+		}
+
+		if (nameType === "maskawasub") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "maskawasub", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://maskawasub.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on maskawasub account",
+					},
+				]);
+		}
+
+		if (nameType === "datamesolution") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "datamesolution", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://datamesolution.com/api/user", {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HUSMODATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on datamesolution account",
+					},
+				]);
+		}
+
+		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: nameType, $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					nameType === "datastation"
+						? `${
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
+						  }/api/user`
+						: nameType === "kvdata"
+						? `https://kvdata.net/api/user`
+						: nameType === "gladtidingsdata"
+						? `https://gladtidingsdata.com/api/user`
+						: "",
+					{
+						headers: {
+							Authorization:
+								nameType === "datastation"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.DATASTATION_KEY
+									  }`
+									: nameType === "kvdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "gladtidingsdata"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: "",
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: `Insufficient fund on ${nameType} account`,
+					},
+				]);
+		}
+
+		if (nameType === "rossytechs") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "rossytechs", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(`https://rossytechs.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.ROSSYTECHS_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.user?.wallet_balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on rossytechs account",
+					},
+				]);
+		}
+
+		if (nameType === "honourworld") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "honourworld", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("/wallet/manage-wallet-balance", {
+					headers: {
+						Authorization: `Bearer ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.HONOURWORLD_API_KEY
+						}`,
+					},
+					baseURL:
+						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
+						//   process.env.HONOURWORLD_API_ENDPOINT
+						envAlt?.honourworldApiEndpoint ||
+						"https://api.honourworld.com/api/v2",
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (data?.balance)
+				if (Number(data?.balance) < Number(factorPrice))
+					return ErrorResponse(res, 400, null, null, [
+						{
+							msg: "Service is not available at the moment, kindly check back later",
+							param: "biller",
+							details:
+								req?.userAuth === "api"
+									? ""
+									: "Insufficient fund on honourworld account",
+						},
+					]);
+		}
 
 		if (nameType === "vtpass") {
 			let tokenBiller = await BillerModel.findOne({
@@ -1853,7 +1884,7 @@ if (nameType === "honourworld") {
 									: process.env.VTPASS_KEY
 							}`,
 							"public-key": `${
-								tokenBiller?.apiKey
+								tokenBiller?.thirdApiKey
 									? tokenBiller?.thirdApiKey
 									: process.env.VTPASS_PUBLIC_KEY
 							}`,
@@ -1863,7 +1894,7 @@ if (nameType === "honourworld") {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -1910,7 +1941,7 @@ if (nameType === "honourworld") {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -1966,7 +1997,8 @@ if (nameType === "honourworld") {
 					"datamesolution",
 					"maskawasub",
 					"rossytechs",
-					"kvdata","gladtidingsdata"
+					"kvdata",
+					"gladtidingsdata",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1977,7 +2009,9 @@ if (nameType === "honourworld") {
 							? `https://husmodataapi.com/api/cablessub/`
 							: nameType === "datastation"
 							? `${
-									process.env.DATASTATION_URL || "https://datastation.com.ng"
+									envAlt?.datastationUrl ||
+									process.env.DATASTATION_URL ||
+									"https://datastation.com.ng"
 							  }/api/cablessub/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/cablessub/`
@@ -2123,6 +2157,9 @@ if (nameType === "honourworld") {
 							description: `${type} ${
 								packagename ? packagename : ""
 							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2152,8 +2189,8 @@ if (nameType === "honourworld") {
 					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-								? { $inc: { test_available: Number(factorPrice) } }
-								: { $inc: { available: Number(factorPrice) } };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
@@ -2202,6 +2239,9 @@ if (nameType === "honourworld") {
 						description: `${type} ${
 							packagename ? packagename : ""
 						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -2359,6 +2399,8 @@ if (nameType === "honourworld") {
 							)} for ${smartCardNo}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2440,6 +2482,8 @@ if (nameType === "honourworld") {
 							)} for ${smartCardNo}`,
 							code: resErr?.code ? resErr?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2496,8 +2540,11 @@ if (nameType === "honourworld") {
 					}&CableTV=${type?.toLowerCase()}&Package=${
 						findThis.code
 					}&SmartCardNo=${smartCardNo}&PhoneNo=${req?.user?.telephone}${
-						process.env.CLUBKONNECT_CALLBACK
-							? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+						envAlt?.clubkonnectCallbackUrl || process.env.CLUBKONNECT_CALLBACK
+							? `&CallBackURL=${
+									envAlt?.clubkonnectCallbackUrl ||
+									process.env.CLUBKONNECT_CALLBACK
+							  }`
 							: ""
 					}&RequestID=${item_id}`;
 					resBuy = await axios.get(url);
@@ -2555,6 +2602,9 @@ if (nameType === "honourworld") {
 							description: `${type} ${
 								packagename || ""
 							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2634,6 +2684,9 @@ if (nameType === "honourworld") {
 							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
 							provider: nameType,
 							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2707,8 +2760,8 @@ if (nameType === "honourworld") {
 
 					let update1 =
 						req?.userDomain === "test"
-								? { $inc: { test_available: Number(factorPrice) } }
-								: { $inc: { available: Number(factorPrice) } };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -2753,6 +2806,9 @@ if (nameType === "honourworld") {
 							packagename ? packagename : ""
 						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -3069,6 +3125,9 @@ if (nameType === "honourworld") {
 							reference: dataRes?.reference,
 							statusText: dataRes?.msg ? dataRes?.msg : "failed",
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -3100,8 +3159,8 @@ if (nameType === "honourworld") {
 					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-								? { $inc: { test_available: Number(factorPrice) } }
-								: { $inc: { available: Number(factorPrice) } };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -3137,6 +3196,9 @@ if (nameType === "honourworld") {
 						reference: resErr?.reference ? resErr?.reference : item_id,
 						statusText: resErr?.message ? resErr?.message : "failed",
 						code: resErr?.code ? resErr?.code : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -3220,17 +3282,21 @@ if (nameType === "honourworld") {
 							},
 							baseURL:
 								nameType === "teetop"
-									? process.env.TEETOP_API_ENDPOINT
+									? envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT
 									: nameType === "vickybest"
-									? process.env.VICKYBEST_API_ENDPOINT
+									? envAlt?.vickybestApiEndpoint ||
+									  process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  envAlt?.honourworldApiEndpoint ||
 									  "https://api.honourworld.com/api/v2"
 									: nameType === "kemtech"
-									? process.env.KEMTECH_API_ENDPOINT
+									? envAlt?.kemtechApiEndpoint ||
+									  process.env.KEMTECH_API_ENDPOINT
 									: nameType === "moavoxpay"
-									? process.env.MOAVOXPAY_API_ENDPOINT
+									? envAlt?.moavoxpayApiEndpoint ||
+									  process.env.MOAVOXPAY_API_ENDPOINT
 									: "",
 						}
 					);
@@ -3303,6 +3369,9 @@ if (nameType === "honourworld") {
 								packagename ? packagename : ""
 							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 
 						newTransactionFailed?.save();
@@ -3334,8 +3403,8 @@ if (nameType === "honourworld") {
 					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 					let update1 =
 						req?.userDomain === "test"
-								? { $inc: { test_available: Number(factorPrice) } }
-								: { $inc: { available: Number(factorPrice) } };
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
 					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
 					var newTransactionFailed = new TransactionModel({
@@ -3377,6 +3446,9 @@ if (nameType === "honourworld") {
 							req?.userDomain === "test"
 								? wallet?.test_available
 								: wallet?.available,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -3457,6 +3529,8 @@ if (nameType === "honourworld") {
 			balance: Number(debitWallet) - Number(factorPrice),
 			code: dataRes?.code || 200,
 			transactionType: findPlanId?.categoryId,
+			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+			callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 		});
 		newTransaction?.save();
 

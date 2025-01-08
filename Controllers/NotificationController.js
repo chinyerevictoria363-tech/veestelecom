@@ -12,6 +12,7 @@ import { dataValidationControl, mailProcessUser } from "./UserController.js";
 import { validationResult } from "express-validator";
 import { Paginator } from "../Middlewares/Paginator.js";
 import BillerModel from "../Models/BillerModel.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 export const createNotify = async (req, res) => {
 	try {
@@ -68,9 +69,13 @@ export const createNotify = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
+		let envAltMain = await EnvAlt.find({}),
+					envAlt = envAltMain[0],
+					agentAccountName = envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME;
+
 		if (
 			!["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-				process.env.AGENT_ACCOUNT_NAME
+				agentAccountName
 			)
 		)
 			if (type?.toLowerCase() === typeArr?.[1])
@@ -81,7 +86,7 @@ export const createNotify = async (req, res) => {
 					type
 				);
 		if (type?.toLowerCase() === typeArr?.[3])
-			if (!process.env.ONESIGNAL_APP_ID)
+			if (!process.env.ONESIGNAL_APP_ID && !envAlt?.onsignalAppId)
 				return ErrorResponse(
 					res,
 					400,
@@ -172,7 +177,7 @@ export const createNotify = async (req, res) => {
 					let mailSend = await mailProcessUser({
 						fullname: `${thisUser?.firstName} ${thisUser?.lastName}`,
 						email: thisUser?.email,
-						subject: `${process.env.AGENT_ACCOUNT_NAME || ""}: ${title}`,
+						subject: `${envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME || ""}: ${title}`,
 						message: `<pre>${message}</pre>`,
 						privilege: thisUser?.privilege,
 						type: "notification",

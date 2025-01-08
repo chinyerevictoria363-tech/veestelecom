@@ -10,6 +10,8 @@ const TransactionSchema = new mongoose.Schema(
 		item_id: { type: String, default: "", index: true },
 		provider: { type: String, default: "", index: true },
 		description: { type: String, default: "", index: true },
+		apiRefId: { type: String, index: true },
+		callbackUrl: { type: String, index: true },
 		type: { type: String, default: "transaction", index: true },
 		reference: { type: String, required: true, index: true },
 		statusText: { type: String, default: "pending", trim: true, index: true },

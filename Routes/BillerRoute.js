@@ -47,6 +47,7 @@ import {
 	getVtpassBalance,
 	getVtpassDataPlans,
 	updateBiller,
+	getEasyAccessBalance,
 } from "../Controllers/BillerController.js";
 import {
 	UserActive,
@@ -202,6 +203,16 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		getTermiiSMSBalance
+	);
+
+router
+	.route("/easyaccess/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getEasyAccessBalance
 	);
 
 router

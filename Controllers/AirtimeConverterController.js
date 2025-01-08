@@ -141,9 +141,7 @@ export const getListOfBanks = async (req, res) => {
 
 				headers: {
 					Authorization: `Bearer ${
-						process.env.PAYSTACK_KEY
-							? process.env.PAYSTACK_KEY
-							: process.env.TEMP_PAYSTACK_KEY
+						process.env.PAYSTACK_KEY || process.env.TEMP_PAYSTACK_KEY
 					}`,
 				},
 			});

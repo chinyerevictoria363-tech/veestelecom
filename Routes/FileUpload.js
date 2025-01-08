@@ -7,6 +7,7 @@ import {
 	getUniquePasscode,
 } from "../Middlewares/ClassExports.cjs";
 import { UserActive, UserAuth, UserNonApiAuth } from "../Middlewares/Auth.js";
+import EnvAlt from "../Models/EnvAlt.js";
 dotenv.config();
 const router = express.Router();
 
@@ -17,8 +18,20 @@ cloudinary.v2.config({
 	api_secret: process.env.CLOUDINARY_SECRET,
 });
 
+let cloudinaryFetcher = async () => {
+	let envAltMain = await EnvAlt.find({}),
+		envAlt = envAltMain[0];
+
+	cloudinary.v2.config({
+		cloud_name: envAlt?.cloudinaryName || process.env.CLOUDINARY_NAME,
+		api_key: envAlt?.cloudinaryKey || process.env.CLOUDINARY_KEY,
+		api_secret: envAlt?.cloudinarySecret || process.env.CLOUDINARY_SECRET,
+	});
+};
+
 let uploadFunction = async (req, res) => {
 	try {
+		await cloudinaryFetcher();
 		if (!req.files || Object.keys(req.files).length === 0)
 			return ErrorResponse(res, 400, "Please include a file", "file");
 		// console.log({ files: req?.files?.file });
@@ -171,6 +184,7 @@ let uploadFunction = async (req, res) => {
 
 let removeFunction = async (req, res) => {
 	try {
+		await cloudinaryFetcher();
 		let { id } = req.body;
 
 		if (!id) return ErrorResponse(res, 400, "Please include a file", "file");
@@ -194,6 +208,7 @@ let removeFunction = async (req, res) => {
 
 export let removeGeneral = async items => {
 	try {
+		await cloudinaryFetcher();
 		if (items?.length > 0) {
 			for (let i = 0; i < items?.length; i++) {
 				try {

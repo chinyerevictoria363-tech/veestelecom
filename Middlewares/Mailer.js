@@ -3,6 +3,7 @@ import path from "path";
 import nodemailer from "nodemailer";
 import axios from "axios";
 import { hbs2 } from "../Server.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 const __dirname = path.resolve();
 
@@ -32,19 +33,24 @@ export let EmailGmail = async details => {
 		"utf8"
 	);
 
+	let envAltMain = await EnvAlt.find({}),
+		envAlt = envAltMain[0];
+
 	// Create email generator
 	var template = hbs2.handlebars.compile(source, { noEscape: true });
 	let transporter = nodemailer.createTransport({
 		service: "gmail",
 		auth: {
-			user: process.env.MAIL_USER,
-			pass: process.env.MAIL_PASS,
+			user: envAlt?.mailUser || process.env.MAIL_USER,
+			pass: envAlt?.mailPass || process.env.MAIL_PASS,
 		},
 	});
 
 	const htmlToSend = template({
 		url: details?.url,
-		image: process.env.IMAGE_URL
+		image: envAlt?.imageUrl
+			? envAlt?.imageUrl
+			: process.env.IMAGE_URL
 			? process.env.IMAGE_URL
 			: details?.image
 			? details?.image
@@ -58,18 +64,22 @@ export let EmailGmail = async details => {
 		title: details?.title,
 		message: details?.message,
 		password: details.password,
-		account: process?.env.AGENT_ACCOUNT_NAME
+		account: envAlt?.agentAccountName
+			? envAlt?.agentAccountName
+			: process?.env.AGENT_ACCOUNT_NAME
 			? process?.env.AGENT_ACCOUNT_NAME
-			: "Spike Mobile",
+			: "Super Admin",
 	});
 
 	// send mail with defined transport object
 	await transporter.sendMail({
 		from: `${
-			process?.env.AGENT_ACCOUNT_NAME
+			envAlt?.agentAccountName
+				? envAlt?.agentAccountName
+				: process?.env.AGENT_ACCOUNT_NAME
 				? process?.env.AGENT_ACCOUNT_NAME
-				: "Spike Mobile"
-		}: ${process.env.MAIL_USER}`, // sender address
+				: "Super Admin"
+		}: ${envAlt?.mailUser || process.env.MAIL_USER}`, // sender address
 		to: Array?.isArray(details?.email) ? details?.email : [details.email], // list of receivers
 		subject: details.subject, // Subject line
 		html: htmlToSend, // html body
@@ -82,13 +92,16 @@ export const createNotification = async (
 	notificationType
 ) => {
 	try {
-		if (process.env.ONESIGNAL_APP_KEY) {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		if (envAlt?.onesignalApiKey || process.env.ONESIGNAL_APP_KEY) {
 			const { type, message, payload } = details;
 
 			userIds = userIds?.map(item => item?.toString());
 
 			const messageNot = {
-				app_id: process.env.ONESIGNAL_APP_ID,
+				app_id: envAlt?.onsignalAppId || process.env.ONESIGNAL_APP_ID,
 				contents: { en: message },
 				channel_for_external_user_ids: notificationType || "push",
 				include_external_user_ids: userIds,
@@ -98,7 +111,9 @@ export const createNotification = async (
 
 			const headers = {
 				"Content-Type": "application/json; charset=utf-8",
-				"Authorization": "Basic " + process.env.ONESIGNAL_APP_KEY,
+				"Authorization": `Basic ${
+					envAlt?.onesignalApiKey || process.env.ONESIGNAL_APP_KEY
+				}`,
 			};
 
 			const res = await axios.post(

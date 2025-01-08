@@ -25,6 +25,7 @@ import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { DeleteData } from "./AirtimeController.js";
 import BlacklistModel from "../Models/BlacklistModel.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 let currentUsers = [];
 
@@ -45,8 +46,16 @@ export const buyElectricity = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { type, disco, phoneNumber, amount, meterNo, pin, apiRefId } =
-			req?.body;
+		var {
+			type,
+			disco,
+			phoneNumber,
+			amount,
+			meterNo,
+			pin,
+			apiRefId,
+			callbackUrl,
+		} = req?.body;
 
 		let typeArr = ["PREPAID", "POSTPAID"],
 			errArr = [];
@@ -227,6 +236,9 @@ export const buyElectricity = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("moavoxpay")) {
 			nameType = "moavoxpay";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
+			nameType = "easyaccess";
+		}
 		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
 		// 	nameType = "clubkonnect";
 		// }
@@ -242,6 +254,11 @@ export const buyElectricity = async (req, res) => {
 			]);
 
 		let activeDuplicate = "true";
+
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0],
+			agentAccountName =
+				envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME;
 
 		if (
 			[
@@ -262,7 +279,7 @@ export const buyElectricity = async (req, res) => {
 				"Giwa Digital",
 				"QuickTopUp Telecom",
 				"OG DATA",
-			]?.includes(process.env.AGENT_ACCOUNT_NAME)
+			]?.includes(agentAccountName)
 		)
 			activeDuplicate = "false";
 
@@ -353,6 +370,43 @@ export const buyElectricity = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		if (nameType === "easyaccess") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "easyaccess", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://easyaccess.com.ng/api/wallet_balance.php`,
+					{
+						headers: {
+							AuthorizationToken: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.EASYACCESS_KEY,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on easyaccess account",
+					},
+				]);
+		}
+
 		if (nameType === "maskawasub") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "maskawasub", $options: "i" },
@@ -363,7 +417,7 @@ export const buyElectricity = async (req, res) => {
 						Authorization: `Token ${
 							tokenBiller?.apiKey
 								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
+								: process.env.MASKAWASUB_KEY
 						}`,
 					},
 				});
@@ -372,7 +426,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -388,6 +442,7 @@ export const buyElectricity = async (req, res) => {
 					},
 				]);
 		}
+
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -398,7 +453,7 @@ export const buyElectricity = async (req, res) => {
 						Authorization: `Token ${
 							tokenBiller?.apiKey
 								? tokenBiller?.apiKey
-								: process.env.DATASTATION_KEY
+								: process.env.DATAMESOLUTION_KEY
 						}`,
 					},
 				});
@@ -407,7 +462,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -443,7 +498,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -468,7 +523,9 @@ export const buyElectricity = async (req, res) => {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -505,7 +562,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -539,7 +596,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -575,7 +632,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -608,6 +665,7 @@ export const buyElectricity = async (req, res) => {
 					baseURL:
 						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 						//   process.env.HONOURWORLD_API_ENDPOINT
+						envAlt?.honourworldApiEndpoint ||
 						"https://api.honourworld.com/api/v2",
 				});
 
@@ -615,7 +673,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -651,7 +709,7 @@ export const buyElectricity = async (req, res) => {
 									: process.env.VTPASS_KEY
 							}`,
 							"public-key": `${
-								tokenBiller?.apiKey
+								tokenBiller?.thirdApiKey
 									? tokenBiller?.thirdApiKey
 									: process.env.VTPASS_PUBLIC_KEY
 							}`,
@@ -661,7 +719,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -708,7 +766,7 @@ export const buyElectricity = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -820,7 +878,9 @@ export const buyElectricity = async (req, res) => {
 							? `https://husmodataapi.com/api/billpayment/`
 							: nameType === "datastation"
 							? `${
-									process.env.DATASTATION_URL || "https://datastation.com.ng"
+									envAlt?.datastationUrl ||
+									process.env.DATASTATION_URL ||
+									"https://datastation.com.ng"
 							  }/api/billpayment/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/billpayment/`
@@ -974,6 +1034,9 @@ export const buyElectricity = async (req, res) => {
 						statusText: dataRes?.message || "failed",
 						code: dataRes?.code || 300,
 						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1051,8 +1114,11 @@ export const buyElectricity = async (req, res) => {
 					}&APIKey=${
 						tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
 					}&ElectricCompany=${serviceID}&MeterType=${MeterType}&MeterNo=${meterNo}&Amount=${amount}&PhoneNo=${phoneNumber}${
-						process.env.CLUBKONNECT_CALLBACK
-							? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+						envAlt?.clubkonnectCallbackUrl || process.env.CLUBKONNECT_CALLBACK
+							? `&CallBackURL=${
+									envAlt?.clubkonnectCallbackUrl ||
+									process.env.CLUBKONNECT_CALLBACK
+							  }`
 							: ""
 					}&RequestID=${item_id}`;
 					resBuy = await axios.get(url);
@@ -1106,6 +1172,9 @@ export const buyElectricity = async (req, res) => {
 							statusText: dataRes?.message || "failed",
 							code: dataRes?.code,
 							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1181,6 +1250,9 @@ export const buyElectricity = async (req, res) => {
 							description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
 							provider: nameType,
 							code: resErr ? (resErr?.code === 424 ? 300 : 400) : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1216,6 +1288,257 @@ export const buyElectricity = async (req, res) => {
 							reference: resErr?.orderid || resErr?.transactionid,
 						};
 						resBuy = error?.response;
+					}
+				}
+			}
+
+			if (nameType === "easyaccess") {
+				let MeterType = "01";
+
+				if (type === typeArr[1]) MeterType = "02";
+				let serviceID = "06";
+				if (disco?.toLowerCase()?.includes("ikedc")) {
+					serviceID = "02";
+				}
+				if (disco?.toLowerCase()?.includes("ekedc")) {
+					serviceID = "01";
+				}
+				if (disco?.toUpperCase()?.includes("KEDCO")) {
+					serviceID = "07";
+				}
+				if (disco?.toUpperCase()?.includes("PHED")) {
+					serviceID = "03";
+				}
+				if (disco?.toUpperCase()?.includes("JEC")) {
+					serviceID = "08";
+				}
+				if (disco?.toUpperCase()?.includes("KAEDCO")) {
+					serviceID = "04";
+				}
+				if (disco?.toUpperCase()?.includes("AEDC")) {
+					serviceID = "05";
+				}
+				if (disco?.toUpperCase()?.includes("EEDC")) {
+					serviceID = "09";
+				}
+				if (disco?.toUpperCase()?.includes("YOLA")) {
+					serviceID = "12";
+				}
+				if (disco?.toUpperCase()?.includes("BEDC")) {
+					serviceID = "10";
+				}
+				if (disco?.toUpperCase()?.includes("IBEDC")) {
+					serviceID = "07";
+				}
+				if (disco?.toUpperCase()?.includes("ABA")) {
+					serviceID = "11";
+				}
+				try {
+					resBuy = await axios.post(
+						`https://easyaccess.com.ng/api/payelectricity.php`,
+						{
+							company: serviceID,
+							meterno: meterNo,
+							metertype: MeterType,
+							amount,
+							client_reference: item_id,
+						},
+						{
+							headers: {
+								AuthorizationToken: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.EASYACCESS_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.success === "true"
+								? 200
+								: resBuy?.data?.success?.includes("false")
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference_no
+							? resBuy?.data?.reference_no
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ electricity: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.success?.includes("true")) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference_no
+								? resBuy?.data?.reference_no
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${type} ${disco} Electricity Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${meterNo}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						await SocketTransaction(
+							newTransactionFailed,
+							req,
+							"newTransaction"
+						);
+						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
+						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `electricity-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.success?.includes("false")) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update
+						);
+						await SocketTransaction(
+							{ ...newTransactionFailed?._doc, user: req?.user },
+							req,
+							"newTransaction"
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference
+								? resErr?.reference
+								: getUniquePasscode(10),
+							statusText: resErr?.message ? resErr?.message : "failed",
+							description: `${type} ${disco} Electricity Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${meterNo}`,
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "electricity", nameType);
+						let er = resErr?.message ? resErr?.message : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							reference: item_id,
+							error: [
+								{
+									path: `electricity-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"electricity side"
+						);
 					}
 				}
 			}
@@ -1312,6 +1635,8 @@ export const buyElectricity = async (req, res) => {
 							)} for ${meterNo}`,
 							code: dataRes?.code ? dataRes?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1396,6 +1721,8 @@ export const buyElectricity = async (req, res) => {
 							)} for ${meterNo}`,
 							code: resErr?.code ? resErr?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1517,6 +1844,9 @@ export const buyElectricity = async (req, res) => {
 						statusText: resErr?.message ? resErr?.message : "failed",
 						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
 						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1600,17 +1930,21 @@ export const buyElectricity = async (req, res) => {
 							},
 							baseURL:
 								nameType === "teetop"
-									? process.env.TEETOP_API_ENDPOINT
+									? envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT
 									: nameType === "vickybest"
-									? process.env.VICKYBEST_API_ENDPOINT
+									? envAlt?.vickybestApiEndpoint ||
+									  process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  envAlt?.honourworldApiEndpoint ||
 									  "https://api.honourworld.com/api/v2"
 									: nameType === "moavoxpay"
-									? process.env.MOAVOXPAY_API_ENDPOINT
+									? envAlt?.moavoxpayApiEndpoint ||
+									  process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemtech"
-									? process.env.KEMTECH_API_ENDPOINT
+									? envAlt?.kemtechApiEndpoint ||
+									  process.env.KEMTECH_API_ENDPOINT
 									: "",
 						}
 					);
@@ -1682,6 +2016,9 @@ export const buyElectricity = async (req, res) => {
 								? resBuy?.data?.message
 								: "failed",
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 
 						newTransactionFailed?.save();
@@ -1752,6 +2089,9 @@ export const buyElectricity = async (req, res) => {
 							req?.userDomain === "test"
 								? wallet?.test_available
 								: wallet?.available,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -1916,6 +2256,9 @@ export const buyElectricity = async (req, res) => {
 							reference: dataRes?.reference,
 							statusText: dataRes?.msg ? dataRes?.msg : "failed",
 							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1980,6 +2323,9 @@ export const buyElectricity = async (req, res) => {
 						reference: resErr?.reference ? resErr?.reference : item_id,
 						statusText: resErr?.message ? resErr?.message : "failed",
 						code: resErr?.code ? resErr?.code : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -2064,6 +2410,8 @@ export const buyElectricity = async (req, res) => {
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
 			code: dataRes?.code || 200,
+			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+			callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 		});
 		newTransaction?.save();
 
@@ -2414,7 +2762,7 @@ export const getELectricityDisco = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2703,7 +3051,7 @@ export const deleteELectricityPlan = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2753,7 +3101,7 @@ export const toggleAllDiscoPlan = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };

@@ -15,9 +15,10 @@ import WalletModel from "../Models/WalletModel.js";
 import { getSerialNo } from "./DataController.js";
 import bcrypt from "bcryptjs";
 import UseCaseModel from "../Models/UseCaseModel.js";
-import moment from 'moment'
+import moment from "moment";
 import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import BlacklistModel from "../Models/BlacklistModel.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 let currentUsers = [];
 
@@ -43,7 +44,8 @@ export const buyAirtime = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { phone, network, amount, pin, type, apiRefId } = req?.body;
+		var { phone, network, amount, pin, type, apiRefId, callbackUrl } =
+			req?.body;
 
 		var networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -262,6 +264,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clukonnect")) {
 			nameType = "clukonnect";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
+			nameType = "easyaccess";
+		}
 		// nameType = "clubkonnect";
 
 		if (!nameType)
@@ -274,6 +279,11 @@ export const buyAirtime = async (req, res) => {
 			]);
 
 		let activeDuplicate = "true";
+
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0],
+			agentAccountName =
+				envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME;
 
 		if (
 			[
@@ -294,7 +304,7 @@ export const buyAirtime = async (req, res) => {
 				"Giwa Digital",
 				"QuickTopUp Telecom",
 				"OG DATA",
-			]?.includes(process.env.AGENT_ACCOUNT_NAME)
+			]?.includes(agentAccountName)
 		)
 			activeDuplicate = "false";
 
@@ -404,6 +414,43 @@ export const buyAirtime = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		if (nameType === "easyaccess") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "easyaccess", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					`https://easyaccess.com.ng/api/wallet_balance.php`,
+					{
+						headers: {
+							AuthorizationToken: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.EASYACCESS_KEY,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on easyaccess account",
+					},
+				]);
+		}
+
 		if (nameType === "rossytechs") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "rossytechs", $options: "i" },
@@ -427,7 +474,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -452,7 +499,9 @@ export const buyAirtime = async (req, res) => {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -489,7 +538,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -525,7 +574,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -560,7 +609,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -596,7 +645,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -630,7 +679,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -669,7 +718,7 @@ export const buyAirtime = async (req, res) => {
 		// 	} catch (error) {
 		// 		console.log(error.message);
 		// 		return res.status(400).json({
-		// 			msg: error.message,
+		// 			msg: error?.response?.data?.message || error.message,
 		// 		});
 		// 	}
 		// 	if (data?.balance)
@@ -704,7 +753,7 @@ export const buyAirtime = async (req, res) => {
 									: process.env.VTPASS_KEY
 							}`,
 							"public-key": `${
-								tokenBiller?.apiKey
+								tokenBiller?.thirdApiKey
 									? tokenBiller?.thirdApiKey
 									: process.env.VTPASS_PUBLIC_KEY
 							}`,
@@ -714,7 +763,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -761,7 +810,7 @@ export const buyAirtime = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -936,8 +985,11 @@ export const buyAirtime = async (req, res) => {
 					}&MobileNetwork=${product_id}&Amount=${amount}&MobileNumber=${phone
 						?.split(" ")
 						?.join("")}${
-						process.env.CLUBKONNECT_CALLBACK
-							? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+						envAlt?.clubkonnectCallbackUrl || process.env.CLUBKONNECT_CALLBACK
+							? `&CallBackURL=${
+									envAlt?.clubkonnectCallbackUrl ||
+									process.env.CLUBKONNECT_CALLBACK
+							  }`
 							: ""
 					}&RequestID=${item_id}`;
 					resBuy = await axios.get(url);
@@ -1134,7 +1186,9 @@ export const buyAirtime = async (req, res) => {
 							? `https://husmodataapi.com/api/topup/`
 							: nameType === "datastation"
 							? `${
-									process.env.DATASTATION_URL || "https://datastation.com.ng"
+									envAlt?.datastationUrl ||
+									process.env.DATASTATION_URL ||
+									"https://datastation.com.ng"
 							  }/api/topup/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/topup/`
@@ -1404,6 +1458,202 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
+			if (nameType === "easyaccess") {
+				try {
+					let product_id = "01";
+
+					if (network?.toUpperCase() === "AIRTEL") product_id = "03";
+					if (network?.toUpperCase() === "GLO") product_id = "02";
+					if (network?.toUpperCase() === "9MOBILE") product_id = "04";
+					resBuy = await axios.post(
+						`https://easyaccess.com.ng/api/airtime.php`,
+						{
+							mobileno: phone?.split(" ")?.join(""),
+							network: product_id,
+							airtime_type: "001",
+							client_reference: item_id,
+							amount,
+						},
+						{
+							headers: {
+								AuthorizationToken: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.EASYACCESS_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.success === "true"
+								? 200
+								: resBuy?.data?.success?.includes("false")
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference_no
+							? resBuy?.data?.reference_no
+							: item_id,
+						msg: resBuy?.data?.message,
+					};
+					console.log({ airtime: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.success?.includes("false")) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.reference_no
+								? resBuy?.data?.reference_no
+								: item_id,
+							statusText: resBuy?.data?.message
+								? resBuy?.data?.message
+								: "failed",
+							description: `${network} Airtime Purchase`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
+						let er = resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.success?.includes("false")) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference_no
+								? resErr?.reference_no
+								: getUniquePasscode(10),
+							statusText: resErr?.message ? resErr?.message : "failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.message ? resErr?.message : error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.success?.includes("failed") ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
+				}
+			}
+
 			if (nameType === "ringo") {
 				try {
 					let product_id = "MFIN-5-OR";
@@ -1494,6 +1744,8 @@ export const buyAirtime = async (req, res) => {
 							description: `${network} Airtime Purchase`,
 							code: dataRes?.code ? dataRes?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -1563,6 +1815,8 @@ export const buyAirtime = async (req, res) => {
 							description: `${network} Airtime Purchase`,
 							code: resErr?.code ? resErr?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2357,17 +2611,21 @@ export const buyAirtime = async (req, res) => {
 							},
 							baseURL:
 								nameType === "teetop"
-									? process.env.TEETOP_API_ENDPOINT
+									? envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT
 									: nameType === "vickybest"
-									? process.env.VICKYBEST_API_ENDPOINT
+									? envAlt?.vickybestApiEndpoint ||
+									  process.env.VICKYBEST_API_ENDPOINT
 									: nameType === "honourworld"
 									? // ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 									  //   process.env.HONOURWORLD_API_ENDPOINT
+									  envAlt?.honourworldApiEndpoint ||
 									  "https://api.honourworld.com/api/v2"
 									: nameType === "moavoxpay"
-									? process.env.MOAVOXPAY_API_ENDPOINT
+									? envAlt?.moavoxpayApiEndpoint ||
+									  process.env.MOAVOXPAY_API_ENDPOINT
 									: nameType === "kemtech"
-									? process.env.KEMTECH_API_ENDPOINT
+									? envAlt?.kemtechApiEndpoint ||
+									  process.env.KEMTECH_API_ENDPOINT
 									: "",
 						}
 					);
@@ -2554,6 +2812,9 @@ export const buyAirtime = async (req, res) => {
 		if (nameType === "ringo") {
 			actualAmount = resBuy?.data?.amountCharged;
 		}
+		if (nameType === "easyaccess") {
+			actualAmount = resBuy?.data?.amountcharged;
+		}
 		if (nameType === "rpi") {
 			actualAmount = resBuy?.data?.paid_amount;
 		}
@@ -2591,6 +2852,7 @@ export const buyAirtime = async (req, res) => {
 			transactionType: findPlanId?.categoryId,
 			code: dataRes?.code || 200,
 			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+			callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 		});
 		newTransaction?.save();
 
@@ -2776,7 +3038,8 @@ export const generateAirtimePin = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { name, network, amount, quantity, pin } = req?.body;
+		var { name, network, amount, quantity, pin, callbackUrl, apiRefId } =
+			req?.body;
 
 		let networkArr = ["MTN", "AIRTEL", "GLO", "9MOBILE"];
 
@@ -2923,7 +3186,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log({ error });
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -2970,7 +3233,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log({ error });
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -3005,6 +3268,9 @@ export const generateAirtimePin = async (req, res) => {
 				return ErrorResponse(res, 400, "Insufficient wallet fund", "wallet");
 		}
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "husmo", $options: "i" },
@@ -3024,7 +3290,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3049,7 +3315,9 @@ export const generateAirtimePin = async (req, res) => {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -3086,7 +3354,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3122,7 +3390,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3158,7 +3426,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3194,7 +3462,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3227,6 +3495,7 @@ export const generateAirtimePin = async (req, res) => {
 					baseURL:
 						// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 						//   process.env.HONOURWORLD_API_ENDPOINT
+						envAlt?.honourworldApiEndpoint ||
 						"https://api.honourworld.com/api/v2",
 				});
 
@@ -3234,7 +3503,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3270,7 +3539,7 @@ export const generateAirtimePin = async (req, res) => {
 									: process.env.VTPASS_KEY
 							}`,
 							"public-key": `${
-								tokenBiller?.apiKey
+								tokenBiller?.thirdApiKey
 									? tokenBiller?.thirdApiKey
 									: process.env.VTPASS_PUBLIC_KEY
 							}`,
@@ -3280,7 +3549,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3314,7 +3583,7 @@ export const generateAirtimePin = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 
@@ -3362,7 +3631,9 @@ export const generateAirtimePin = async (req, res) => {
 							? `https://husmodataapi.com/api/topup/`
 							: nameType === "datastation"
 							? `${
-									process.env.DATASTATION_URL || "https://datastation.com.ng"
+									envAlt?.datastationUrl ||
+									process.env.DATASTATION_URL ||
+									"https://datastation.com.ng"
 							  }/api/topup/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/topup/`
@@ -3518,6 +3789,9 @@ export const generateAirtimePin = async (req, res) => {
 							statusText: dataRes?.message ? dataRes?.message : "failed",
 							code: dataRes?.code,
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -3628,6 +3902,9 @@ export const generateAirtimePin = async (req, res) => {
 									: 400
 								: dataRes?.code,
 						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -3758,6 +4035,9 @@ export const generateAirtimePin = async (req, res) => {
 							statusText: dataRes?.message ? dataRes?.message : "failed",
 							code: dataRes?.code,
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -3842,6 +4122,9 @@ export const generateAirtimePin = async (req, res) => {
 							: "failed",
 						code: 300,
 						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
 
@@ -3889,8 +4172,11 @@ export const generateAirtimePin = async (req, res) => {
 						}&APIKey=${
 							tokenBiller?.secondApiKey || process.env.CLUBKONNECT_API_KEY
 						}&MobileNetwork=${product_id}&Value=${amount}&Quantity=${quantity}${
-							process.env.CLUBKONNECT_CALLBACK
-								? `&CallBackURL=${process.env.CLUBKONNECT_CALLBACK}`
+							envAlt?.clubkonnectCallbackUrl || process.env.CLUBKONNECT_CALLBACK
+								? `&CallBackURL=${
+										envAlt?.clubkonnectCallbackUrl ||
+										process.env.CLUBKONNECT_CALLBACK
+								  }`
 								: ""
 						}&RequestID=${item_id}`
 					);
@@ -3946,6 +4232,9 @@ export const generateAirtimePin = async (req, res) => {
 							statusText: dataRes?.message || "failed",
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
 							code: dataRes?.code,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -4026,6 +4315,9 @@ export const generateAirtimePin = async (req, res) => {
 							statusText: dataRes?.message || "failed",
 							code: dataRes?.code || 300,
 							description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -4103,6 +4395,8 @@ export const generateAirtimePin = async (req, res) => {
 			balance: Number(debitWallet) - Number(factorPrice),
 			transactionType: findPlanId?.categoryId,
 			code: dataRes?.code || 200,
+			apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+			callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 		});
 		newTransaction?.save();
 

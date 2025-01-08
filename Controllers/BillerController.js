@@ -11,6 +11,7 @@ import BillerModel from "../Models/BillerModel.js";
 import DataPlanModel from "../Models/DataBundleModel.js";
 import moment from "moment";
 import { client } from "../Server.js";
+import EnvAlt from "../Models/EnvAlt.js";
 
 export const getRingoDataPlans = async (req, res) => {
 	try {
@@ -56,7 +57,7 @@ export const getRingoDataPlans = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -102,7 +103,7 @@ export const getRingoDataPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -122,7 +123,7 @@ export const getRingoDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -195,7 +196,7 @@ export const getOgdamsDataPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -215,7 +216,7 @@ export const getOgdamsDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -291,7 +292,7 @@ export const getSMEPlugPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -311,7 +312,7 @@ export const getSMEPlugPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -348,7 +349,7 @@ export const getUzoBestPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -376,7 +377,7 @@ export const getUzoBestPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -398,7 +399,7 @@ export const getUzoBestPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -448,7 +449,7 @@ export const getVtpassDataPlans = async (req, res) => {
 								: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
 						}`,
 						"public-key": `${
-							tokenBiller?.apiKey
+							tokenBiller?.thirdApiKey
 								? tokenBiller?.thirdApiKey
 								: process.env.VTPASS_PUBLIC_KEY ||
 								  process.env.TEMP_VTPASS_PUBLIC_KEY
@@ -473,7 +474,7 @@ export const getVtpassDataPlans = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -495,7 +496,7 @@ export const getVtpassDataPlans = async (req, res) => {
 								: process.env.VTPASS_KEY || process.env.TEMP_VTPASS_KEY
 						}`,
 						"public-key": `${
-							tokenBiller?.apiKey
+							tokenBiller?.thirdApiKey
 								? tokenBiller?.thirdApiKey
 								: process.env.VTPASS_PUBLIC_KEY
 						}`,
@@ -521,7 +522,7 @@ export const getVtpassDataPlans = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -541,7 +542,7 @@ export const getVtpassDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -557,33 +558,46 @@ export const getVtpassBalance = async (req, res) => {
 				process.env?.MY_ENV === "production"
 					? `https://vtpass.com/api/balance`
 					: `https://sandbox.vtpass.com/api/balance`;
+			console.log({
+				url,
+				"api-key": `${
+					tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
+				}`,
+				"public-key": `${
+					tokenBiller?.thirdApiKey
+						? tokenBiller?.thirdApiKey
+						: process.env.VTPASS_PUBLIC_KEY
+				}`,
+				tokenBiller,
+			});
+
 			var resp = await axios.get(url, {
 				headers: {
 					"api-key": `${
 						tokenBiller?.apiKey ? tokenBiller?.apiKey : process.env.VTPASS_KEY
 					}`,
 					"public-key": `${
-						tokenBiller?.apiKey
+						tokenBiller?.thirdApiKey
 							? tokenBiller?.thirdApiKey
 							: process.env.VTPASS_PUBLIC_KEY
 					}`,
 				},
 			});
 		} catch (error) {
-			console.log(error.message);
+			console.log(error.message, { data: error?.response?.data });
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
 		res.json({
 			msg: "Vtpass balance retrieved successfully",
-			data: resp?.data?.contents,
+			data: resp?.data?.contents || resp?.data?.content || resp?.data,
 		});
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -754,7 +768,7 @@ export const getChosenPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -773,7 +787,7 @@ export const getChosenPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -944,7 +958,7 @@ export const getRPIPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -963,7 +977,7 @@ export const getRPIPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1003,6 +1017,7 @@ export const addBiller = async (req, res) => {
 				"starnuel",
 				"kvdata",
 				"gladtidingsdata",
+				"easyaccess",
 			],
 			checked = [],
 			checkedName = [];
@@ -1077,7 +1092,7 @@ export const addBiller = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1103,7 +1118,7 @@ export const getBiller = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1178,7 +1193,7 @@ export const updateBiller = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1235,7 +1250,7 @@ export const deleteBiller = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1269,7 +1284,7 @@ export const getRingoBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1280,7 +1295,7 @@ export const getRingoBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1307,7 +1322,7 @@ export const getOgdamsBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1318,7 +1333,7 @@ export const getOgdamsBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1341,7 +1356,7 @@ export const getRPIBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1352,7 +1367,7 @@ export const getRPIBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1377,7 +1392,7 @@ export const getChosenBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1388,7 +1403,7 @@ export const getChosenBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1415,7 +1430,7 @@ export const getMCDBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1426,7 +1441,7 @@ export const getMCDBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1500,7 +1515,7 @@ export const addBillerFunding = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1533,7 +1548,7 @@ export const getBillerFunding = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1558,7 +1573,7 @@ export const getHusmoBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1569,7 +1584,7 @@ export const getHusmoBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1744,7 +1759,7 @@ export const getHusmoPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1768,7 +1783,7 @@ export const getHusmoPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1778,10 +1793,14 @@ export const getDataStationBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "datastation", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get(
 				`${
-					process.env.DATASTATION_URL || "https://datastation.com.ng"
+					envAlt?.datastationUrl ||
+					process.env.DATASTATION_URL ||
+					"https://datastation.com.ng"
 				}/api/user`,
 				{
 					headers: {
@@ -1798,7 +1817,7 @@ export const getDataStationBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -1809,7 +1828,7 @@ export const getDataStationBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -1819,10 +1838,14 @@ export const getDataStationPlans = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "datastation", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get(
 					`${
-						process.env.DATASTATION_URL || "https://datastation.com.ng"
+						envAlt?.datastationUrl ||
+						process.env.DATASTATION_URL ||
+						"https://datastation.com.ng"
 					}/api/user`,
 					{
 						headers: {
@@ -1989,7 +2012,7 @@ export const getDataStationPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2013,7 +2036,7 @@ export const getDataStationPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2033,11 +2056,15 @@ export const getProviderBalance = async (req, res) => {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
+			let envAltMain = await EnvAlt.find({}),
+				envAlt = envAltMain[0];
 			try {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -2074,7 +2101,7 @@ export const getProviderBalance = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -2086,7 +2113,7 @@ export const getProviderBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2105,11 +2132,15 @@ export const getProviderPlans = async (req, res) => {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
+			let envAltMain = await EnvAlt.find({}),
+				envAlt = envAltMain[0];
 			try {
 				var resp = await axios.get(
 					nameType === "datastation"
 						? `${
-								process.env.DATASTATION_URL || "https://datastation.com.ng"
+								envAlt?.datastationUrl ||
+								process.env.DATASTATION_URL ||
+								"https://datastation.com.ng"
 						  }/api/user`
 						: nameType === "kvdata"
 						? `https://kvdata.net/api/user`
@@ -2297,7 +2328,7 @@ export const getProviderPlans = async (req, res) => {
 			} catch (error) {
 				console.log(error.message);
 				return res.status(400).json({
-					msg: error.message,
+					msg: error?.response?.data?.message || error.message,
 				});
 			}
 		}
@@ -2322,7 +2353,7 @@ export const getProviderPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2347,7 +2378,7 @@ export const getRossyTechsBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2358,7 +2389,7 @@ export const getRossyTechsBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2533,7 +2564,7 @@ export const getRossyTechsPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2557,7 +2588,7 @@ export const getRossyTechsPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2582,7 +2613,7 @@ export const getMaskawaSubBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2593,7 +2624,7 @@ export const getMaskawaSubBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2616,7 +2647,7 @@ export const getStarnuelBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2627,7 +2658,7 @@ export const getStarnuelBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2648,7 +2679,7 @@ export const getOdiscoBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2659,7 +2690,7 @@ export const getOdiscoBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2684,7 +2715,7 @@ export const getDataMeSolutionBalance = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2695,7 +2726,7 @@ export const getDataMeSolutionBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -2870,7 +2901,7 @@ export const getDataMeSolutionPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -2894,7 +2925,7 @@ export const getDataMeSolutionPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3069,7 +3100,7 @@ export const getMAskawaSubPlans = async (req, res) => {
 		} catch (error) {
 			console.log(error.message);
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -3093,7 +3124,7 @@ export const getMAskawaSubPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3103,6 +3134,8 @@ export const getTeetopBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "teetop", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
@@ -3112,7 +3145,7 @@ export const getTeetopBalance = async (req, res) => {
 							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TEETOP_API_ENDPOINT,
+				baseURL: envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3138,7 +3171,7 @@ export const getTeetopBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3149,6 +3182,9 @@ export const getTeetopDataPlans = async (req, res) => {
 			billerId: { $regex: "teetop", $options: "i" },
 		});
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		try {
 			var resPackage = await axios.get(`/cables`, {
 				headers: {
@@ -3158,7 +3194,7 @@ export const getTeetopDataPlans = async (req, res) => {
 							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TEETOP_API_ENDPOINT,
+				baseURL: envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3184,7 +3220,7 @@ export const getTeetopDataPlans = async (req, res) => {
 							: process.env.TEETOP_API_KEY
 					}`,
 				},
-				baseURL: process.env.TEETOP_API_ENDPOINT,
+				baseURL: envAlt?.teetopApiEndpoint || process.env.TEETOP_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3229,7 +3265,7 @@ export const getTeetopDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3238,6 +3274,8 @@ export const getVickyBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "vickybest", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
@@ -3247,7 +3285,8 @@ export const getVickyBalance = async (req, res) => {
 							: process.env.VICKYBEST_API_KEY
 					}`,
 				},
-				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+				baseURL:
+					envAlt?.vickybestApiEndpoint || process.env.VICKYBEST_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3273,7 +3312,7 @@ export const getVickyBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3284,6 +3323,9 @@ export const getVickyDataPlans = async (req, res) => {
 			billerId: { $regex: "vickybest", $options: "i" },
 		});
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		try {
 			var resPackage = await axios.get(`/cables`, {
 				headers: {
@@ -3293,7 +3335,8 @@ export const getVickyDataPlans = async (req, res) => {
 							: process.env.VICKYBEST_API_KEY
 					}`,
 				},
-				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+				baseURL:
+					envAlt?.vickybestApiEndpoint || process.env.VICKYBEST_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3319,7 +3362,8 @@ export const getVickyDataPlans = async (req, res) => {
 							: process.env.VICKYBEST_API_KEY
 					}`,
 				},
-				baseURL: process.env.VICKYBEST_API_ENDPOINT,
+				baseURL:
+					envAlt?.vickybestApiEndpoint || process.env.VICKYBEST_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3364,7 +3408,7 @@ export const getVickyDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3374,6 +3418,8 @@ export const getMoavoxpayBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "moavoxpay", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
@@ -3383,7 +3429,8 @@ export const getMoavoxpayBalance = async (req, res) => {
 							: process.env.MOAVOXPAY_API_KEY
 					}`,
 				},
-				baseURL: process.env.MOAVOXPAY_API_ENDPOINT,
+				baseURL:
+					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3409,7 +3456,7 @@ export const getMoavoxpayBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3420,6 +3467,9 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 			billerId: { $regex: "moavoxpay", $options: "i" },
 		});
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		try {
 			var resPackage = await axios.get(`/cables`, {
 				headers: {
@@ -3429,7 +3479,8 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 							: process.env.MOAVOXPAY_API_KEY
 					}`,
 				},
-				baseURL: process.env.MOAVOXPAY_API_ENDPOINT,
+				baseURL:
+					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3455,7 +3506,8 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 							: process.env.MOAVOXPAY_API_KEY
 					}`,
 				},
-				baseURL: process.env.MOAVOXPAY_API_ENDPOINT,
+				baseURL:
+					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3500,7 +3552,7 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3510,6 +3562,8 @@ export const getKemtechBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "kemtech", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
@@ -3519,7 +3573,7 @@ export const getKemtechBalance = async (req, res) => {
 							: process.env.KEMTECH_API_KEY
 					}`,
 				},
-				baseURL: process.env.KEMTECH_API_ENDPOINT,
+				baseURL: envAlt?.kemtechApiEndpoint || process.env.KEMTECH_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3545,7 +3599,7 @@ export const getKemtechBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3556,6 +3610,9 @@ export const getKemtechDataPlans = async (req, res) => {
 			billerId: { $regex: "kemtech", $options: "i" },
 		});
 
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
 		try {
 			var resPackage = await axios.get(`/cables`, {
 				headers: {
@@ -3565,7 +3622,7 @@ export const getKemtechDataPlans = async (req, res) => {
 							: process.env.KEMTECH_API_KEY
 					}`,
 				},
-				baseURL: process.env.KEMTECH_API_ENDPOINT,
+				baseURL: envAlt?.kemtechApiEndpoint || process.env.KEMTECH_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3591,7 +3648,7 @@ export const getKemtechDataPlans = async (req, res) => {
 							: process.env.KEMTECH_API_KEY
 					}`,
 				},
-				baseURL: process.env.KEMTECH_API_ENDPOINT,
+				baseURL: envAlt?.kemtechApiEndpoint || process.env.KEMTECH_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3636,7 +3693,7 @@ export const getKemtechDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3646,6 +3703,8 @@ export const getHonourworldBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "honourworld", $options: "i" },
 		});
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
@@ -3658,6 +3717,7 @@ export const getHonourworldBalance = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
+					envAlt?.honourworldApiEndpoint ||
 					"https://api.honourworld.com/api/v2",
 			});
 
@@ -3684,7 +3744,7 @@ export const getHonourworldBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3694,6 +3754,9 @@ export const getHonourworldDataPlans = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "honourworld", $options: "i" },
 		});
+
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
 
 		try {
 			var resPackage = await axios.get(`/cables`, {
@@ -3707,6 +3770,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
+					envAlt?.honourworldApiEndpoint ||
 					"https://api.honourworld.com/api/v2",
 			});
 		} catch (error) {
@@ -3736,6 +3800,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 				baseURL:
 					// ? process.env.HONOURWORLD_API_ENDPOINT2 ||
 					//   process.env.HONOURWORLD_API_ENDPOINT
+					envAlt?.honourworldApiEndpoint ||
 					"https://api.honourworld.com/api/v2",
 			});
 		} catch (error) {
@@ -3781,7 +3846,7 @@ export const getHonourworldDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3804,7 +3869,7 @@ export const getClubKonnectBalance = async (req, res) => {
 		} catch (error) {
 			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -3815,7 +3880,7 @@ export const getClubKonnectBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3907,7 +3972,7 @@ export const getClubKonnectDataPlans = async (req, res) => {
 		} catch (error) {
 			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -3918,7 +3983,7 @@ export const getClubKonnectDataPlans = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3940,7 +4005,7 @@ export const getConsultSMSBalance = async (req, res) => {
 		} catch (error) {
 			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -3951,7 +4016,7 @@ export const getConsultSMSBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
@@ -3973,7 +4038,7 @@ export const getTermiiSMSBalance = async (req, res) => {
 		} catch (error) {
 			console.log({ err: error.message, errData: error?.response?.data });
 			return res.status(400).json({
-				msg: error.message,
+				msg: error?.response?.data?.message || error.message,
 			});
 		}
 
@@ -3984,7 +4049,45 @@ export const getTermiiSMSBalance = async (req, res) => {
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
-			msg: error.message,
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getEasyAccessBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "easyaccess", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				`https://easyaccess.com.ng/api/wallet_balance.php`,
+				{
+					headers: {
+						AuthorizationToken: tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.EASYACCESS_KEY,
+					},
+				}
+			);
+
+			var data = resp?.data?.data || resp?.data;
+			console.log({ easyaccess: resp?.data });
+		} catch (error) {
+			console.log({ err: error.message, errData: error?.response?.data });
+			return res.status(400).json({
+				msg: error?.response?.data?.message || error.message,
+			});
+		}
+
+		res.json({
+			msg: "Easyaccess balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
 		});
 	}
 };
