@@ -297,7 +297,7 @@ export const buyAirtime = async (req, res) => {
 				"Allbrite Digitals",
 				"Noney Data Plug",
 				"Rosezee Telecom",
-				"Durable Telecommunications",
+				// "Durable Telecommunications",
 				"MySub",
 				"M.O Data Plug",
 				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
