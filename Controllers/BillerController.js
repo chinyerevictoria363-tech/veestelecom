@@ -358,7 +358,9 @@ export const getUzoBestPlans = async (req, res) => {
 					"https://uzobestgsm.ng/api/v1/getcable_plans",
 					{
 						headers: {
-							Authorization: tokenBiller?.apiKey || process.env.UZOBEST_KEY,
+							Authorization: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.UZOBEST_KEY,
 						},
 					}
 				),
@@ -1018,6 +1020,7 @@ export const addBiller = async (req, res) => {
 				"kvdata",
 				"gladtidingsdata",
 				"easyaccess",
+				"uzobestgsm",
 			],
 			checked = [],
 			checkedName = [];
@@ -1260,6 +1263,7 @@ export const getRingoBalance = async (req, res) => {
 		let tokenBiller = await BillerModel.findOne({
 			billerId: { $regex: "ringo", $options: "i" },
 		});
+		// console.log({ tokenBiller });
 
 		try {
 			var resp = await axios.post(
@@ -2049,10 +2053,16 @@ export const getProviderBalance = async (req, res) => {
 			nameType = "kvdata";
 		if (req?.originalUrl?.includes("/biller/gladtidingsdata/balance"))
 			nameType = "gladtidingsdata";
+		if (req?.originalUrl?.includes("/biller/uzobestgsm/balance"))
+			nameType = "uzobestgsm";
 
 		if (!nameType) return;
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (
+			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
+				nameType
+			)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -2070,6 +2080,8 @@ export const getProviderBalance = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -2091,6 +2103,12 @@ export const getProviderBalance = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -2125,10 +2143,16 @@ export const getProviderPlans = async (req, res) => {
 		if (req?.originalUrl?.includes("/biller/kvdata")) nameType = "kvdata";
 		if (req?.originalUrl?.includes("/biller/gladtidingsdata"))
 			nameType = "gladtidingsdata";
+		if (req?.originalUrl?.includes("/biller/uzobestgsm"))
+			nameType = "uzobestgsm";
 
 		if (!nameType) return;
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (
+			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
+				nameType
+			)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -2146,6 +2170,8 @@ export const getProviderPlans = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -2167,6 +2193,12 @@ export const getProviderPlans = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -4082,6 +4114,48 @@ export const getEasyAccessBalance = async (req, res) => {
 
 		res.json({
 			msg: "Easyaccess balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getUzoBestBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "uzobest", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(
+				// "https://uzobestgsm.ng/api/v1/user_balance"
+				"https://uzobestgsm.com/api/user/",
+				{
+					headers: {
+						Authorization: tokenBiller?.apiKey
+							? tokenBiller?.apiKey
+							: process.env.UZOBEST_KEY,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+		} catch (error) {
+			console.log({
+				err: error.message,
+				errData: error?.response?.data,
+				config: error?.response,
+			});
+			return res.status(400).json({
+				msg: error.message,
+			});
+		}
+
+		res.json({
+			msg: "Uzobest balance retrieved successfully",
 			data,
 		});
 	} catch (error) {

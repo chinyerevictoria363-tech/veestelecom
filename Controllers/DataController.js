@@ -258,6 +258,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
 			nameType = "gladtidingsdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
+			nameType = "uzobestgsm";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -344,6 +347,7 @@ export const addDataBundle = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1192,6 +1196,11 @@ export const buyDataBundle = async (req, res) => {
 		) {
 			nameType = "gladtidingsdata";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")
+		) {
+			nameType = "uzobestgsm";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -1229,6 +1238,9 @@ export const buyDataBundle = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
 			nameType = "easyaccess";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+			nameType = "uzobest";
 		}
 
 		if (!nameType)
@@ -1361,6 +1373,45 @@ export const buyDataBundle = async (req, res) => {
 
 		var debitWallet =
 			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+
+		if (nameType === "uzobest") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "uzobest", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					"https://uzobestgsm.ng/api/v1/user_balance",
+					{
+						headers: {
+							Authorization: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.UZOBEST_KEY,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						path: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: !req?.user?.isAdmin
+								? ""
+								: "Insufficient fund on uzobest account",
+					},
+				]);
+		}
 
 		if (nameType === "easyaccess") {
 			let tokenBiller = await BillerModel.findOne({
@@ -1508,7 +1559,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 		console.log({ envAlt, envAltMain });
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -1524,6 +1575,8 @@ export const buyDataBundle = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -1545,6 +1598,12 @@ export const buyDataBundle = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -2201,6 +2260,7 @@ export const buyDataBundle = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 			) {
 				try {
@@ -2221,6 +2281,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://kvdata.net/api/data/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/data/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/data/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/data/`
 							: nameType === "maskawasub"
@@ -2264,6 +2326,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -3868,7 +3936,7 @@ export const buyDataBundle = async (req, res) => {
 					resBuy = await axios.post(
 						`https://uzobestgsm.ng/api/v1/purchase_data`,
 						{
-							phone_number: phone?.toString()?.split(" ")?.join(""),
+							phone_number: phone?.split(" ")?.join(""),
 							network_id: Number(findPlanId?.providerNetworkId),
 							plan_id: Number(findPlanId?.providerPlanId),
 							customer_reference: item_id,
@@ -3890,8 +3958,12 @@ export const buyDataBundle = async (req, res) => {
 								: ["pending", "processing"]?.includes(
 										resBuy?.data?.status?.toLowerCase()
 								  )
-								? 400
-								: 300,
+								? 200
+								: // : ["pending", "processing"]?.includes(
+								  //   		resBuy?.data?.status?.toLowerCase()
+								  //     )
+								  //   ? 400
+								  300,
 						reference: resBuy?.data?.transaction_id,
 						message: message?.split(". ")?.[0] || message?.toString(),
 						msg: message?.split(". ")?.[0] || message?.toString(),
@@ -3909,9 +3981,7 @@ export const buyDataBundle = async (req, res) => {
 								// network: findPlanId?.network?._id,
 							});
 							let update1 = {
-								$inc: {
-									volume: Number(volume),
-								},
+								volume: Number(findCgWallet?.volume) + Number(volume),
 							};
 							await CgBalanceModel.findByIdAndUpdate(
 								findCgWallet?._id,
@@ -3921,8 +3991,6 @@ export const buyDataBundle = async (req, res) => {
 								}
 							);
 						} else {
-							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
 							let update1 =
 								req?.userDomain === "test"
 									? { $inc: { test_available: Number(factorPrice) } }
@@ -3940,7 +4008,7 @@ export const buyDataBundle = async (req, res) => {
 							type: "data",
 							deviceProperties: req?.deviceInfo,
 							properties: {
-								phone: phone?.toString()?.split(" ")?.join(""),
+								phone: phone?.split(" ")?.join(""),
 								network: findPlanId?.category?.categoryId?.includes("_")
 									? findPlanId?.category?.categoryId?.slice(
 											0,
@@ -3978,7 +4046,7 @@ export const buyDataBundle = async (req, res) => {
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
-							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+							)} for ${phone?.split(" ")?.join("")} | ${
 								findPlanId?.validity
 							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
 							code: ["pending", "processing"]?.includes(
@@ -3993,6 +4061,11 @@ export const buyDataBundle = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
 						console.log({ errorAPI: resErr }, "data", nameType);
 						let er = resErr?.response || resErr?.message || error?.message;
 
@@ -4024,8 +4097,13 @@ export const buyDataBundle = async (req, res) => {
 							code: ["pending", "processing"]?.includes(
 								resErr?.status?.toLowerCase()
 							)
-								? 400
+								? 200
 								: 300,
+							// code: ["pending", "processing"]?.includes(
+							// 	resErr?.status?.toLowerCase()
+							// )
+							// 	? 400
+							// 	: 300,
 							reference: resErr?.transaction_id
 								? resErr?.transaction_id
 								: item_id,
@@ -4922,6 +5000,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
 			nameType = "gladtidingsdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
+			nameType = "uzobestgsm";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -5001,6 +5082,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -5848,6 +5930,94 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		let tokenBillerUzobestgsm = await BillerModel.findOne({
+			billerId: { $regex: "uzobestgsm", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(`https://uzobestgsm.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerUzobestgsm?.apiKey
+								? tokenBillerUzobestgsm?.apiKey
+								: process.env.UZOBESTGSM_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedUzobestgsm = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedUzobestgsm = {
+					...returnedUzobestgsm,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedUzobestgsm = {
+					...returnedUzobestgsm,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedUzobestgsm = {
+					...returnedUzobestgsm,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedUzobestgsm = {
+					...returnedUzobestgsm,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedUzobestgsm = [
+				...returnedUzobestgsm?.mtn,
+				...returnedUzobestgsm?.glo,
+				...returnedUzobestgsm?.airtel,
+				...returnedUzobestgsm?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerRossyTechs = await BillerModel.findOne({
 			billerId: { $regex: "rossytechs", $options: "i" },
 		});
@@ -6117,6 +6287,37 @@ export const scheduledUpdateProviderPrice = async () => {
 				console.log(error.message);
 			}
 
+		let tokenBillerUzo = await BillerModel.findOne({
+			billerId: { $regex: "uzobest", $options: "i" },
+		});
+		try {
+			var resp = await axios.get("https://uzobestgsm.ng/api/v1/dataplans", {
+					headers: {
+						Authorization: tokenBillerUzo?.apiKey
+							? tokenBillerUzo?.apiKey
+							: process.env.UZOBEST_KEY,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedDataUzo = [];
+
+			data?.forEach(item =>
+				returnedDataUzo?.push({
+					...item,
+					networkId:
+						item?.network === "9MOBILE"
+							? 3
+							: item?.network === "GLO"
+							? 4
+							: item?.network === "AIRTEL"
+							? 2
+							: 1,
+				})
+			);
+		} catch (error) {
+			console.log(error.message);
+		}
+
 		let allDataPrices = await DataPriceModel.find().populate(
 				"biller",
 				"billerId"
@@ -6161,6 +6362,46 @@ export const scheduledUpdateProviderPrice = async () => {
 							provider_price:
 								findPlan2?.variation_amount ||
 								allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobest")) {
+				let dataPlan = await DataPlanModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedDataUzo?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (
+						findPlan2?.price?.toString() !==
+						allDataPrices?.[al]?.provider_price?.toString()
+					) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.price,
+							platform: "uzobest",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataPlanModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price: findPlan2?.price || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.price || allDataPrices?.[al]?.provider_price,
 						});
 					}
 				}
@@ -6373,6 +6614,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "gladtidingsdata",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedUzobestgsm?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "uzobestgsm",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

@@ -218,6 +218,7 @@ export const getCablesPlan = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -424,6 +425,7 @@ export const getCablesPlan = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -625,6 +627,7 @@ export const getCablesPlan = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1724,7 +1727,7 @@ export const buyCablesPlan = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -1740,6 +1743,8 @@ export const buyCablesPlan = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -1761,6 +1766,12 @@ export const buyCablesPlan = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -1999,6 +2010,7 @@ export const buyCablesPlan = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 			) {
 				try {
@@ -2019,6 +2031,8 @@ export const buyCablesPlan = async (req, res) => {
 							? `https://kvdata.net/api/cablessub/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/cablessub/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/cablessub/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/cablessub/`
 							: nameType === "maskawasub"
@@ -2061,6 +2075,12 @@ export const buyCablesPlan = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -2752,87 +2772,108 @@ export const buyCablesPlan = async (req, res) => {
 								? 400
 								: 300,
 						reference: resBuy?.data?.transaction_id,
-						msg: resBuy?.data?.message,
+						msg: resBuy?.data?.response || resBuy?.data?.message,
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-
-					let update1 =
-						req?.userDomain === "test"
-							? { $inc: { test_available: Number(factorPrice) } }
-							: { $inc: { available: Number(factorPrice) } };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
-					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						transactionType: findPlanId?.categoryId,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "cables",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							type,
-							smartCardNo,
-							productsCode,
-							packagename,
+					let resErr = error?.response?.data;
+					if (resErr?.status?.toLowerCase() !== "pending") {
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+									reference: resErr?.transaction_id
+										? resErr?.transaction_id
+										: item_id,
+									msg: resErr?.response || resErr?.message,
+								},
+							},
 							amount: factorPrice,
-							resData: resErr,
-							dataRes: {
-								code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-								reference: resErr?.transaction_id
-									? resErr?.transaction_id
-									: item_id,
-								msg: resErr?.message,
-							},
-						},
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: resErr?.transaction_id
-							? resErr?.transaction_id
-							: item_id,
-						statusText: resErr?.message ? resErr?.message : "failed",
-						description: `${type} ${
-							packagename ? packagename : ""
-						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
-						callbackUrl:
-							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
-					});
-					newTransactionFailed?.save();
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							statusText: resErr?.response || resErr?.message || "failed",
+							description: `${type} ${disco} Cables Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${meterNo}`,
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
 
-					console.log({ errorAPI: resErr }, "cables", nameType);
-					let er = resErr?.message ? resErr?.message : error?.message;
-					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
-					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `cables-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
-							},
-						],
-					});
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req
+						// );
+						console.log({ errorAPI: resErr }, "cables", nameType);
+						let er = resErr?.response || resErr?.message || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							msg: resErr?.response || resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"cables side"
+						);
+					}
 				}
 			}
 

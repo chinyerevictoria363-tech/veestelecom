@@ -243,6 +243,9 @@ export const buyAirtime = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
+			nameType = "uzobestgsm";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("vtpass")) {
 			nameType = "vtpass";
 		}
@@ -491,7 +494,7 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -507,6 +510,8 @@ export const buyAirtime = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -522,6 +527,12 @@ export const buyAirtime = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.KVDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: nameType === "gladtidingsdata"
 									? `Token ${
@@ -1170,6 +1181,7 @@ export const buyAirtime = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1194,6 +1206,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://rossytechs.com/api/topup/`
 							: nameType === "kvdata"
 							? `https://kvdata.net/api/topup/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/topup/`
 							: nameType === "datamesolution"
@@ -1234,6 +1248,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.KVDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "gladtidingsdata"
 										? `Token ${
@@ -2128,10 +2148,10 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req
+						// );
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.msg ? resErr?.msg : error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -2239,10 +2259,10 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req
+						// );
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.message || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -2361,10 +2381,10 @@ export const buyAirtime = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req
+						// );
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.message || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -2450,9 +2470,8 @@ export const buyAirtime = async (req, res) => {
 				} catch (error) {
 					let resErr = error.response?.data;
 					if (
-						["pending", "processing"]?.includes(resErr?.status?.toLowerCase())
+						!["pending", "processing"]?.includes(resErr?.status?.toLowerCase())
 					) {
-						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
 						let update1 =
 							req?.userDomain === "test"
 								? { $inc: { test_available: Number(factorPrice) } }
@@ -2507,13 +2526,16 @@ export const buyAirtime = async (req, res) => {
 							)
 								? 400
 								: 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req
+						// );
 						console.log({ errorAPI: resErr }, "airtime", nameType);
 						let er = resErr?.response || resErr?.message || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -2527,7 +2549,7 @@ export const buyAirtime = async (req, res) => {
 							reference: item_id,
 							error: [
 								{
-									param: `airtime-${nameType}`,
+									path: `airtime-${nameType}`,
 									msg:
 										er === "Server Error" || er?.includes("getaddrinfo")
 											? `Service currently unavailable, try again later.${
@@ -3113,6 +3135,9 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("kvdata")) {
 			nameType = "kvdata";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
+			nameType = "uzobestgsm";
+		}
 		if (
 			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
 		) {
@@ -3137,7 +3162,12 @@ export const generateAirtimePin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
 			nameType = "clubkonnect";
 		}
-		// nameType = "deluxeintricate";
+		// if (
+		// 	findPlanId?.biller?.billerId?.toLowerCase()?.includes("frankeyconnect")
+		// ) {
+		// 	nameType = "frankeyconnect";
+		// }
+		// nameType = "frankeyconnect";
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -3198,6 +3228,7 @@ export const generateAirtimePin = async (req, res) => {
 				"maskawasub",
 				"kvdata",
 				"gladtidingsdata",
+				"uzobestgsm"
 			]?.includes(nameType)
 		) {
 			try {
@@ -3307,7 +3338,7 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -3323,6 +3354,8 @@ export const generateAirtimePin = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -3344,6 +3377,12 @@ export const generateAirtimePin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -3479,6 +3518,84 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
+		let frankeyconnectToken;
+		if (nameType === "frankeyconnect") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "frankeyconnect", $options: "i" },
+			});
+			console.log({ tokenBiller });
+
+			try {
+				let enconding = Buffer.from(
+					`${
+						tokenBiller?.email
+							? tokenBiller?.email
+							: process.env.FRANKEYCONNECT_EMAIL
+					}:${
+						tokenBiller?.password
+							? tokenBiller?.password
+							: process.env.FRANKEYCONNECT_PASSWORD
+					}`
+				).toString("base64");
+				console.log({
+					enconding,
+					decoding: Buffer.from(
+						`${
+							tokenBiller?.email
+								? tokenBiller?.email
+								: process.env.FRANKEYCONNECT_EMAIL
+						}:${
+							tokenBiller?.password
+								? tokenBiller?.password
+								: process.env.FRANKEYCONNECT_PASSWORD
+						}`,
+						"base64"
+					).toString(""),
+				});
+
+				var resp = await axios.get("https://frankeyconnect.com/api/user", {
+					headers: {
+						Authorization: `Basic ${enconding}`,
+						// Authorization: `Basic ${Buffer.from(
+						// 	`${
+						// 		tokenBiller?.email
+						// 			? tokenBiller?.email
+						// 			: process.env.FRANKEYCONNECT_EMAIL
+						// 	}:${
+						// 		tokenBiller?.password
+						// 			? tokenBiller?.password
+						// 			: process.env.FRANKEYCONNECT_PASSWORD
+						// 	}`
+						// ).toString("base64")}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+				frankeyconnectToken = data;
+			} catch (error) {
+				console.log(error.message, {
+					nameType,
+					error: error?.response?.data,
+					config: error?.response,
+				});
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on frankeyconnect account",
+					},
+				]);
+		}
+
 		if (nameType === "honourworld") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "honourworld", $options: "i" },
@@ -3600,6 +3717,8 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
+		console.log({ frankeyconnectToken });
+
 		let update1 =
 			req?.userDomain === "test"
 				? { $inc: { test_available: -Number(factorPrice) } }
@@ -3616,6 +3735,7 @@ export const generateAirtimePin = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 			) {
 				try {
@@ -3641,6 +3761,8 @@ export const generateAirtimePin = async (req, res) => {
 							? `https://kvdata.net/api/topup/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/topup/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -3689,6 +3811,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -3835,6 +3963,7 @@ export const generateAirtimePin = async (req, res) => {
 							"rossytechs",
 							"kvdata",
 							"gladtidingsdata",
+							"uzobestgsm"
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");
@@ -3918,6 +4047,230 @@ export const generateAirtimePin = async (req, res) => {
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					return ErrorResponse(res, 400, null, null, null, {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
+						reference: item_id,
+						error: [
+							{
+								param: `airtime_pin-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+			if (["frankeyconnect"]?.includes(nameType)) {
+				try {
+					let product_id = 1,
+						plan_type = 2;
+
+					if (network?.toUpperCase() === "MTN") {
+						if (Number(amount) === 100) plan_type = 2;
+						if (Number(amount) === 200) plan_type = 12;
+						if (Number(amount) === 500) plan_type = 13;
+						if (Number(amount) === 1000) plan_type = 14;
+					}
+					if (network?.toUpperCase() === "AIRTEL") {
+						product_id = 2;
+						if (Number(amount) === 100) plan_type = 15;
+						if (Number(amount) === 200) plan_type = 16;
+						if (Number(amount) === 500) plan_type = 17;
+						if (Number(amount) === 1000) plan_type = 18;
+					}
+					if (network?.toUpperCase() === "GLO") {
+						product_id = 3;
+						if (Number(amount) === 100) plan_type = 19;
+						if (Number(amount) === 200) plan_type = 20;
+						if (Number(amount) === 500) plan_type = 21;
+						if (Number(amount) === 1000) plan_type = 22;
+					}
+					if (network?.toUpperCase() === "9MOBILE") {
+						product_id = 4;
+						if (Number(amount) === 100) plan_type = 23;
+						if (Number(amount) === 200) plan_type = 24;
+						if (Number(amount) === 500) plan_type = 25;
+						if (Number(amount) === 1000) plan_type = 26;
+					}
+					resBuy = await axios.post(
+						`https://frankeyconnect.com/api/recharge_card`,
+						{
+							network: product_id,
+							quantity: Number(quantity),
+							plan_type,
+							card_name: name,
+						},
+						{
+							headers: {
+								Authorization: frankeyconnectToken?.Accesstoken,
+							},
+						}
+					);
+					console.log({ resBuy: resBuy?.data });
+
+					let message = resBuy?.data?.response || resBuy?.data?.message;
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toLowerCase() === "success"
+								? 200
+								: resBuy?.data?.status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.["request-id"],
+						message: message || resBuy?.data?.status || "success",
+						msg: message || resBuy?.data?.status || "success",
+					};
+
+					console.log(
+						{
+							airtime_pin: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+							nameOnCard: name,
+						},
+						nameType
+					);
+
+					if (resBuy?.data?.status?.toLowerCase() === "failed") {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "airtime_pin", nameType);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime_pin",
+							transactionType: findPlanId?.categoryId,
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								network,
+								network_amount: amount,
+								quantity,
+								name_on_card: name,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference ? dataRes?.reference : item_id,
+							statusText: dataRes?.message ? dataRes?.message : "failed",
+							code: dataRes?.code,
+							description: `${network} Airtime pin purchase of NGN ${factorPrice} for quantity ${quantity}`,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						let er = resBuy?.data?.api_response;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime_pin-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+
+					console.log({ airtime_pin: resBuy?.data }, nameType);
+				} catch (error) {
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					let resErr = error.response?.data;
+					console.log({ errorAPI: resErr }, "airtime_pin", nameType);
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "airtime_pin",
+						transactionType: findPlanId?.categoryId,
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							network_amount: amount,
+							quantity,
+							name_on_card: name,
+							network,
+							amount: factorPrice,
+							resData: resErr,
+							dataRes,
+						},
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference:
+							nameType === "chosen"
+								? resErr?.reference
+									? resErr?.reference
+									: dataRes?.reference
+								: item_id,
+						statusText: resErr?.error
+							? resErr?.error
+							: dataRes?.message
+							? dataRes?.message
+							: "failed",
+						code: 300,
+						description: `${network} Airtime pin purchase of NGN ${factorPrice} for  quantity:${quantity}`,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+					});
+					newTransactionFailed?.save();
+
+					let er = resErr?.error
+						? resErr?.error
+						: error?.message
+						? error?.message
+						: error;
+					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+					return ErrorResponse(res, 400, null, null, null, {
+						code: 300,
 						reference: item_id,
 						error: [
 							{
@@ -4365,7 +4718,19 @@ export const generateAirtimePin = async (req, res) => {
 				);
 
 		var debitWallet =
-			req?.userDomain === "test" ? wallet?.test_available : wallet?.available;
+				req?.userDomain === "test" ? wallet?.test_available : wallet?.available,
+			frankeyPin;
+
+		if (nameType === "frankeyconnect") {
+			let serial = resBuy?.data?.serial?.split(",");
+			let pin = resBuy?.data?.pin?.split(",");
+			frankeyPin = serial?.map((it, i) => {
+				return {
+					serial: it,
+					pin: pin?.[i],
+				};
+			});
+		}
 
 		var newTransaction = new TransactionModel({
 			item_id,
@@ -4381,7 +4746,10 @@ export const generateAirtimePin = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
-				data_pin: resBuy?.data?.data_pin || resBuy?.data?.data?.recharge_card,
+				data_pin:
+					nameType === "frankeyconnect"
+						? frankeyPin
+						: resBuy?.data?.data_pin || resBuy?.data?.data?.recharge_card,
 			},
 			amount: factorPrice,
 			reference: dataRes?.reference || getUniquePasscode(10),

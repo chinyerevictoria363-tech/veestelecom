@@ -48,6 +48,7 @@ import {
 	getVtpassDataPlans,
 	updateBiller,
 	getEasyAccessBalance,
+	getUzoBestBalance,
 } from "../Controllers/BillerController.js";
 import {
 	UserActive,
@@ -258,7 +259,7 @@ router
 	);
 
 router
-	.route(["/kvdata", "/gladtidingsdata"])
+	.route(["/kvdata", "/gladtidingsdata", "/uzobestgsm"])
 	.get(
 		UserAuth,
 		UserActive,
@@ -269,7 +270,7 @@ router
 	);
 
 router
-	.route(["/kvdata/balance", "/gladtidingsdata/balance"])
+	.route(["/kvdata/balance", "/gladtidingsdata/balance", "/uzobestgsm/balance"])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
 router
@@ -418,6 +419,10 @@ router
 router
 	.route("/uzobest")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getUzoBestPlans);
+
+router
+	.route("/uzobest/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getUzoBestBalance);
 
 router
 	.route("/manage-biller-funding")

@@ -522,6 +522,9 @@ export const generateEducationPin = async (req, res) => {
 		) {
 			nameType = "gladtidingsdata";
 		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
+			nameType = "uzobestgsm";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -550,6 +553,9 @@ export const generateEducationPin = async (req, res) => {
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
 			nameType = "easyaccess";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
+			nameType = "uzobest";
 		}
 
 		if (!nameType)
@@ -675,6 +681,45 @@ export const generateEducationPin = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "uzobest") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "uzobest", $options: "i" },
+			});
+			try {
+				var resp = await axios.get(
+					"https://uzobestgsm.ng/api/v1/user_balance",
+					{
+						headers: {
+							Authorization: tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.UZOBEST_KEY,
+						},
+					}
+				);
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error.message,
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						path: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: !req?.user?.isAdmin
+								? ""
+								: "Insufficient fund on uzobest account",
+					},
+				]);
+		}
+
 		if (nameType === "maskawasub") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "maskawasub", $options: "i" },
@@ -783,7 +828,11 @@ export const generateEducationPin = async (req, res) => {
 		let envAltMain = await EnvAlt.find({}),
 			envAlt = envAltMain[0];
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (
+			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
+				nameType
+			)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -799,6 +848,8 @@ export const generateEducationPin = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -820,6 +871,12 @@ export const generateEducationPin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -1394,6 +1451,7 @@ export const generateEducationPin = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1414,6 +1472,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://kvdata.net/api/epin/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/epin/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/epin/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/epin/`
 							: nameType === "maskawasub"
@@ -1455,6 +1515,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -2354,6 +2420,138 @@ export const generateEducationPin = async (req, res) => {
 							nameType,
 							"education side"
 						);
+					}
+				}
+			}
+
+			if (nameType === "uzobest") {
+				try {
+					resBuy = await axios.post(
+						`https://uzobestgsm.ng/api/v1/purchase_pin`,
+						{
+							exam_id:
+								type?.toUpperCase() === "NABTEB"
+									? 3
+									: type?.toUpperCase() === "NBAIS"
+									? 4
+									: type?.toUpperCase() === "NECO"
+									? 2
+									: 1,
+							customer_reference: item_id,
+							quantity: numberOfPin,
+						},
+						{
+							headers: {
+								Authorization: tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.UZOBEST_KEY,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status?.toLowerCase() === "successful"
+								? 200
+								: resBuy?.data?.status?.toLowerCase() === "pending"
+								? 400
+								: 300,
+						reference: resBuy?.data?.transaction_id
+							? resBuy?.data?.transaction_id
+							: item_id,
+						msg: resBuy?.data?.response || resBuy?.data?.message,
+					};
+					console.log({ education: resBuy?.data }, nameType);
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.status?.toLowerCase() !== "pending") {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+									reference: resErr?.transaction_id
+										? resErr?.transaction_id
+										: item_id,
+									msg: resErr?.response || resErr?.message,
+								},
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							statusText: resErr?.response || resErr?.message || "failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						console.log({ errorAPI: resErr }, "education", nameType);
+						let er = resErr?.response || resErr?.message || error?.message;
+
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							msg: resErr?.response || resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+								{ error: error?.response, resErr, dataRes },
+								nameType,
+								"education side"
+							);
 					}
 				}
 			}

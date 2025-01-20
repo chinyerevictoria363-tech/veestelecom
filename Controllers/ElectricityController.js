@@ -242,7 +242,7 @@ export const buyElectricity = async (req, res) => {
 		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
 		// 	nameType = "clubkonnect";
 		// }
-		// nameType = "clubkonnect";
+		// nameType = "ringo";
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -515,7 +515,11 @@ export const buyElectricity = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata"]?.includes(nameType)) {
+		if (
+			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
+				nameType
+			)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -531,6 +535,8 @@ export const buyElectricity = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "uzobestgsm"
+						? `https://uzobestgsm.com/api/user`
 						: "",
 					{
 						headers: {
@@ -552,6 +558,12 @@ export const buyElectricity = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "uzobestgsm"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.UZOBESTGSM_KEY
 									  }`
 									: "",
 						},
@@ -823,6 +835,7 @@ export const buyElectricity = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
+					"uzobestgsm"
 				]?.includes(nameType)
 			) {
 				let MeterType = 1;
@@ -888,6 +901,8 @@ export const buyElectricity = async (req, res) => {
 							? `https://kvdata.net/api/billpayment/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/billpayment/`
+							: nameType === "uzobestgsm"
+							? `https://uzobestgsm.com/api/billpayment/`
 							: nameType === "rossytechs"
 							? `https://rossytechs.com/api/billpayment/`
 							: nameType === "maskawasub"
@@ -931,6 +946,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "uzobestgsm"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.UZOBESTGSM_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -1420,11 +1441,11 @@ export const buyElectricity = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							newTransactionFailed,
-							req,
-							"newTransaction"
-						);
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -1460,11 +1481,11 @@ export const buyElectricity = async (req, res) => {
 							{ user: req?.user?._id },
 							update
 						);
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req,
-							"newTransaction"
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							provider: nameType,
@@ -1640,11 +1661,11 @@ export const buyElectricity = async (req, res) => {
 						});
 						newTransactionFailed?.save();
 
-						await SocketTransaction(
-							newTransactionFailed,
-							req,
-							"newTransaction"
-						);
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
 						console.log({ errorAPI: resBuy?.data }, "electricity", nameType);
 						let er = resBuy?.data?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
@@ -1680,11 +1701,11 @@ export const buyElectricity = async (req, res) => {
 							{ user: req?.user?._id },
 							update
 						);
-						await SocketTransaction(
-							{ ...newTransactionFailed?._doc, user: req?.user },
-							req,
-							"newTransaction"
-						);
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
 						var newTransactionFailed = new TransactionModel({
 							item_id,
 							provider: nameType,
@@ -1793,84 +1814,110 @@ export const buyElectricity = async (req, res) => {
 						reference: resBuy?.data?.transaction_id
 							? resBuy?.data?.transaction_id
 							: item_id,
-						msg: resBuy?.data?.message,
+						msg: resBuy?.data?.response || resBuy?.data?.message,
 					};
 					console.log({ data: resBuy?.data }, nameType);
 				} catch (error) {
-					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
-					let update1 =
-						req?.userDomain === "test"
-							? { $inc: { test_available: Number(factorPrice) } }
-							: { $inc: { available: Number(factorPrice) } };
-					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
 					let resErr = error.response?.data;
-					var newTransactionFailed = new TransactionModel({
-						item_id,
-						transactionType: findPlanId?.categoryId,
-						provider: nameType,
-						user: req?.user?._id,
-						type: "electricity",
-						deviceProperties: req?.deviceInfo,
-						properties: {
-							disco,
-							type,
-							meterNo,
-							phoneNumber,
+					if (resErr?.status?.toLowerCase() !== "pending") {
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "electricity",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								disco,
+								type,
+								meterNo,
+								phoneNumber,
+								amount: factorPrice,
+								resData: resErr,
+								dataRes: {
+									code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+									reference: resErr?.transaction_id
+										? resErr?.transaction_id
+										: item_id,
+									msg: resErr?.response || resErr?.message,
+								},
+							},
 							amount: factorPrice,
-							resData: resErr,
-							dataRes: {
-								code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-								reference: resErr?.transaction_id
-									? resErr?.transaction_id
-									: item_id,
-								msg: resErr?.message,
-							},
-						},
-						amount: factorPrice,
-						domain: req?.userDomain,
-						channel: req?.userAuth,
-						prevBalance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						balance:
-							req?.userDomain === "test"
-								? wallet?.test_available
-								: wallet?.available,
-						status: false,
-						reference: resErr?.transaction_id
-							? resErr?.transaction_id
-							: item_id,
-						statusText: resErr?.message ? resErr?.message : "failed",
-						description: `${type} ${disco} electricity purchase of NGN ${amount} for ${meterNo}`,
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
-						callbackUrl:
-							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
-					});
-					newTransactionFailed?.save();
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							statusText: resErr?.response || resErr?.message || "failed",
+							description: `${type} ${disco} Electricity Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${meterNo}`,
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
 
-					console.log({ errorAPI: resErr }, "electricity", nameType);
-					let er = resErr?.msg ? resErr?.msg : error?.message;
-					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
-					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
-					return ErrorResponse(res, 400, null, null, null, {
-						code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
-						reference: item_id,
-						error: [
-							{
-								param: `electricity-${nameType}`,
-								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
-										? `Service currently unavailable, try again later.${
-												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
-													: ""
-										  }`
-										: er,
-							},
-						],
-					});
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resErr }, "electricity", nameType);
+						let er = resErr?.response || resErr?.message || error?.message;
+
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: item_id,
+							error: [
+								{
+									path: `electricity-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
+							reference: resErr?.transaction_id
+								? resErr?.transaction_id
+								: item_id,
+							msg: resErr?.response || resErr?.message,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"electricity side"
+						);
+					}
 				}
 			}
 
