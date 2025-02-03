@@ -84,6 +84,12 @@ export const RegisterUser = async (req, res) => {
 				msg: `${password}, Password must have at least a number and a special character`,
 				param: "password",
 			});
+			
+			["itzdave400@gmail.com"]?.includes(email?.toLowerCase());
+			errArr.push({
+				msg: `Registration could not be completed at the moment, please try again later`,
+				param: "email",
+			});
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
