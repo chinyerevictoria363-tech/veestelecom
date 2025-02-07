@@ -95,6 +95,22 @@ export const buyAirtime = async (req, res) => {
 				"reference"
 			);
 
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"You cannot buy this product; please contact support for assistance.",
+					"reference"
+				);
+			}
+		}
+
+
 		if (Number(amount) <= 0)
 			return ErrorResponse(
 				res,

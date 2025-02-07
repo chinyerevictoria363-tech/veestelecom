@@ -84,14 +84,35 @@ export const RegisterUser = async (req, res) => {
 				msg: `${password}, Password must have at least a number and a special character`,
 				param: "password",
 			});
-			
-			if (["itzdave400@gmail.com"]?.includes(email?.toLowerCase()))
-				errArr.push({
-					msg: `Registration could not be completed at the moment, please try again later`,
-					param: "email",
-				});
+
+		if (
+			["itzdave400@gmail.com", "adebiyifeyisayo34@gmail.com"]?.includes(
+				email?.toLowerCase()
+			)
+		)
+			errArr.push({
+				msg: `Registration could not be completed at the moment, please try again later`,
+				param: "email",
+			});
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"Request could not be completed at the moment, please try again later",
+					"reference"
+				);
+			}
+		}
+
 
 		var newUser, token, referralCode;
 		do {
@@ -228,9 +249,10 @@ export const RegisterUser = async (req, res) => {
 			// }
 
 			let envAltMain = await EnvAlt.find({}),
-						envAlt = envAltMain[0];
+				envAlt = envAltMain[0];
 
-			let billerBudKey = envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
+			let billerBudKey =
+				envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
 
 			if (billerBudKey) {
 				try {
@@ -242,7 +264,8 @@ export const RegisterUser = async (req, res) => {
 					};
 
 					var resCustomer = await axios.post(`/customer`, data, {
-						baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -252,7 +275,8 @@ export const RegisterUser = async (req, res) => {
 						`/dedicated_virtual_account`,
 						{ customer: resCustomer?.data?.data?.customer_code },
 						{
-							baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+							baseURL:
+								envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${billerBudKey}`,
 							},
@@ -378,6 +402,23 @@ export const LoginUser = async (req, res) => {
 				"email"
 			);
 		}
+
+		
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"Request could not be completed at the moment, please try again later",
+					"reference"
+				);
+			}
+		}
+
 
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(password, userData.password);
@@ -1194,9 +1235,10 @@ export const confirmEmail2 = async (req, res) => {
 			// }
 
 			let envAltMain = await EnvAlt.find({}),
-						envAlt = envAltMain[0];
+				envAlt = envAltMain[0];
 
-			let billerBudKey = envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
+			let billerBudKey =
+				envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
 
 			if (billerBudKey) {
 				try {
@@ -1208,7 +1250,8 @@ export const confirmEmail2 = async (req, res) => {
 					};
 
 					var resCustomer = await axios.post(`/customer`, data, {
-						baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -1218,7 +1261,8 @@ export const confirmEmail2 = async (req, res) => {
 						`/dedicated_virtual_account`,
 						{ customer: resCustomer?.data?.data?.customer_code },
 						{
-							baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+							baseURL:
+								envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${billerBudKey}`,
 							},
@@ -1285,7 +1329,7 @@ export const confirmEmail2 = async (req, res) => {
 
 export let mailProcessUser = async newDev => {
 	let envAltMain = await EnvAlt.find({}),
-				envAlt = envAltMain[0];
+		envAlt = envAltMain[0];
 
 	let mailT = `${envAlt?.dashboardEndpoint || process.env.DASHBOARD_ENDPOINT}/${
 		newDev?.type === "login" ? "login" : "activate"
@@ -1660,14 +1704,19 @@ export const updateUserProfile = async (req, res) => {
 			) {
 				let wallet = await WalletModel.findOne({ user: req?.user?._id });
 				if (wallet && wallet?.monnifyAccount?.accountReference) {
-				let envAltMain = await EnvAlt.find({}),
-							envAlt = envAltMain[0];
+					let envAltMain = await EnvAlt.find({}),
+						envAlt = envAltMain[0];
 					var tokenBiller = await BillerModel.findOne({
 							billerId: { $regex: "monnify", $options: "i" },
 						}),
-						billerKey = tokenBiller?.apiKey || envAlt?.monnifySecretKey || process.env?.MONNIFY_SECRET_KEY,
+						billerKey =
+							tokenBiller?.apiKey ||
+							envAlt?.monnifySecretKey ||
+							process.env?.MONNIFY_SECRET_KEY,
 						billerApi =
-							tokenBiller?.secondApiKey || envAlt?.monnifyApiKey || process.env?.MONNIFY_API_KEY;
+							tokenBiller?.secondApiKey ||
+							envAlt?.monnifyApiKey ||
+							process.env?.MONNIFY_API_KEY;
 
 					if (!billerKey)
 						return ErrorResponse(
@@ -1711,7 +1760,9 @@ export const updateUserProfile = async (req, res) => {
 								`/api/v1/auth/login`,
 								{},
 								{
-									baseURL: envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
+									baseURL:
+										envAlt?.monnifyApiEndpoint ||
+										process?.env?.MONNIFY_API_ENDPOINT,
 									auth: {
 										username: billerApi,
 										password: billerKey,
@@ -1734,7 +1785,9 @@ export const updateUserProfile = async (req, res) => {
 								`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
 								data,
 								{
-									baseURL: envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
+									baseURL:
+										envAlt?.monnifyApiEndpoint ||
+										process?.env?.MONNIFY_API_ENDPOINT,
 									headers: {
 										Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 									},
@@ -2603,9 +2656,10 @@ export const RegisterAdmin = async (req, res) => {
 		// }
 
 		let envAltMain = await EnvAlt.find({}),
-					envAlt = envAltMain[0];
+			envAlt = envAltMain[0];
 
-		let billerBudKey = envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
+		let billerBudKey =
+			envAlt?.budpaySecretKey || process?.env?.BUDPAY_SECRET_KEY;
 
 		if (billerBudKey) {
 			try {
@@ -2617,7 +2671,8 @@ export const RegisterAdmin = async (req, res) => {
 				};
 
 				var resCustomer = await axios.post(`/customer`, data, {
-					baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+					baseURL:
+						envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 					headers: {
 						Authorization: `Bearer ${billerBudKey}`,
 					},
@@ -2627,7 +2682,8 @@ export const RegisterAdmin = async (req, res) => {
 					`/dedicated_virtual_account`,
 					{ customer: resCustomer?.data?.data?.customer_code },
 					{
-						baseURL: envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
+						baseURL:
+							envAlt?.budpayApiEndpoint || process?.env?.BUDPAY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${billerBudKey}`,
 						},
@@ -2661,7 +2717,8 @@ export const RegisterAdmin = async (req, res) => {
 				await axios.delete(
 					`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
 					{
-						baseURL: envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
+						baseURL:
+							envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
 						headers: {
 							Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 						},
@@ -3403,20 +3460,58 @@ export const deleteUser = async (req, res) => {
 					"user"
 				);
 
+		let today = moment();
+		let date = today.subtract(7, "days").toISOString();
+
+		let findTransactionLatest = await TransactionModel.find({
+			user: findUser?._id,
+			createdAt: {
+				$gte: date,
+			},
+		});
+
+		if (findTransactionLatest?.length > 0)
+			return ErrorResponse(
+				res,
+				400,
+				"Request could not be completed at the moment, please try again later",
+				"delete"
+			);
+
+			
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"Request could not be completed at the moment, please try again later",
+					"reference"
+				);
+			}
+		}
+
 		let newWallet = await WalletModel.findOne({ user });
 		if (newWallet?.monnifyAccount) {
 			let envAltMain = await EnvAlt.find({}),
-						envAlt = envAltMain[0];
+				envAlt = envAltMain[0];
 			if (envAlt?.monnifySecretKey || process.env?.MONNIFY_SECRET_KEY) {
 				try {
 					var resAuth = await axios.post(
 						`/api/v1/auth/login`,
 						{},
 						{
-							baseURL: envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
+							baseURL:
+								envAlt?.monnifyApiEndpoint ||
+								process?.env?.MONNIFY_API_ENDPOINT,
 							auth: {
-								username: envAlt?.monnifyApiKey || process?.env?.MONNIFY_API_KEY,
-								password: envAlt?.monnifySecretKey || process?.env?.MONNIFY_SECRET_KEY,
+								username:
+									envAlt?.monnifyApiKey || process?.env?.MONNIFY_API_KEY,
+								password:
+									envAlt?.monnifySecretKey || process?.env?.MONNIFY_SECRET_KEY,
 							},
 						}
 					);
@@ -3429,7 +3524,9 @@ export const deleteUser = async (req, res) => {
 					await axios.delete(
 						`/api/v1/bank-transfer/reserved-accounts/reference/${newWallet?.wallet_id}`,
 						{
-							baseURL: envAlt?.monnifyApiEndpoint || process?.env?.MONNIFY_API_ENDPOINT,
+							baseURL:
+								envAlt?.monnifyApiEndpoint ||
+								process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
 								Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
 							},

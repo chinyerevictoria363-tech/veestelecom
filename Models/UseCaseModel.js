@@ -213,6 +213,15 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
+		verifyStandalone: {
+			type: Number,
+		},
+		verifyReseller: {
+			type: Number,
+		},
+		verifyUser: {
+			type: Number,
+		},
 	},
 	{ timestamps: true }
 );

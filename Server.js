@@ -63,12 +63,13 @@ import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js
 import { resendWebhookCalls } from "./Controllers/TransactionController.js";
 import { cronJobToUpdateUserPrivilegeInWallet } from "./Controllers/UserController.js";
 import EnvAlt from "./Models/EnvAlt.js";
+import VerificationRoute from "./Routes/NINVerificationRoute.js";
 
 const app = express();
 export let client = new NodeCache();
 
 // Neccesaries Middlewares
-app.set("trust proxy", 1);
+app.set("trust proxy", true);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.use(morgan("dev"));
@@ -211,6 +212,7 @@ app.use("/api/v1/transactions", apiLimiterDouble, TransactionsRoute);
 app.use("/api/v1/upgrade", apiLimiter, UpgradeRoute);
 app.use("/api/v1/usecase", apiLimiter, UseCaseRoute);
 app.use("/api/v1/user", apiLimiterFive, UserRoute);
+app.use("/api/v1/verification", apiLimiter, VerificationRoute);
 app.use("/api/v1/wallet", apiLimiterDouble, WalletRoute);
 
 // Page not found.

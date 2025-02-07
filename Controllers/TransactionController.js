@@ -108,6 +108,7 @@ export const getTransactions = async (req, res) => {
 			"biz",
 			"airtime_pin",
 			"bulk_sms",
+			"verify",
 		];
 
 		if (!typeArr?.includes(type))
@@ -2588,6 +2589,18 @@ export const getTransactionsStat = async (req, res) => {
 					type: "education",
 				},
 			},
+			mFindVerify = {
+				$match: {
+					...finder,
+					type: "verify",
+				},
+			},
+			mFindBulkSMS = {
+				$match: {
+					...finder,
+					type: "bulk_sms",
+				},
+			},
 			find1F = [mFindElectricity, ...nFind],
 			find2F = [mFindElectricity, ...nFindDaily],
 			find3F = [mFindElectricity, ...nFindWeekly],
@@ -2605,7 +2618,13 @@ export const getTransactionsStat = async (req, res) => {
 			find3E = [mFindEducation, ...nFindWeekly],
 			find1I = [mFindBiz, ...nFind],
 			find2I = [mFindBiz, ...nFindDaily],
-			find3I = [mFindBiz, ...nFindWeekly];
+			find3I = [mFindBiz, ...nFindWeekly],
+			find1V = [mFindVerify, ...nFind],
+			find2V = [mFindVerify, ...nFindDaily],
+			find3V = [mFindVerify, ...nFindWeekly],
+			find1BS = [mFindBulkSMS, ...nFind],
+			find2BS = [mFindBulkSMS, ...nFindDaily],
+			find3BS = [mFindBulkSMS, ...nFindWeekly];
 
 		let dash1Electricity = await TransactionModel.aggregate(find1F),
 			dash2Electricity = await TransactionModel.aggregate(find2F),
@@ -2624,7 +2643,13 @@ export const getTransactionsStat = async (req, res) => {
 			dash3Education = await TransactionModel.aggregate(find3E),
 			dash1Biz = await TransactionModel.aggregate(find1I),
 			dash2Biz = await TransactionModel.aggregate(find2I),
-			dash3Biz = await TransactionModel.aggregate(find3I);
+			dash3Biz = await TransactionModel.aggregate(find3I),
+			dash1Verify = await TransactionModel.aggregate(find1V),
+			dash2Verify = await TransactionModel.aggregate(find2V),
+			dash3Verify = await TransactionModel.aggregate(find3V),
+			dash1BulkSMS = await TransactionModel.aggregate(find1BS),
+			dash2BulkSMS = await TransactionModel.aggregate(find2BS),
+			dash3BulkSMS = await TransactionModel.aggregate(find3BS);
 
 		let daily = [],
 			weekly = [],
@@ -2661,6 +2686,16 @@ export const getTransactionsStat = async (req, res) => {
 					item?._id?.month?.toString() === m?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findVerifyMonthly = dash1Verify?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBulkSMSMonthly = dash1BulkSMS?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			monthly?.push({
 				month: m,
 				dataCount: findDataMonthly?.count ? findDataMonthly?.count : 0,
@@ -2683,6 +2718,10 @@ export const getTransactionsStat = async (req, res) => {
 				educationTotal: findEducationMonthly?.total
 					? findEducationMonthly?.total
 					: 0,
+				verifyTotal: findVerifyMonthly?.total ? findVerifyMonthly?.total : 0,
+				verifyCount: findVerifyMonthly?.count ? findVerifyMonthly?.count : 0,
+				bulkSMSTotal: findBulkSMSMonthly?.total ? findBulkSMSMonthly?.total : 0,
+				bulkSMSCount: findBulkSMSMonthly?.count ? findBulkSMSMonthly?.count : 0,
 			});
 		}
 
@@ -2717,6 +2756,16 @@ export const getTransactionsStat = async (req, res) => {
 					item?._id?.week?.toString() === w?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findVerifyWeekly = dash3Verify?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBulkSMSWeekly = dash3BulkSMS?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			weekly?.push({
 				week: w,
 				dataCount: findDataWeekly?.count ? findDataWeekly?.count : 0,
@@ -2739,6 +2788,10 @@ export const getTransactionsStat = async (req, res) => {
 				educationTotal: findEducationWeekly?.total
 					? findEducationWeekly?.total
 					: 0,
+				verifyTotal: findVerifyWeekly?.total ? findVerifyWeekly?.total : 0,
+				verifyCount: findVerifyWeekly?.count ? findVerifyWeekly?.count : 0,
+				bulkSMSTotal: findBulkSMSWeekly?.total ? findBulkSMSWeekly?.total : 0,
+				bulkSMSCount: findBulkSMSWeekly?.count ? findBulkSMSWeekly?.count : 0,
 			});
 		}
 
@@ -2773,6 +2826,16 @@ export const getTransactionsStat = async (req, res) => {
 					item?._id?.day?.toString() === d?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findVerifyDaily = dash2Verify?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBulkSMSDaily = dash2BulkSMS?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			daily?.push({
 				day: d,
 				dataCount: findDataDaily?.count ? findDataDaily?.count : 0,
@@ -2795,6 +2858,10 @@ export const getTransactionsStat = async (req, res) => {
 				educationTotal: findEducationDaily?.total
 					? findEducationDaily?.total
 					: 0,
+				verifyTotal: findVerifyDaily?.total ? findVerifyDaily?.total : 0,
+				verifyCount: findVerifyDaily?.count ? findVerifyDaily?.count : 0,
+				bulkSMSTotal: findBulkSMSDaily?.total ? findBulkSMSDaily?.total : 0,
+				bulkSMSCount: findBulkSMSDaily?.count ? findBulkSMSDaily?.count : 0,
 			});
 		}
 

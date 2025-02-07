@@ -1056,6 +1056,21 @@ export const addWallet = async (req, res) => {
 				"Invalid amount, kindly double check",
 				"amount"
 			);
+	
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"Request could not be completed at the moment, please try again later",
+					"reference"
+				);
+			}
+		}
 
 		let findUser;
 		if (type !== "wallet") {

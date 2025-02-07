@@ -1041,9 +1041,25 @@ export const buyDataBundle = async (req, res) => {
 			return ErrorResponse(
 				res,
 				400,
-				"You cannot buy this product; please contact support for assistance.",
+				"You cannot buy this product; please contact support for assistance.",
 				"reference"
 			);
+
+		if (req?.deviceInfo) {
+			let devInfo = req?.deviceInfo;
+			if (
+				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
+			) {
+				return ErrorResponse(
+					res,
+					400,
+					"You cannot buy this product; please contact support for assistance.",
+					"reference"
+				);
+			}
+		}
+
 		console.log({ body: req?.body });
 
 		if (usecase?.[0]?.duplicateTransactionTimerStatus === "enable") {
