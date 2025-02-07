@@ -97,11 +97,11 @@ export const RegisterUser = async (req, res) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		
 		if (req?.deviceInfo) {
 			let devInfo = req?.deviceInfo;
 			if (
 				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.client?.name?.toLowerCase()?.includes("firefox") &&
 				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
 			) {
 				return ErrorResponse(
@@ -112,7 +112,6 @@ export const RegisterUser = async (req, res) => {
 				);
 			}
 		}
-
 
 		var newUser, token, referralCode;
 		do {
@@ -403,11 +402,11 @@ export const LoginUser = async (req, res) => {
 			);
 		}
 
-		
 		if (req?.deviceInfo) {
 			let devInfo = req?.deviceInfo;
 			if (
 				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.client?.name?.toLowerCase()?.includes("firefox") &&
 				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
 			) {
 				return ErrorResponse(
@@ -418,7 +417,6 @@ export const LoginUser = async (req, res) => {
 				);
 			}
 		}
-
 
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(password, userData.password);
@@ -3478,11 +3476,11 @@ export const deleteUser = async (req, res) => {
 				"delete"
 			);
 
-			
 		if (req?.deviceInfo) {
 			let devInfo = req?.deviceInfo;
 			if (
 				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.client?.name?.toLowerCase()?.includes("firefox") &&
 				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
 			) {
 				return ErrorResponse(

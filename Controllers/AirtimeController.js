@@ -99,6 +99,7 @@ export const buyAirtime = async (req, res) => {
 			let devInfo = req?.deviceInfo;
 			if (
 				devInfo?.os?.name?.toLowerCase()?.includes("gnu/linux") &&
+				devInfo?.client?.name?.toLowerCase()?.includes("firefox") &&
 				devInfo?.device?.type?.toLowerCase()?.includes("desktop")
 			) {
 				return ErrorResponse(
