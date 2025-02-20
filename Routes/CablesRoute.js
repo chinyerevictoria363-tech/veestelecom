@@ -21,7 +21,10 @@ import {
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import { getCachedProductGeneral } from "../Controllers/TransactionController.js";
-import { MaximumLimiter } from "../Middlewares/RateLimiter.js";
+import {
+	MaximumLimiter,
+	timeRestrictionMiddlewareAdmin,
+} from "../Middlewares/RateLimiter.js";
 
 let router = express.Router();
 
@@ -64,18 +67,21 @@ router
 		addCablesTypes
 	);
 
-router.route("/buy").post(
-	UserAuth,
-	UserActive,
-	UserAuthSouceNecessary,
-	UserAuthSouceNecessaryChecker,
-	MaximumLimiter,
-	[
-		check("smartCardNo", "Smart card number is required").isNumeric(),
-		check("type", "Cables type is required").notEmpty(),
-	],
-	buyCablesPlan
-);
+router
+	.route("/buy")
+	.post(
+		UserAuth,
+		UserActive,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		MaximumLimiter,
+		timeRestrictionMiddlewareAdmin,
+		[
+			check("smartCardNo", "Smart card number is required").isNumeric(),
+			check("type", "Cables type is required").notEmpty(),
+		],
+		buyCablesPlan
+	);
 
 router
 	.route("/validate")

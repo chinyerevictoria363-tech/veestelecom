@@ -855,6 +855,7 @@ export const LoginUserRefreshToken = async (req, res) => {
 				deviceProperties: req?.deviceInfo,
 				channel: req?.userAuth,
 				isAdmin: userData?.isAdmin && req?.userAuth === "admin",
+				data: { body: req?.body, headers: req?.headers },
 			});
 
 			await newActivity?.save();

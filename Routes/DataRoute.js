@@ -23,7 +23,10 @@ import { check, oneOf, param, query } from "express-validator";
 import PermissionModel from "../Models/PermissionModel.js";
 // import DataBundleModel from "../Models/DataBundleModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
-import { MaximumLimiter } from "../Middlewares/RateLimiter.js";
+import {
+	MaximumLimiter,
+	timeRestrictionMiddlewareAdmin,
+} from "../Middlewares/RateLimiter.js";
 // import DataBundleModel from "../Models/DataBundleModel.js";
 // import DataPriceModel from "../Models/DataPriceModel.js";
 // import CategoryModel from "../Models/CategoryModel.js";
@@ -260,6 +263,7 @@ router
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
 		MaximumLimiter,
+		timeRestrictionMiddlewareAdmin,
 		[
 			check("planId", "Provider Plan Id required").notEmpty(),
 			oneOf([
