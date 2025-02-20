@@ -3,7 +3,7 @@ import UserModel from "../Models/UserModel.js";
 import mongoose from "mongoose";
 import { ErrorResponse } from "./ClassExports.cjs";
 import LoginModel from "../Models/LoginModel.js";
-import { coundownTimer } from "../Controllers/UserController.js";
+import { coundownTimer, reverseString } from "../Controllers/UserController.js";
 import ApikeyModel from "../Models/ApikeyModel.js";
 import moment from "moment";
 import JwtToken from "../Models/JwtToken.js";

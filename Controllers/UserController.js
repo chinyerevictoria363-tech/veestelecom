@@ -990,11 +990,30 @@ export const getUserDetails = async (req, res) => {
 	}
 };
 
-export const createUserToken = (user, length) => {
-	return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, {
-		expiresIn: length ? length : "1d",
+
+export const reverseString = str => {
+	return str === "" ? "" : reverseString(str.substr(1)) + str.charAt(0);
+};
+
+// export const createUserToken = (user, length) => {
+// 	return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, {
+// 		expiresIn: length ? length : "1d",
+// 	});
+// };
+
+export const createUserToken = (user, length, is2FA) => {
+	let secret =
+		process.env.ACCESS_TOKEN_SECRET ||
+		`${process.env.AGENT_ACCOUNT_NAME}mysecret`;
+
+	if (is2FA && is2FA === "enable") {
+		secret = reverseString(secret);
+	}
+	return jwt.sign(user, secret, {
+		expiresIn: length || "1d",
 	});
 };
+
 
 // @route GET /api/v1.1/user/activate/:email/:id
 // @desc Confirm User Mail Account
