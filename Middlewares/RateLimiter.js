@@ -86,7 +86,7 @@ const timeRestrictionMiddleware = (req, res, next) => {
 		return ErrorResponse(
 			res,
 			403,
-			`Registration could not be completed at the moment, please try again later`,
+			`Request could not be completed at the moment, please try again later`,
 			"request"
 		);
 
