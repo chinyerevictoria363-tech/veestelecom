@@ -44,6 +44,7 @@ import JwtToken from "../Models/JwtToken.js";
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import { client } from "../Server.js";
+import { timeRestrictionMiddleware } from "../Middlewares/RateLimiter.js";
 
 const router = express.Router();
 
@@ -409,6 +410,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserEditPermission,
+		timeRestrictionMiddleware,
 		[
 			query("type", "Privilege type is required").notEmpty(),
 			param("user", "Valid user id is required").isMongoId(),
@@ -421,6 +423,7 @@ router
 		UserNonApiAuth,
 		UserAdminAuth,
 		UserEditPermission,
+		timeRestrictionMiddleware,
 		[param("user", "Valid user id is required").isMongoId()],
 		deleteUser
 	);

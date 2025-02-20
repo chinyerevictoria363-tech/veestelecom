@@ -8622,3 +8622,141 @@ export const WebhookLinkBillStack = async (req, res) => {
 		});
 	}
 };
+
+function generateSignature(params, secretKey) {
+	// Step 1: Sort the parameters alphabetically by their keys
+	const sortedKeys = Object.keys(params).sort();
+
+	// Step 2: Create a string by concatenating the key-value pairs
+	let baseString = "";
+	sortedKeys.forEach(key => {
+		baseString += `${key}=${params[key]}&`;
+	});
+
+	// Step 3: Append the secret key to the string
+	baseString += `key=${secretKey}`;
+
+	// Step 4: Generate the MD5 hash of the string
+	const hash = crypto.createHash("md5");
+	hash.update(baseString);
+	const signature = hash.digest("hex").toUpperCase(); // PalmPay requires the signature in uppercase
+
+	return signature;
+}
+
+export const generatePalmpayVirtualAccount = async (req, res) => {
+	try {
+		let { firstName, lastName, email, telephone } = req.body;
+
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service not available for test channel",
+				"domain"
+			);
+
+		// var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+		// 	findUser = await UserModel.findById(req?.user?._id);
+
+		// if (!findUser?.bvnNumber)
+		// 	return ErrorResponse(
+		// 		res,
+		// 		400,
+		// 		"Please update your profile BVN Number to proceed",
+		// 		"bvnNumber"
+		// 	);
+		var reverseConvertBVN;
+		// if (findUser?.bvnNumber)
+		// 	reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
+		// 		"binary"
+		// 	);
+
+		// if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "palmpay", $options: "i" },
+			}),
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.palmpayAppId ||
+				process.env?.PALMPAY_APP_ID;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"monnify"
+			);
+
+		let data = {
+			accountReference: telephone,
+			// accountReference: wallet?.wallet_id,
+			email,
+			identityType: "personal",
+			virtualAccountName: `${firstName || ""} ${lastName || ""}`,
+			customerName: `${firstName || ""} ${lastName || ""}`,
+			status: "Enabled",
+		};
+
+		reverseConvertBVN = getUniquePasscode(15, "a");
+		let Signature = generateSignature(data, billerKey);
+
+		if (reverseConvertBVN) {
+			data.licenseNumber = reverseConvertBVN;
+		}
+
+		if (data?.licenseNumber) {
+			try {
+				var resPalmPay = await axios.post(
+					`https://open-gw-daily.palmpay-inc.com/api/v2/virtual/account/label/create`,
+					data,
+					{
+						headers: {
+							"Authorization": `Bearer ${billerKey}`,
+							"Content-Type": "application/json",
+							"Signature": Signature,
+							"countryCode": "NG",
+						},
+					}
+				);
+				let newPay = resPalmPay.data?.data || resPalmPay.data;
+				console.log({
+					resPalm: newPay,
+					Signature,
+					// user: req?.user,
+				});
+			} catch (error) {
+				console.log({ error: error.message });
+				console.log({ errorAPIBillStack: error.response?.data });
+				return ErrorResponse(
+					res,
+					400,
+					error?.response?.data?.responseMessage
+						? error?.response?.data?.responseMessage
+						: error?.message
+				);
+			}
+
+			// await WalletModel.findOneAndUpdate(
+			// 	{ user: req?.user?._id },
+			// 	{ billstackAccount: newResolution }
+			// );
+		}
+
+		res.status(201).json({
+			msg: `Virtual account successfully generated`,
+			data: resPalmPay?.data || null,
+			Signature,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};

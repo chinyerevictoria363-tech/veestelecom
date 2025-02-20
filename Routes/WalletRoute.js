@@ -13,6 +13,7 @@ import {
 	fundWalletMonnify,
 	generateBillStackVirtualAccount,
 	generateBudpayVirtualAccount,
+	generatePalmpayVirtualAccount,
 	generatePayvesselVirtualAccount,
 	generateTransactionReference,
 	generateVirtualAccount,
@@ -60,7 +61,10 @@ import {
 import PermissionModel from "../Models/PermissionModel.js";
 import { ErrorResponse } from "../Middlewares/ClassExports.cjs";
 import { getCachedProduct } from "../Controllers/TransactionController.js";
-import { MaximumLimiter } from "../Middlewares/RateLimiter.js";
+import {
+	MaximumLimiter,
+	timeRestrictionMiddleware,
+} from "../Middlewares/RateLimiter.js";
 
 const router = express.Router();
 
@@ -337,6 +341,7 @@ router
 		WalletDebitCreditPermission,
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
+		timeRestrictionMiddleware,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -385,6 +390,7 @@ router
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
 		MaximumLimiter,
+		timeRestrictionMiddleware,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -400,6 +406,7 @@ router
 		WalletDebitCreditPermission,
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
+		timeRestrictionMiddleware,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("type", "Type is required").notEmpty(),
@@ -448,6 +455,17 @@ router
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
 		generateBillStackVirtualAccount
+	);
+
+router
+	.route("/generate-virtual-account-palmpay")
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generatePalmpayVirtualAccount
 	);
 
 router
