@@ -1,4 +1,5 @@
 import rateLimit from "express-rate-limit";
+import { ErrorResponse } from "./ClassExports.cjs";
 
 const apiLimiter = rateLimit({
 	windowMs: 1 * 60 * 1000,
