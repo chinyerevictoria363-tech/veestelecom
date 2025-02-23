@@ -82,7 +82,7 @@ const timeRestrictionMiddleware = (req, res, next) => {
 	// Convert to Nigerian Time (UTC+1)
 	const hour = now.getUTCHours() + 1;
 
-	if (hour >= 22 || hour < 6) {
+	if (hour >= 23 || hour < 6) {
 		// 10PM - 6AM Nigerian time
 		return ErrorResponse(
 			res,
@@ -99,26 +99,24 @@ const timeRestrictionMiddleware = (req, res, next) => {
 
 // Middleware to restrict access based on time
 const timeRestrictionMiddlewareAdmin = (req, res, next) => {
-	if (req?.user?.isAdmin){
-
+	if (req?.user?.isAdmin) {
 		const now = new Date();
-		
-	// Convert to Nigerian Time (UTC+1)
-	const hour = now.getUTCHours() + 1;
 
-	if (hour >= 22 || hour < 6) {
-		// 10PM - 6AM Nigerian time
-		return ErrorResponse(
-			res,
-			403,
-			`Request could not be completed at the moment, please try again later`,
-			"request"
-		);
+		// Convert to Nigerian Time (UTC+1)
+		const hour = now.getUTCHours() + 1;
 
-		// res.status(403).json({ message: "Access to this endpoint is restricted between 10 PM and 6 AM Nigerian time." });
+		if (hour >= 23 || hour < 6) {
+			// 10PM - 6AM Nigerian time
+			return ErrorResponse(
+				res,
+				403,
+				`Request could not be completed at the moment, please try again later`,
+				"request"
+			);
+
+			// res.status(403).json({ message: "Access to this endpoint is restricted between 10 PM and 6 AM Nigerian time." });
+		}
 	}
-
-}
 	next(); // Allow request if outside restricted time
 };
 

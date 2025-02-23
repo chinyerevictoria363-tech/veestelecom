@@ -816,7 +816,6 @@ export const LoginUserRefreshToken = async (req, res) => {
 				{ lastVisited: Date.now() }
 			);
 
-			// if (process.env.MY_ENV !== "production")
 			console.log({
 				reqAuth: req?.userAuth,
 				body: { email: req?.user?.email },
@@ -894,7 +893,6 @@ export const LoginUserRefreshToken = async (req, res) => {
 
 		res.json(main);
 	} catch (error) {
-		// if (process.env.MY_ENV !== "production")
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, path: "server" }],
@@ -990,7 +988,6 @@ export const getUserDetails = async (req, res) => {
 	}
 };
 
-
 export const reverseString = str => {
 	return str === "" ? "" : reverseString(str.substr(1)) + str.charAt(0);
 };
@@ -1013,7 +1010,6 @@ export const createUserToken = (user, length, is2FA) => {
 		expiresIn: length || "1d",
 	});
 };
-
 
 // @route GET /api/v1.1/user/activate/:email/:id
 // @desc Confirm User Mail Account
@@ -3849,5 +3845,299 @@ export const cronJobToUpdateUserPrivilegeInWallet = async () => {
 		);
 	} catch (error) {
 		console.log({ err: error.message });
+	}
+};
+
+export const initiate2FASetup = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array()?.map(item => {
+					return { ...item, message: item?.msg };
+				}),
+			});
+		if (req?.user?.is2FAEnabled === "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"2FA has already been enabled on this account",
+				"is2FAEnabled"
+			);
+
+		const base32_secret = generateBase32Secret();
+
+		// Generate a QR code URL for the user to scan
+		let totp = new TOTP({
+			// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
+			label: process.env.AGENT_ACCOUNT_NAME,
+			algorithm: "SHA1",
+			digits: 6,
+			secret: base32_secret,
+			period: 30,
+		});
+
+		let otpauth_url = totp.toString();
+
+		console.log({ otpauth_url, base32_secret });
+
+		// Generate and send the QR code as a response
+		let qr = await QRCode.toDataURL(otpauth_url, {
+			errorCorrectionLevel: "H",
+			type: "image/jpeg",
+
+			// quality: 1,
+			margin: 1,
+			width: 200,
+			color: {
+				dark: "#000000",
+				light: "#0000",
+			},
+		});
+		// , err => {
+		// 	if (err) {
+		// 		return res.status(500).json({
+		// 			status: "fail",
+		// 			message: "Error while generating QR Code",
+		// 		});
+		// 	}
+		// 	res.json({
+		// 		status: "success",
+		// 		data: {
+		// 			qrCodeUrl: qrUrl,
+		// 			secret: base32_secret,
+		// 		},
+		// 	});
+		// });
+		await UserModel.findByIdAndUpdate(req?.user?._id, {
+			is2FASecret: base32_secret,
+		});
+
+		res.json({
+			data: qr,
+			message: "Authentication initiated",
+			// token: duration < 6 ? accesstoken : null,
+		});
+	} catch (error) {
+		let message = "Unknown Error";
+		if (error instanceof Error) message = error.message;
+		console.log({ err: message });
+		return res.status(500).json({
+			message: `Server: ${message}`,
+			error: [
+				{
+					message: `Server: ${message}`,
+					path: "server",
+				},
+			],
+		});
+	}
+};
+
+export const enable2FASetup = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array()?.map(item => {
+					return { ...item, message: item?.msg };
+				}),
+			});
+
+		let { token } = req.body;
+
+		if (!req?.user?.is2FASecret)
+			return ErrorResponse(
+				res,
+				400,
+				"Please initiate 2FA to proceed",
+				"is2FAEnabled"
+			);
+
+		// Generate a QR code URL for the user to scan
+		let totp = new TOTP({
+			// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
+			label: process.env.AGENT_ACCOUNT_NAME,
+			algorithm: "SHA1",
+			digits: 6,
+			secret: req?.user?.is2FASecret,
+			period: 30,
+		});
+
+		let token2 = totp?.generate();
+
+		if (token2 !== token)
+			return ErrorResponse(res, 400, "Authentication failed", "token");
+		let resp = {};
+
+		resp = {
+			message: "Authentication successful",
+		};
+		if (req?.originalUrl?.includes("/is2fa-validate")) {
+			await UserModel.findByIdAndUpdate(req?.user?._id, {
+				is2FAEnabled: "enable",
+			});
+
+			let user = await UserModel.findById(req?.user?._id)
+				.select("-token -password -is2FASecret")
+				.populate({
+					path: "avatar",
+					select: "url format type",
+					strictPopulate: false,
+				});
+
+			if (user?.bvnNumber) {
+				var checkReverseConvertBVN = Buffer.from(
+					user?.bvnNumber,
+					"base64"
+				).toString("binary");
+				user.bvnNumber = checkReverseConvertBVN;
+			}
+			if (user?.ninNumber) {
+				var checkReverseConvertNIN = Buffer.from(
+					user?.ninNumber,
+					"base64"
+				).toString("binary");
+				user.ninNumber = checkReverseConvertNIN;
+			}
+
+			resp = {
+				...resp,
+				data: user,
+			};
+		}
+
+		if (req?.originalUrl?.includes("/is2fa-disable")) {
+			await UserModel.findByIdAndUpdate(req?.user?._id, {
+				is2FAEnabled: "disable",
+				is2FASecret: "",
+			});
+
+			let user = await UserModel.findById(req?.user?._id)
+				.select("-token -password -is2FASecret")
+				.populate({
+					path: "avatar",
+					select: "url format type",
+					strictPopulate: false,
+				});
+
+			if (user?.bvnNumber) {
+				var checkReverseConvertBVN = Buffer.from(
+					user?.bvnNumber,
+					"base64"
+				).toString("binary");
+				user.bvnNumber = checkReverseConvertBVN;
+			}
+			if (user?.ninNumber) {
+				var checkReverseConvertNIN = Buffer.from(
+					user?.ninNumber,
+					"base64"
+				).toString("binary");
+				user.ninNumber = checkReverseConvertNIN;
+			}
+
+			resp = {
+				message: "Authentication disabled",
+				data: user,
+			};
+		}
+
+		if (req?.originalUrl?.includes("/is2fa-authenticate")) {
+			// If login success, create accesstoken
+			const accesstoken = createUserToken(
+				{
+					id: req?.user._id?.toString() || "",
+					expAt: moment().add(1, "d").toDate(),
+				},
+				"1d"
+			);
+
+			let userJwt = await JwtToken.findOne({
+				user: req?.user?._id,
+				// channel: req?.userAuth,
+			});
+
+			if (userJwt) {
+				await JwtToken.findByIdAndUpdate(
+					userJwt?._id,
+					{
+						token: accesstoken,
+						channel: req?.userAuth,
+						deviceProperties: req?.deviceInfo,
+					},
+					{ new: true }
+				);
+			} else {
+				let newJwt = new JwtToken({
+					user: req?.user?._id,
+					token: accesstoken,
+					channel: req?.userAuth,
+					deviceProperties: req?.deviceInfo,
+				});
+
+				await newJwt.save();
+			}
+
+			let newActivity = new ActivityModel({
+				user: req?.user?._id,
+				message: `Successful Login`,
+				reference: req?.user?._id,
+				IdPath: "User",
+				deviceProperties: req?.deviceInfo,
+				channel: req?.userAuth,
+				isAdmin: req?.user?.isAdmin && req?.userAuth === "admin",
+			});
+
+			await newActivity?.save();
+
+			await UserModel.findOneAndUpdate(
+				{ _id: req?.user._id },
+				{ lastVisited: Date.now() }
+			);
+
+			let user = await UserModel.findById(req?.user?._id)
+				.select("-token -password -is2FASecret")
+				.populate({
+					path: "avatar",
+					select: "url format type",
+					strictPopulate: false,
+				});
+
+			if (user?.bvnNumber) {
+				var checkReverseConvertBVN = Buffer.from(
+					user?.bvnNumber,
+					"base64"
+				).toString("binary");
+				user.bvnNumber = checkReverseConvertBVN;
+			}
+			if (user?.ninNumber) {
+				var checkReverseConvertNIN = Buffer.from(
+					user?.ninNumber,
+					"base64"
+				).toString("binary");
+				user.ninNumber = checkReverseConvertNIN;
+			}
+
+			resp = {
+				message: `Welcome ${req?.user?.firstName} ${req?.user?.lastName}`,
+				token: accesstoken,
+				data: user,
+			};
+		}
+
+		res.json(resp);
+	} catch (error) {
+		let message = "Unknown Error";
+		if (error instanceof Error) message = error.message;
+		console.log({ err: message });
+		return res.status(500).json({
+			message: `Server: ${message}`,
+			error: [
+				{
+					message: `Server: ${message}`,
+					path: "server",
+				},
+			],
+		});
 	}
 };

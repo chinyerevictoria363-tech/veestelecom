@@ -5,6 +5,7 @@ import {
 	confirmEmail2,
 	deleteBankManual,
 	deleteUser,
+	enable2FASetup,
 	getAllUsers,
 	getBankManual,
 	getReferrals,
@@ -13,6 +14,7 @@ import {
 	getUsers,
 	getUsersWalletPurchase,
 	getUserTotalAmount,
+	initiate2FASetup,
 	LoginUser,
 	LoginUserRefreshToken,
 	RegisterAdmin,
@@ -340,6 +342,25 @@ router
 		],
 		RegisterAdmin
 	);
+
+router.route("/is2fa-initiate").post(UserAuth, UserActive, initiate2FASetup);
+
+router
+	.route("/is2fa-authenticate")
+	.put(
+		User2FAAuth,
+		[check("token", "Authenticator token required").notEmpty()],
+		enable2FASetup
+	);
+
+router
+	.route(["/is2fa-disable", "/is2fa-validate"])
+	.put(
+		UserAuth,
+		[check("token", "Authenticator token required").notEmpty()],
+		enable2FASetup
+	);
+
 
 router
 	.route("/manage-users/all-users")

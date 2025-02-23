@@ -24,6 +24,7 @@ const EnvAltSchema = new mongoose.Schema(
 		monnifyContractCode: String,
 		monnifySecretKey: String,
 		billstackSecretKey: String,
+		billstackPublicKey: String,
 		flutterwaveSecretKey: String,
 		flutterwavePublicKey: String,
 		paystackKey: String,
