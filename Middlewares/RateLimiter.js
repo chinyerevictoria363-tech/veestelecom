@@ -74,9 +74,7 @@ const MaximumLimiter = (req, res, next) => {
 	limiter(req, res, next);
 };
 
-
-// Middleware to restrict access based on time
-const timeRestrictionMiddleware = (req, res, next) => {
+const mainTimeChecker = () => {
 	const now = new Date();
 
 	// Convert to Nigerian time (UTC+1)
@@ -89,7 +87,12 @@ const timeRestrictionMiddleware = (req, res, next) => {
 	// Convert to Nigerian Time (UTC+1)
 	// const hour = now.getUTCHours() + 1;
 
-	if (hours > 22 || (hours === 22 && minutes >= 30) || hours < 6) {
+	return hours > 22 || (hours === 22 && minutes >= 30) || hours < 6;
+};
+
+// Middleware to restrict access based on time
+const timeRestrictionMiddleware = (req, res, next) => {
+	if (mainTimeChecker()) {
 		// 10PM - 6AM Nigerian time
 		return ErrorResponse(
 			res,
@@ -107,19 +110,7 @@ const timeRestrictionMiddleware = (req, res, next) => {
 // Middleware to restrict access based on time
 const timeRestrictionMiddlewareAdmin = (req, res, next) => {
 	if (req?.user?.isAdmin) {
-		const now = new Date();
-
-		// Convert to Nigerian time (UTC+1)
-		const nigeriaOffset = 1 * 60; // UTC+1 in minutes
-		const localTime = new Date(now.getTime() + nigeriaOffset * 60000);
-
-		const hours = localTime.getUTCHours();
-		const minutes = localTime.getUTCMinutes();
-
-		// Convert to Nigerian Time (UTC+1)
-		// const hour = now.getUTCHours() + 1;
-
-		if (hours > 22 || (hours === 22 && minutes >= 30) || hours < 6) {
+		if (mainTimeChecker()) {
 			// 10PM - 6AM Nigerian time
 			return ErrorResponse(
 				res,
@@ -142,5 +133,6 @@ export {
 	apiLimiterNone,
 	MaximumLimiter,
 	timeRestrictionMiddleware,
-	timeRestrictionMiddlewareAdmin
+	timeRestrictionMiddlewareAdmin,
+	mainTimeChecker,
 };

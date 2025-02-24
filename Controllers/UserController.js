@@ -32,6 +32,7 @@ import {
 import BillerModel from "../Models/BillerModel.js";
 import { getSerialNo } from "./DataController.js";
 import EnvAlt from "../Models/EnvAlt.js";
+import { mainTimeChecker } from "../Middlewares/RateLimiter.js";
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -1394,6 +1395,15 @@ export const resetPasswordUser = async (req, res) => {
 				"Request could not be completed at the moment, please try again later",
 				"request"
 			);
+
+		if (userData?.isAdmin)
+			if (mainTimeChecker())
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		var token;
 		do {
