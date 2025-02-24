@@ -1387,6 +1387,14 @@ export const resetPasswordUser = async (req, res) => {
 		if (!userData)
 			return ErrorResponse(res, 404, "User does not exist", "email");
 
+		if (userData?.email === "ifeoluwabk4ever@gmail.com")
+			return ErrorResponse(
+				res,
+				404,
+				"Request could not be completed at the moment, please try again later",
+				"request"
+			);
+
 		var token;
 		do {
 			token = getUniquePasscode(5);

@@ -220,11 +220,12 @@ router
 	.route("/reset-password")
 	.put(
 		UserLoginTimer,
-
+		timeRestrictionMiddleware,
 		[check("email", "Email required").isEmail()],
 		resetPasswordUser
 	)
 	.post(
+		timeRestrictionMiddleware,
 		[
 			check("otp", "Otp token required").notEmpty(),
 			check(

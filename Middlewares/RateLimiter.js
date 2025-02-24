@@ -79,10 +79,17 @@ const MaximumLimiter = (req, res, next) => {
 const timeRestrictionMiddleware = (req, res, next) => {
 	const now = new Date();
 
-	// Convert to Nigerian Time (UTC+1)
-	const hour = now.getUTCHours() + 1;
+	// Convert to Nigerian time (UTC+1)
+	const nigeriaOffset = 1 * 60; // UTC+1 in minutes
+	const localTime = new Date(now.getTime() + nigeriaOffset * 60000);
 
-	if (hour >= 23 || hour < 6) {
+	const hours = localTime.getUTCHours();
+	const minutes = localTime.getUTCMinutes();
+
+	// Convert to Nigerian Time (UTC+1)
+	// const hour = now.getUTCHours() + 1;
+
+	if (hours > 22 || (hours === 22 && minutes >= 30) || hours < 6) {
 		// 10PM - 6AM Nigerian time
 		return ErrorResponse(
 			res,
@@ -102,10 +109,17 @@ const timeRestrictionMiddlewareAdmin = (req, res, next) => {
 	if (req?.user?.isAdmin) {
 		const now = new Date();
 
-		// Convert to Nigerian Time (UTC+1)
-		const hour = now.getUTCHours() + 1;
+		// Convert to Nigerian time (UTC+1)
+		const nigeriaOffset = 1 * 60; // UTC+1 in minutes
+		const localTime = new Date(now.getTime() + nigeriaOffset * 60000);
 
-		if (hour >= 23 || hour < 6) {
+		const hours = localTime.getUTCHours();
+		const minutes = localTime.getUTCMinutes();
+
+		// Convert to Nigerian Time (UTC+1)
+		// const hour = now.getUTCHours() + 1;
+
+		if (hours > 22 || (hours === 22 && minutes >= 30) || hours < 6) {
 			// 10PM - 6AM Nigerian time
 			return ErrorResponse(
 				res,
