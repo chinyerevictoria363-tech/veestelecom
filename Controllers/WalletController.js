@@ -1049,13 +1049,14 @@ export const addWallet = async (req, res) => {
 				},
 			]);
 
-		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.NODE_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -1097,13 +1098,14 @@ export const addWallet = async (req, res) => {
 			findUser = await UserModel?.findById(findUse?.user);
 		}
 
-		if (findUser?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.NODE_ENV === "production")
+			if (findUser?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		var findWallet = await WalletModel.findOne(
 			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
@@ -1279,13 +1281,14 @@ export const transferFund = async (req, res) => {
 				},
 			]);
 
-		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.NODE_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -1330,13 +1333,14 @@ export const transferFund = async (req, res) => {
 			findUser = await UserModel?.findById(findUse?.user);
 		}
 
-		if (findUser?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.NODE_ENV === "production")
+			if (findUser?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (findUser?._id?.toString() === req?.user?._id?.toString())
 			return ErrorResponse(

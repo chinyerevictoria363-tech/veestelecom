@@ -111,7 +111,6 @@ export const buyAirtime = async (req, res) => {
 			}
 		}
 
-
 		if (Number(amount) <= 0)
 			return ErrorResponse(
 				res,
@@ -245,6 +244,11 @@ export const buyAirtime = async (req, res) => {
 			findPlanId?.biller?.billerId?.toLowerCase()?.includes("gladtidingsdata")
 		) {
 			nameType = "gladtidingsdata";
+		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("geodnatechsub")
+		) {
+			nameType = "geodnatechsub";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
@@ -511,7 +515,15 @@ export const buyAirtime = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
+		if (
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -527,6 +539,8 @@ export const buyAirtime = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -556,6 +570,12 @@ export const buyAirtime = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: "",
 						},
@@ -1199,6 +1219,7 @@ export const buyAirtime = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1227,6 +1248,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/topup/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -1277,6 +1300,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -3160,6 +3189,11 @@ export const generateAirtimePin = async (req, res) => {
 		) {
 			nameType = "gladtidingsdata";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("geodnatechsub")
+		) {
+			nameType = "geodnatechsub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("rossytechs")) {
 			nameType = "rossytechs";
 		}
@@ -3245,7 +3279,8 @@ export const generateAirtimePin = async (req, res) => {
 				"maskawasub",
 				"kvdata",
 				"gladtidingsdata",
-				"uzobestgsm"
+				"uzobestgsm",
+				"geodnatechsub",
 			]?.includes(nameType)
 		) {
 			try {
@@ -3355,7 +3390,15 @@ export const generateAirtimePin = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
+		if (
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -3371,6 +3414,8 @@ export const generateAirtimePin = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -3394,6 +3439,12 @@ export const generateAirtimePin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -3752,7 +3803,8 @@ export const generateAirtimePin = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
-					"uzobestgsm"
+					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3778,6 +3830,8 @@ export const generateAirtimePin = async (req, res) => {
 							? `https://kvdata.net/api/topup/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/topup/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/topup/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "datamesolution"
@@ -3828,6 +3882,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -3980,7 +4040,8 @@ export const generateAirtimePin = async (req, res) => {
 							"rossytechs",
 							"kvdata",
 							"gladtidingsdata",
-							"uzobestgsm"
+							"uzobestgsm",
+							"geodnatechsub",
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");

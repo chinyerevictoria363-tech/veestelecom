@@ -219,6 +219,7 @@ export const getCablesPlan = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -426,6 +427,7 @@ export const getCablesPlan = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -628,6 +630,7 @@ export const getCablesPlan = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1727,7 +1730,15 @@ export const buyCablesPlan = async (req, res) => {
 				]);
 		}
 
-		if (["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(nameType)) {
+		if (
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
+		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
 			});
@@ -1743,6 +1754,8 @@ export const buyCablesPlan = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1766,6 +1779,12 @@ export const buyCablesPlan = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2010,7 +2029,8 @@ export const buyCablesPlan = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
-					"uzobestgsm"
+					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2031,6 +2051,8 @@ export const buyCablesPlan = async (req, res) => {
 							? `https://kvdata.net/api/cablessub/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/cablessub/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/cablessub/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/cablessub/`
 							: nameType === "datamesolution"
@@ -2075,6 +2097,12 @@ export const buyCablesPlan = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${

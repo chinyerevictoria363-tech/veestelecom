@@ -1021,6 +1021,7 @@ export const addBiller = async (req, res) => {
 				"gladtidingsdata",
 				"easyaccess",
 				"uzobestgsm",
+				"geodnatechsub",
 			],
 			checked = [],
 			checkedName = [];
@@ -2053,15 +2054,21 @@ export const getProviderBalance = async (req, res) => {
 			nameType = "kvdata";
 		if (req?.originalUrl?.includes("/biller/gladtidingsdata/balance"))
 			nameType = "gladtidingsdata";
+		if (req?.originalUrl?.includes("/biller/geodnatechsub/balance"))
+			nameType = "geodnatechsub";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm/balance"))
 			nameType = "uzobestgsm";
 
 		if (!nameType) return;
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
-				nameType
-			)
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -2080,6 +2087,8 @@ export const getProviderBalance = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2103,6 +2112,12 @@ export const getProviderBalance = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2143,15 +2158,21 @@ export const getProviderPlans = async (req, res) => {
 		if (req?.originalUrl?.includes("/biller/kvdata")) nameType = "kvdata";
 		if (req?.originalUrl?.includes("/biller/gladtidingsdata"))
 			nameType = "gladtidingsdata";
+		if (req?.originalUrl?.includes("/biller/geodnatechsub"))
+			nameType = "geodnatechsub";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm"))
 			nameType = "uzobestgsm";
 
 		if (!nameType) return;
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
-				nameType
-			)
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -2170,6 +2191,8 @@ export const getProviderPlans = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2193,6 +2216,12 @@ export const getProviderPlans = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${

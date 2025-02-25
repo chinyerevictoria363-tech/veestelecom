@@ -64,7 +64,6 @@ const UserSchema = new mongoose.Schema(
 		},
 		token: {
 			type: String,
-			default: "",
 			index: true,
 		},
 		avatar: {
@@ -83,12 +82,10 @@ const UserSchema = new mongoose.Schema(
 		},
 		role: {
 			type: String,
-			default: "",
 		},
 		isAdmin: { type: Boolean, default: false, index: true },
 		gender: {
 			type: String,
-			default: "",
 		},
 		isVerified: { type: Boolean, default: false },
 		bio: { type: String, default: "", trim: true },
@@ -109,6 +106,18 @@ const UserSchema = new mongoose.Schema(
 			trim: true,
 			index: true,
 		},
+		is2FAEnabled: {
+			type: String,
+			default: "disable",
+			index: true,
+		},
+		is2FASecret: {
+			type: String,
+		},
+		is2FAType: {
+			type: String,
+		},
+		channel: { type: String },
 	},
 	{ timestamps: true }
 );

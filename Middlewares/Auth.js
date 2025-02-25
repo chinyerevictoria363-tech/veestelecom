@@ -119,7 +119,7 @@ export const UserAuth = async (req, res, next) => {
 		}
 
 		let userFind = await UserModel.findById(user?.id).select(
-			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin role"
+			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin role is2FAEnabled is2FASecret bvnNumber ninNumber is2FAType"
 		);
 
 		if (!userFind) {
@@ -296,7 +296,7 @@ export const User2FAAuth = async (req, res, next) => {
 		}
 
 		let userFind = await UserModel.findById(user?.id).select(
-			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin role is2FAEnabled is2FASecret bvnNumber ninNumber"
+			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin role is2FAEnabled is2FASecret bvnNumber ninNumber is2FAType"
 		);
 
 		if (!userFind) {

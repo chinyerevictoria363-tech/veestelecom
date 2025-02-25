@@ -258,6 +258,9 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
 			nameType = "gladtidingsdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("geodnatechsub")) {
+			nameType = "geodnatechsub";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
 			nameType = "uzobestgsm";
 		}
@@ -347,7 +350,8 @@ export const addDataBundle = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
-					"uzobestgsm"
+					"uzobestgsm",
+					"geodnatechsub"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1214,6 +1218,11 @@ export const buyDataBundle = async (req, res) => {
 		) {
 			nameType = "gladtidingsdata";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("geodnatechsub")
+		) {
+			nameType = "geodnatechsub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
 			nameType = "uzobestgsm";
 		}
@@ -1576,7 +1585,7 @@ export const buyDataBundle = async (req, res) => {
 		console.log({ envAlt, envAltMain });
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
+			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm","geodnatechsub"]?.includes(
 				nameType
 			)
 		) {
@@ -1595,6 +1604,8 @@ export const buyDataBundle = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1618,6 +1629,12 @@ export const buyDataBundle = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2281,6 +2298,7 @@ export const buyDataBundle = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub"
 				]?.includes(nameType)
 			) {
 				try {
@@ -2301,6 +2319,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://kvdata.net/api/data/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/data/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/data/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/data/`
 							: nameType === "rossytechs"
@@ -2346,6 +2366,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -5041,6 +5067,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("gladtidingsdata")) {
 			nameType = "gladtidingsdata";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("geodnatechsub")) {
+			nameType = "geodnatechsub";
+		}
 		if (findBiller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
 			nameType = "uzobestgsm";
 		}
@@ -5123,7 +5152,8 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
-					"uzobestgsm"
+					"uzobestgsm",
+					"geodnatechsub"
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -5971,6 +6001,94 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		let tokenBillerGeodnatechsub = await BillerModel.findOne({
+			billerId: { $regex: "geodnatechsub", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(`https://geodnatechsub.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerGeodnatechsub?.apiKey
+								? tokenBillerGeodnatechsub?.apiKey
+								: process.env.GEODNATECHSUB_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedGeodnatechsub = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedGeodnatechsub = {
+					...returnedGeodnatechsub,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedGeodnatechsub = {
+					...returnedGeodnatechsub,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedGeodnatechsub = {
+					...returnedGeodnatechsub,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedGeodnatechsub = {
+					...returnedGeodnatechsub,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedGeodnatechsub = [
+				...returnedGeodnatechsub?.mtn,
+				...returnedGeodnatechsub?.glo,
+				...returnedGeodnatechsub?.airtel,
+				...returnedGeodnatechsub?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerUzobestgsm = await BillerModel.findOne({
 			billerId: { $regex: "uzobestgsm", $options: "i" },
 		});
@@ -6655,6 +6773,44 @@ export const scheduledUpdateProviderPrice = async () => {
 							old: allDataPrices?.[al]?.provider_price,
 							new: findPlan2?.plan_amount,
 							platform: "gladtidingsdata",
+						});
+						if (
+							allDataPrices?.[al]?.biller?._id?.toString() ===
+							dataPlan?.biller?.toString()
+						) {
+							await DataBundleModel.findByIdAndUpdate(
+								allDataPrices?.[al]?.dataplan,
+								{
+									provider_price:
+										findPlan2?.plan_amount || dataPlan?.provider_price,
+								}
+							);
+						}
+						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+							provider_price:
+								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+						});
+					}
+				}
+			}
+			if (allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")) {
+				let dataPlan = await DataBundleModel.findById(
+					allDataPrices?.[al]?.dataplan
+				);
+				let findPlan2 = returnedGeodnatechsub?.find(
+					item =>
+						allDataPrices?.[al]?.providerNetworkId?.toString() ===
+							item?.networkId?.toString() &&
+						allDataPrices?.[al]?.providerPlanId?.toString() ===
+							item?.planId?.toString()
+				);
+
+				if (findPlan2) {
+					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						newPrices?.push({
+							old: allDataPrices?.[al]?.provider_price,
+							new: findPlan2?.plan_amount,
+							platform: "geodnatechsub",
 						});
 						if (
 							allDataPrices?.[al]?.biller?._id?.toString() ===

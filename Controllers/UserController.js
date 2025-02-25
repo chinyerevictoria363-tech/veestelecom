@@ -33,6 +33,11 @@ import BillerModel from "../Models/BillerModel.js";
 import { getSerialNo } from "./DataController.js";
 import EnvAlt from "../Models/EnvAlt.js";
 import { mainTimeChecker } from "../Middlewares/RateLimiter.js";
+import crypto from "crypto";
+import hibase32 from "hi-base32";
+import { TOTP } from "otpauth";
+import QRCode from "qrcode";
+const { encode } = hibase32;
 
 export const RegisterUser = async (req, res) => {
 	try {
@@ -502,54 +507,127 @@ export const LoginUser = async (req, res) => {
 				return ErrorResponse(res, 400, `Unauthorised user..`, "user");
 
 		// If login success, create accesstoken
-		const accesstoken = createUserToken({
-			id: userData._id,
-			expAt: moment().add(1, "d"),
-		});
-		await UserModel.findOneAndUpdate(
-			{ _id: userData._id },
-			{ lastVisited: Date.now() }
+		const accesstoken = createUserToken(
+			{
+				id: userData._id,
+				expAt: moment().add(1, "d"),
+			},
+			null,
+			userData?.is2FAEnabled
 		);
 
-		await LoginModel.findOneAndUpdate(
-			{ user: userData?._id },
-			{ attempt: 0 },
-			{ new: true }
-		);
-		console.log({ reqAuth: req?.userAuth, body: { email } });
-		let userJwt = await JwtToken.findOne({
-			user: userData?._id,
-			// channel: req?.userAuth,
-		});
+		let upd = {},
+			base32_secret = "";
+		upd = { ...upd, lastVisited: Date.now() };
 
-		if (userJwt) {
-			await JwtToken.findByIdAndUpdate(
-				userJwt?._id,
-				{
+		if (userData?.is2FAEnabled === "enable") {
+			if (userData?.is2FAType !== "authenticator") {
+				if (userData?.is2FAType === "telephone")
+					if (!process.env.TWILIO_ACCOUNT_SID)
+						return ErrorResponse(
+							res,
+							400,
+							"Service is not available at the moment, please try again later"
+						);
+				do {
+					base32_secret = getUniquePasscode(6);
+
+					var checkToken = await UserModel.findOne({
+						is2FASecret: base32_secret,
+					});
+				} while (checkToken);
+
+				// if (userData?.is2FAType === "telephone") {
+				// 	try {
+				// 		const message = await twilioClient.messages.create({
+				// 			body: `Welcome, to proceed with login on your account use this code: ${base32_secret}`,
+				// 			to: userData?.telephone || "",
+				// 			from: process.env.TWILIO_PHONE,
+				// 		});
+				// 		console.log({ twilio: message });
+				// 	} catch (error) {
+				// 		// You can implement your fallback code here
+				// 		let message = "Unknown Error";
+				// 		if (error instanceof Error) message = error.message;
+				// 		console.log({ mess: message, error });
+				// 		if (error) return ErrorResponse(res, 400, message);
+				// 	}
+				// }
+				if (userData?.is2FAType === "mail") {
+					try {
+						let mailSend = await mailProcessUser({
+							fullname:
+								userData?.companyName ||
+								`${userData?.lastName || ""} ${userData?.firstName || ""}`,
+							subject: "2FA Authentication",
+							email: userData?.email || "",
+							privilege: userData?.privilege,
+							token: base32_secret,
+							type: "2fa",
+							keyword: "authenticating",
+						});
+
+						if (!mailSend && typeof mailSend !== "undefined")
+							return ErrorResponse(
+								res,
+								400,
+								"Technical issue with mailing system"
+							);
+					} catch (error) {
+						console.log({ error: error.message });
+						if (error) return ErrorResponse(res, 400, error.message, "mail");
+					}
+				}
+				upd = {
+					...upd,
+					is2FASecret: base32_secret,
+				};
+			}
+		} else {
+			await LoginModel.findOneAndUpdate(
+				{ user: userData?._id },
+				{ attempt: 0 },
+				{ new: true }
+			);
+			console.log({ reqAuth: req?.userAuth, body: { email } });
+			let userJwt = await JwtToken.findOne({
+				user: userData?._id,
+				// channel: req?.userAuth,
+			});
+
+			if (userJwt) {
+				await JwtToken.findByIdAndUpdate(
+					userJwt?._id,
+					{
+						token: accesstoken,
+						channel: req?.userAuth,
+						deviceProperties: req?.deviceInfo,
+					},
+					{ new: true }
+				);
+			} else {
+				let newJwt = new JwtToken({
+					user: userData?._id,
 					token: accesstoken,
 					channel: req?.userAuth,
 					deviceProperties: req?.deviceInfo,
-				},
-				{ new: true }
-			);
-		} else {
-			let newJwt = new JwtToken({
-				user: userData?._id,
-				token: accesstoken,
-				channel: req?.userAuth,
-				deviceProperties: req?.deviceInfo,
-			});
+				});
 
-			await newJwt.save();
+				await newJwt.save();
+			}
 		}
-
+		await UserModel.findOneAndUpdate({ _id: userData._id }, upd);
 		let newActivity = new ActivityModel({
 			user: userData?._id,
-			message: `Successful Login`,
+			message:
+				userData?.is2FAEnabled === "enable"
+					? `Login Attempt`
+					: `Successful Login`,
 			reference: userData?._id,
 			IdPath: "User",
 			deviceProperties: req?.deviceInfo,
 			isAdmin: userData?.isAdmin && req?.userAuth === "webadmin",
+			data: { body: req?.body, headers: req?.headers },
 		});
 
 		await newActivity?.save();
@@ -581,12 +659,15 @@ export const LoginUser = async (req, res) => {
 			status: "Okay",
 			msg: `Welcome ${userData?.firstName} ${userData?.lastName}${
 				userData?.is2FAEnabled === "enable"
-					? " Please, Authenticate with your Authenticator App"
+					? userData?.is2FAType === "authenticator"
+						? " Please, Authenticate with your Authenticator App"
+						: `Please check your ${userData?.is2FAType} and enter the token sent to proceed`
 					: ""
 			}`,
 			token: accesstoken,
 			data: user,
 			is2FAEnabled: userData?.is2FAEnabled,
+			is2FAType: userData?.is2FAType,
 		};
 
 		if (req?.userAuth === "app") {
@@ -1012,6 +1093,12 @@ export const createUserToken = (user, length, is2FA) => {
 	});
 };
 
+const generateBase32Secret = () => {
+	const buffer = crypto.randomBytes(15);
+	const base32 = encode(buffer).replace(/=/g, "").substring(0, 24);
+	return base32;
+};
+
 // @route GET /api/v1.1/user/activate/:email/:id
 // @desc Confirm User Mail Account
 // @access Public User
@@ -1362,6 +1449,7 @@ export let mailProcessUser = async newDev => {
 		privilege: newDev?.privilege ? newDev?.privilege : "user",
 		Cemail: newDev?.Cemail,
 		message: newDev?.message,
+		keyword: newDev?.keyword,
 	};
 
 	await EmailGmail(details);
@@ -1388,13 +1476,14 @@ export const resetPasswordUser = async (req, res) => {
 		if (!userData)
 			return ErrorResponse(res, 404, "User does not exist", "email");
 
-		if (userData?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+			if (process.env.NODE_ENV === "production")
+				if (userData?.email === "ifeoluwabk4ever@gmail.com")
+					return ErrorResponse(
+						res,
+						404,
+						"Request could not be completed at the moment, please try again later",
+						"request"
+					);
 
 		if (userData?.isAdmin)
 			if (mainTimeChecker())
@@ -2824,6 +2913,7 @@ export const updatePassword = async (req, res) => {
 		let { oldPassword, newPassword } = req.body;
 		let userData = await UserModel.findById(req?.user?._id);
 
+			if (process.env.NODE_ENV === "production")
 		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
 			return ErrorResponse(
 				res,
@@ -3874,6 +3964,35 @@ export const cronJobToUpdateUserPrivilegeInWallet = async () => {
 	}
 };
 
+export const check2FASetup = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array()?.map(item => {
+					return { ...item, message: item?.msg };
+				}),
+			});
+
+		res.json({
+			msg: "You're good to go",
+		});
+	} catch (error) {
+		let message = "Unknown Error";
+		if (error instanceof Error) message = error.message;
+		console.log({ err: message });
+		return res.status(500).json({
+			message: `Server: ${message}`,
+			error: [
+				{
+					message: `Server: ${message}`,
+					path: "server",
+				},
+			],
+		});
+	}
+};
+
 export const initiate2FASetup = async (req, res) => {
 	try {
 		let errors = validationResult(req);
@@ -3883,6 +4002,9 @@ export const initiate2FASetup = async (req, res) => {
 					return { ...item, message: item?.msg };
 				}),
 			});
+
+		let { type, name, image } = req?.body;
+
 		if (req?.user?.is2FAEnabled === "enable")
 			return ErrorResponse(
 				res,
@@ -3891,59 +4013,160 @@ export const initiate2FASetup = async (req, res) => {
 				"is2FAEnabled"
 			);
 
-		const base32_secret = generateBase32Secret();
+			if (process.env.NODE_ENV === "production")
+		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+			return ErrorResponse(
+				res,
+				404,
+				"Request could not be completed at the moment, please try again later",
+				"request"
+			);
 
-		// Generate a QR code URL for the user to scan
-		let totp = new TOTP({
-			// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
-			label: process.env.AGENT_ACCOUNT_NAME,
-			algorithm: "SHA1",
-			digits: 6,
-			secret: base32_secret,
-			period: 30,
-		});
+		let base32_secret = "",
+			qr = "";
 
-		let otpauth_url = totp.toString();
+		if (type === "authenticator") {
+			base32_secret = generateBase32Secret();
 
-		console.log({ otpauth_url, base32_secret });
+			// Generate a QR code URL for the user to scan
+			let totp = new TOTP({
+				// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
+				label: name || process.env.AGENT_ACCOUNT_NAME,
+				algorithm: "SHA1",
+				digits: 6,
+				secret: base32_secret,
+				period: 30,
+			});
 
-		// Generate and send the QR code as a response
-		let qr = await QRCode.toDataURL(otpauth_url, {
-			errorCorrectionLevel: "H",
-			type: "image/jpeg",
+			let otpauth_url = totp.toString();
 
-			// quality: 1,
-			margin: 1,
-			width: 200,
-			color: {
-				dark: "#000000",
-				light: "#0000",
-			},
-		});
-		// , err => {
-		// 	if (err) {
-		// 		return res.status(500).json({
-		// 			status: "fail",
-		// 			message: "Error while generating QR Code",
-		// 		});
-		// 	}
-		// 	res.json({
-		// 		status: "success",
-		// 		data: {
-		// 			qrCodeUrl: qrUrl,
-		// 			secret: base32_secret,
-		// 		},
-		// 	});
-		// });
+			console.log({ otpauth_url, base32_secret });
+
+			// Generate and send the QR code as a response
+			qr = await QRCode.toDataURL(otpauth_url, {
+				errorCorrectionLevel: "H",
+				type: "image/jpeg",
+
+				// quality: 1,
+				margin: 1,
+				width: 200,
+				color: {
+					dark: "#000000",
+					light: "#0000",
+				},
+			});
+			// , err => {
+			// 	if (err) {
+			// 		return res.status(500).json({
+			// 			status: "fail",
+			// 			message: "Error while generating QR Code",
+			// 		});
+			// 	}
+			// 	res.json({
+			// 		status: "success",
+			// 		data: {
+			// 			qrCodeUrl: qrUrl,
+			// 			secret: base32_secret,
+			// 		},
+			// 	});
+			// });
+		}
+
+		if (type === "mail" || type === "telephone") {
+			if (type === "telephone")
+				if (!req?.user?.telephone)
+					return ErrorResponse(
+						res,
+						400,
+						"Please update your profile telephone to proceed",
+						"telephone"
+					);
+
+			do {
+				base32_secret = getUniquePasscode(6);
+
+				var checkToken = await UserModel.findOne({
+					is2FASecret: base32_secret,
+				});
+			} while (checkToken);
+
+			// if (type === "telephone") {
+			// 	if (!process.env.TWILIO_ACCOUNT_SID)
+			// 		return ErrorResponse(
+			// 			res,
+			// 			400,
+			// 			"Channel is not available at the moment, please try again later"
+			// 		);
+			// 	try {
+			// 		const message = await twilioClient.messages.create({
+			// 			body: `Welcome, verify your phone number to proceed use this code: ${base32_secret}`,
+			// 			to: req?.user?.telephone || "",
+			// 			from: process.env.TWILIO_PHONE,
+			// 		});
+			// 		console.log({ twilio: message });
+			// 	} catch (error) {
+			// 		// You can implement your fallback code here
+			// 		let message = "Unknown Error";
+			// 		if (error instanceof Error) message = error.message;
+			// 		console.log({ mess: message, error });
+			// 		if (error) return ErrorResponse(res, 400, message);
+			// 	}
+			// }
+			if (type === "mail") {
+				// MailReprocess({
+				// 	image: `http${
+				// 		req?.headers?.host?.includes("localhost") ? "" : "s"
+				// 	}://${req?.headers?.host}/Alloy.png`,
+				// });
+
+				try {
+					let mailSend = await mailProcessUser({
+						fullname: `${req?.user?.firstName || ""} ${
+							req?.user?.lastName || ""
+						}`,
+						subject: "2FA Initiation",
+						email: req?.user?.email || "",
+						privilege: req?.user?.privilege,
+						token: base32_secret,
+						type: "2fa",
+						image,
+					});
+
+					if (!mailSend && typeof mailSend !== "undefined")
+						return ErrorResponse(
+							res,
+							400,
+							"Technical issue with mailing system"
+						);
+				} catch (error) {
+					console.log({ error: error.message });
+					if (error) return ErrorResponse(res, 400, error.message, "mail");
+				}
+			}
+		}
+
 		await UserModel.findByIdAndUpdate(req?.user?._id, {
 			is2FASecret: base32_secret,
+			is2FAType: type,
 		});
 
-		res.json({
-			data: qr,
-			message: "Authentication initiated",
-			// token: duration < 6 ? accesstoken : null,
-		});
+		let dd = {};
+		dd = {
+			...dd,
+			message: `Authentication initiated. Please ${
+				type !== "authenticator"
+					? `check your ${type} and enter the token sent to proceed`
+					: `scan the and and enter the token shown to proceed`
+			}`,
+		};
+		if (type === "authenticator") {
+			dd = {
+				...dd,
+				qr,
+			};
+		}
+
+		res.json(dd);
 	} catch (error) {
 		let message = "Unknown Error";
 		if (error instanceof Error) message = error.message;
@@ -3970,7 +4193,16 @@ export const enable2FASetup = async (req, res) => {
 				}),
 			});
 
-		let { token } = req.body;
+		let { token, image, name } = req.body;
+
+			if (process.env.NODE_ENV === "production")
+		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+			return ErrorResponse(
+				res,
+				404,
+				"Request could not be completed at the moment, please try again later",
+				"request"
+			);
 
 		if (!req?.user?.is2FASecret)
 			return ErrorResponse(
@@ -3980,21 +4212,24 @@ export const enable2FASetup = async (req, res) => {
 				"is2FAEnabled"
 			);
 
-		// Generate a QR code URL for the user to scan
-		let totp = new TOTP({
-			// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
-			label: process.env.AGENT_ACCOUNT_NAME,
-			algorithm: "SHA1",
-			digits: 6,
-			secret: req?.user?.is2FASecret,
-			period: 30,
-		});
+		let token2 = req?.user?.is2FASecret;
+		if (req?.user?.is2FAType === "authenticator") {
+			// Generate a QR code URL for the user to scan
+			let totp = new TOTP({
+				// issuer: `www.${process.env.AGENT_ACCOUNT_NAME?.toLowerCase()}.com`,
+				label: name || process.env.AGENT_ACCOUNT_NAME,
+				algorithm: "SHA1",
+				digits: 6,
+				secret: req?.user?.is2FASecret,
+				period: 30,
+			});
 
-		let token2 = totp?.generate();
-
+			token2 = totp?.generate();
+		}
 		if (token2 !== token)
 			return ErrorResponse(res, 400, "Authentication failed", "token");
 		let resp = {};
+		console.log({ body: req?.body, token, token2 });
 
 		resp = {
 			message: "Authentication successful",
@@ -4037,6 +4272,7 @@ export const enable2FASetup = async (req, res) => {
 			await UserModel.findByIdAndUpdate(req?.user?._id, {
 				is2FAEnabled: "disable",
 				is2FASecret: "",
+				is2FAType: "",
 			});
 
 			let user = await UserModel.findById(req?.user?._id)
@@ -4111,15 +4347,16 @@ export const enable2FASetup = async (req, res) => {
 				IdPath: "User",
 				deviceProperties: req?.deviceInfo,
 				channel: req?.userAuth,
-				isAdmin: req?.user?.isAdmin && req?.userAuth === "admin",
+				isAdmin: req?.user?.isAdmin && req?.userAuth === "webadmin",
 			});
 
 			await newActivity?.save();
-
-			await UserModel.findOneAndUpdate(
-				{ _id: req?.user._id },
-				{ lastVisited: Date.now() }
-			);
+			let dd = {
+				lastVisited: Date.now(),
+			};
+			if (req?.user?.is2FAType !== "authenticator")
+				dd = { ...dd, is2FASecret: "" };
+			await UserModel.findOneAndUpdate({ _id: req?.user._id }, dd);
 
 			let user = await UserModel.findById(req?.user?._id)
 				.select("-token -password -is2FASecret")
@@ -4152,6 +4389,147 @@ export const enable2FASetup = async (req, res) => {
 		}
 
 		res.json(resp);
+	} catch (error) {
+		let message = "Unknown Error";
+		if (error instanceof Error) message = error.message;
+		console.log({ err: message });
+		return res.status(500).json({
+			message: `Server: ${message}`,
+			error: [
+				{
+					message: `Server: ${message}`,
+					path: "server",
+				},
+			],
+		});
+	}
+};
+
+export const disable2FASetup = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array()?.map(item => {
+					return { ...item, message: item?.msg };
+				}),
+			});
+
+		let { image } = req?.body;
+
+		if (req?.user?.is2FAEnabled !== "enable")
+			return ErrorResponse(
+				res,
+				400,
+				"2FA is not enabled on this account",
+				"is2FAEnabled"
+			);
+
+		if (req?.user?.is2FAType === "authenticator")
+			return ErrorResponse(
+				res,
+				400,
+				"2FA type is authenticator, you cannot send comfirmation code on this channel, please check your authenticator app to disable 2FA",
+				"is2FAType"
+			);
+			if (process.env.NODE_ENV === "production")
+				if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+					return ErrorResponse(
+						res,
+						404,
+						"Request could not be completed at the moment, please try again later",
+						"request"
+					);
+		let base32_secret = "",
+			qr = "";
+
+		if (req?.user?.is2FAType === "telephone")
+			if (!req?.user?.telephone)
+				return ErrorResponse(
+					res,
+					400,
+					"Please update your profile telephone to proceed",
+					"telephone"
+				);
+
+		do {
+			base32_secret = getUniquePasscode(6);
+
+			var checkToken = await UserModel.findOne({ is2FASecret: base32_secret });
+		} while (checkToken);
+
+		if (req?.user?.is2FAType === "telephone") {
+			if (!process.env.TWILIO_ACCOUNT_SID)
+				return ErrorResponse(
+					res,
+					400,
+					"Channel is not available at the moment, please try again later"
+				);
+			// try {
+			// 	const message = await twilioClient.messages.create({
+			// 		body: `Welcome, disable 2FA on your account, to proceed use this code: ${base32_secret}`,
+			// 		to: req?.user?.telephone || "",
+			// 		from: process.env.TWILIO_PHONE,
+			// 	});
+			// 	console.log({ twilio: message });
+			// } catch (error) {
+			// 	// You can implement your fallback code here
+			// 	let message = "Unknown Error";
+			// 	if (error instanceof Error) message = error.message;
+			// 	console.log({ mess: message, error });
+			// 	if (error) return ErrorResponse(res, 400, message);
+			// }
+		}
+		if (req?.user?.is2FAType === "mail") {
+			// MailReprocess({
+			// 	image: `http${req?.headers?.host?.includes("localhost") ? "" : "s"}://${
+			// 		req?.headers?.host
+			// 	}/Alloy.png`,
+			// });
+
+			try {
+				let mailSend = await mailProcessUser({
+					fullname: `${req?.user?.firstName || ""} ${
+						req?.user?.lastName || ""
+					}`,
+					subject: "2FA Disabling",
+					email: req?.user?.email || "",
+					privilege: req?.user?.privilege,
+					token: base32_secret,
+					type: "2fa",
+					keyword: "disabling",
+					image,
+				});
+
+				if (!mailSend && typeof mailSend !== "undefined")
+					return ErrorResponse(res, 400, "Technical issue with mailing system");
+			} catch (error) {
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "mail");
+			}
+		}
+
+		await UserModel.findByIdAndUpdate(req?.user?._id, {
+			is2FASecret: base32_secret,
+		});
+
+		let dd = {};
+		dd = {
+			...dd,
+			message: `Authentication disabling initiated. Please ${
+				req?.user?.is2FAType !== "authenticator"
+					? `check your ${req?.user?.is2FAType} and enter the token sent to proceed`
+					: `scan the and and enter the token shown to proceed`
+			}`,
+		};
+		if (req?.user?.is2FAType === "authenticator") {
+			dd = {
+				...dd,
+				qr,
+			};
+		}
+
+		res.json(dd);
 	} catch (error) {
 		let message = "Unknown Error";
 		if (error instanceof Error) message = error.message;

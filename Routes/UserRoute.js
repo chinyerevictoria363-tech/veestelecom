@@ -2,9 +2,11 @@ import express from "express";
 import { check, param, query } from "express-validator";
 import {
 	addBankManual,
+	check2FASetup,
 	confirmEmail2,
 	deleteBankManual,
 	deleteUser,
+	disable2FASetup,
 	enable2FASetup,
 	getAllUsers,
 	getBankManual,
@@ -344,7 +346,16 @@ router
 		RegisterAdmin
 	);
 
-router.route("/is2fa-initiate").post(UserAuth, UserActive, initiate2FASetup);
+router
+	.route("/is2fa-initiate")
+	.post(
+		UserAuth,
+		UserActive,
+		[check("type", "2FA type required").isIn(["mail", "authenticator"])],
+		initiate2FASetup
+	)
+	.put(UserAuth, UserActive, disable2FASetup)
+	.get(UserAuth, check2FASetup);
 
 router
 	.route("/is2fa-authenticate")

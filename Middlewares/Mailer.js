@@ -27,6 +27,8 @@ export let EmailGmail = async details => {
 					? "newreguser.hbs"
 					: details.type === "feedback"
 					? "feedback.hbs"
+					: details.type === "2fa"
+					? "is2fa.hbs"
 					: "mailverify.hbs"
 			}`
 		),
@@ -64,6 +66,7 @@ export let EmailGmail = async details => {
 		title: details?.title,
 		message: details?.message,
 		password: details.password,
+		keyword: details.keyword,
 		account: envAlt?.agentAccountName
 			? envAlt?.agentAccountName
 			: process?.env.AGENT_ACCOUNT_NAME

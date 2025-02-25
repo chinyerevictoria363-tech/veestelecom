@@ -522,6 +522,11 @@ export const generateEducationPin = async (req, res) => {
 		) {
 			nameType = "gladtidingsdata";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("geodnatechsub")
+		) {
+			nameType = "geodnatechsub";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobestgsm")) {
 			nameType = "uzobestgsm";
 		}
@@ -829,9 +834,13 @@ export const generateEducationPin = async (req, res) => {
 			envAlt = envAltMain[0];
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
-				nameType
-			)
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -848,6 +857,8 @@ export const generateEducationPin = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -871,6 +882,12 @@ export const generateEducationPin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -1452,6 +1469,7 @@ export const generateEducationPin = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1472,6 +1490,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://kvdata.net/api/epin/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/epin/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/epin/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/epin/`
 							: nameType === "rossytechs"
@@ -1515,6 +1535,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -2505,7 +2531,8 @@ export const generateEducationPin = async (req, res) => {
 							)} for numberOfPin: ${numberOfPin}`,
 							code: resErr?.status?.toLowerCase() === "pending" ? 400 : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
-							callbackUrl: callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 						});
 						newTransactionFailed?.save();
 
@@ -2548,10 +2575,10 @@ export const generateEducationPin = async (req, res) => {
 						};
 						resBuy = error?.response;
 						console.log(
-								{ error: error?.response, resErr, dataRes },
-								nameType,
-								"education side"
-							);
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"education side"
+						);
 					}
 				}
 			}

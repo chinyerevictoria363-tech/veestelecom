@@ -516,9 +516,13 @@ export const buyElectricity = async (req, res) => {
 		}
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm"]?.includes(
-				nameType
-			)
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -535,6 +539,8 @@ export const buyElectricity = async (req, res) => {
 						? `https://kvdata.net/api/user`
 						: nameType === "gladtidingsdata"
 						? `https://gladtidingsdata.com/api/user`
+						: nameType === "geodnatechsub"
+						? `https://geodnatechsub.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -558,6 +564,12 @@ export const buyElectricity = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GLADTIDINGSDATA_KEY
+									  }`
+									: nameType === "geodnatechsub"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.GEODNATECHSUB_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -835,7 +847,8 @@ export const buyElectricity = async (req, res) => {
 					"rossytechs",
 					"kvdata",
 					"gladtidingsdata",
-					"uzobestgsm"
+					"uzobestgsm",
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				let MeterType = 1;
@@ -901,6 +914,8 @@ export const buyElectricity = async (req, res) => {
 							? `https://kvdata.net/api/billpayment/`
 							: nameType === "gladtidingsdata"
 							? `https://gladtidingsdata.com/api/billpayment/`
+							: nameType === "geodnatechsub"
+							? `https://geodnatechsub.com/api/billpayment/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/billpayment/`
 							: nameType === "rossytechs"
@@ -946,6 +961,12 @@ export const buyElectricity = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GLADTIDINGSDATA_KEY
+										  }`
+										: nameType === "geodnatechsub"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.GEODNATECHSUB_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
