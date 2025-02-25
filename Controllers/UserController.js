@@ -2823,6 +2823,14 @@ export const updatePassword = async (req, res) => {
 
 		let { oldPassword, newPassword } = req.body;
 		let userData = await UserModel.findById(req?.user?._id);
+
+		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+			return ErrorResponse(
+				res,
+				404,
+				"Request could not be completed at the moment, please try again later",
+				"request"
+			);
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(oldPassword, userData.password);
 		let errArr = [];
