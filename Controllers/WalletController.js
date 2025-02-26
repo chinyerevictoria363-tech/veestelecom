@@ -1035,7 +1035,7 @@ export const addWallet = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type } = req?.body,
+		var { amount, user, type, pin } = req?.body,
 			usecase = await UseCaseModel.find();
 
 		let typeArr = ["wallet", "email", "telephone"];
@@ -1106,6 +1106,24 @@ export const addWallet = async (req, res) => {
 					"Request could not be completed at the moment, please try again later",
 					"request"
 				);
+
+		if (req?.userAuth !== "api") {
+			let findWalletIn = await WalletModel.findOne({
+				user: req?.user?._id,
+			});
+			if (findWalletIn?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, findWalletIn?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+			}
+		}
 
 		var findWallet = await WalletModel.findOne(
 			type === "wallet" ? { wallet_id: user } : { user: findUser?._id }
@@ -6448,7 +6466,7 @@ export const debitWallet = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type } = req?.body;
+		var { amount, user, type, pin } = req?.body;
 
 		let typeArr = ["wallet", "email", "telephone"];
 
@@ -6483,6 +6501,22 @@ export const debitWallet = async (req, res) => {
 				return ErrorResponse(res, 404, "User wallet ID not found", "user");
 
 			findUser = await UserModel?.findById(findUse?.user);
+		}
+
+		if (req?.userAuth !== "api") {
+			let findWalletIn = await WalletModel.findOne({ user: req?.user?._id });
+			if (findWalletIn?.wallet_pin) {
+				if (!pin)
+					return ErrorResponse(
+						res,
+						400,
+						"Wallet transaction pin required",
+						"wallet_pin"
+					);
+				let isMatch = await bcrypt.compare(pin, findWalletIn?.wallet_pin);
+				if (!isMatch)
+					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");
+			}
 		}
 
 		var usecase = await UseCaseModel.find();
