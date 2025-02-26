@@ -259,7 +259,7 @@ router
 	);
 
 router
-	.route(["/kvdata", "/gladtidingsdata", "/uzobestgsm"])
+	.route(["/kvdata", "/gladtidingsdata", "/uzobestgsm", "/geodnatechsub"])
 	.get(
 		UserAuth,
 		UserActive,
@@ -270,7 +270,12 @@ router
 	);
 
 router
-	.route(["/kvdata/balance", "/gladtidingsdata/balance", "/uzobestgsm/balance"])
+	.route([
+		"/kvdata/balance",
+		"/gladtidingsdata/balance",
+		"/uzobestgsm/balance",
+		"/geodnatechsub/balance",
+	])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
 router
