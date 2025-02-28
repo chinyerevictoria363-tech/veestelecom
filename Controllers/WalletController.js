@@ -8753,7 +8753,11 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			billerKey =
 				tokenBiller?.apiKey ||
 				envAlt?.palmpayAppId ||
-				process.env?.PALMPAY_APP_ID;
+				process.env?.PALMPAY_APP_ID,
+			billerPrivateKey =
+				tokenBiller?.secondApiKey ||
+				envAlt?.palmpayPrivateKey ||
+				process.env.PALMPAY_PRIVATE_KEY;
 
 		if (!billerKey)
 			return ErrorResponse(
@@ -8771,19 +8775,25 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			virtualAccountName: `${firstName || ""} ${lastName || ""}`,
 			customerName: `${firstName || ""} ${lastName || ""}`,
 			status: "Enabled",
+			version: "V2.0",
+			requestTime: Date.now(),
+			nonceStr: getUniquePasscode(32, "a"),
 		};
 
-		reverseConvertBVN = getUniquePasscode(15, "a");
-		let Signature = generateSignature(data, billerKey);
-
+		reverseConvertBVN = getUniquePasscode(11);
+		
 		if (reverseConvertBVN) {
 			data.licenseNumber = reverseConvertBVN;
 		}
 
+		let Signature = generateSignature(data, billerPrivateKey);
+
 		if (data?.licenseNumber) {
 			try {
 				var resPalmPay = await axios.post(
-					`https://open-gw-daily.palmpay-inc.com/api/v2/virtual/account/label/create`,
+					`https://open-gw-${
+						process.env.NODE_ENV !== "production" ? "daily" : "prod"
+					}.palmpay-inc.com/api/v2/virtual/account/label/create`,
 					data,
 					{
 						headers: {
@@ -8795,11 +8805,16 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 					}
 				);
 				let newPay = resPalmPay.data?.data || resPalmPay.data;
+
 				console.log({
 					resPalm: newPay,
 					Signature,
 					// user: req?.user,
 				});
+				// if (newPay?.respCode === "00000000") {
+				// } else {
+				// 	return ErrorResponse(res, 400, newPay?.respMsg, "palmpay");
+				// }
 			} catch (error) {
 				console.log({ error: error.message });
 				console.log({ errorAPIBillStack: error.response?.data });
@@ -8822,6 +8837,10 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			msg: `Virtual account successfully generated`,
 			data: resPalmPay?.data || null,
 			Signature,
+			data2: data,
+			// environ: process.env.NODE_ENV,
+			key: process.env.PALMPAY_APP_ID,
+			// env: process.env,
 		});
 	} catch (error) {
 		console.log(error.message);

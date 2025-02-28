@@ -385,7 +385,8 @@ export const addConversion = async (req, res) => {
 			credit_mode,
 		} = req?.body;
 
-		let creditMode = ["bank", "wallet"];
+		let creditMode = ["bank", "wallet"],
+			errArr = [];
 
 		if (!creditMode?.includes(credit_mode))
 			return ErrorResponse(res, 400, "", "", [
@@ -417,7 +418,6 @@ export const addConversion = async (req, res) => {
 				)}`,
 				param: "airtimeToCashMax",
 			});
-		let errArr = [];
 
 		if (credit_mode === "bank") {
 			if (!bank_name)

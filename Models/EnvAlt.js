@@ -29,6 +29,7 @@ const EnvAltSchema = new mongoose.Schema(
 		flutterwavePublicKey: String,
 		paystackKey: String,
 		palmpayAppId: String,
+		palmpayPrivateKey: String,
 		budpaySecretKey: String,
 		budpayApiEndpoint: String,
 		payvesselApiKey: String,
