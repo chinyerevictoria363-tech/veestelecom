@@ -33,6 +33,9 @@ import PendingTransactionModel from "../Models/PendingTransactionModel.js";
 import { Paginator } from "../Middlewares/Paginator.js";
 import { AccountLinkingDebit } from "./UserController.js";
 import EnvAlt from "../Models/EnvAlt.js";
+import { nonceStr, removeUndefined } from "../Utils/misc.js";
+import { generateSignature } from "../Utils/generate-signature.js";
+import { verifySignature } from "../Utils/verify-signature.js";
 
 export const delay = (t, val) =>
 	new Promise(resolve => setTimeout(resolve, t, val));
@@ -285,6 +288,9 @@ export const getWalletFunding = async (req, res) => {
 			"flutterwave",
 			"manual",
 			"paystack",
+			"payvessel",
+			"palmpay",
+			"billstack",
 			"transfer",
 		];
 
@@ -5941,6 +5947,20 @@ export const getWalletProviderStat = async (req, res) => {
 					provider: "payvessel",
 				},
 			},
+			mFindPalmpay = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "palmpay",
+				},
+			},
+			mFindBillstack = {
+				$match: {
+					domain: "live",
+					action: "approved",
+					provider: "billstack",
+				},
+			},
 			mFindManual = {
 				$match: {
 					domain: "live",
@@ -5963,6 +5983,12 @@ export const getWalletProviderStat = async (req, res) => {
 			find1Pv = [mFindPayvessel, ...nFind],
 			find2Pv = [mFindPayvessel, ...nFindDaily],
 			find3Pv = [mFindPayvessel, ...nFindWeekly],
+			find1Pp = [mFindPalmpay, ...nFind],
+			find2Pp = [mFindPalmpay, ...nFindDaily],
+			find3Pp = [mFindPalmpay, ...nFindWeekly],
+			find1Bs = [mFindBillstack, ...nFind],
+			find2Bs = [mFindBillstack, ...nFindDaily],
+			find3Bs = [mFindBillstack, ...nFindWeekly],
 			find1I = [mFindManual, ...nFind],
 			find2I = [mFindManual, ...nFindDaily],
 			find3I = [mFindManual, ...nFindWeekly];
@@ -5982,6 +6008,12 @@ export const getWalletProviderStat = async (req, res) => {
 			dash1Payvessel = await PendingHistoryModel.aggregate(find1Pv),
 			dash2Payvessel = await PendingHistoryModel.aggregate(find2Pv),
 			dash3Payvessel = await PendingHistoryModel.aggregate(find3Pv),
+			dash1Palmpay = await PendingHistoryModel.aggregate(find1Pp),
+			dash2Palmpay = await PendingHistoryModel.aggregate(find2Pp),
+			dash3Palmpay = await PendingHistoryModel.aggregate(find3Pp),
+			dash1Billstack = await PendingHistoryModel.aggregate(find1Bs),
+			dash2Billstack = await PendingHistoryModel.aggregate(find2Bs),
+			dash3Billstack = await PendingHistoryModel.aggregate(find3Bs),
 			dash1Manual = await PendingHistoryModel.aggregate(find1I),
 			dash2Manual = await PendingHistoryModel.aggregate(find2I),
 			dash3Manual = await PendingHistoryModel.aggregate(find3I);
@@ -6016,6 +6048,16 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.month?.toString() === m?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPalmpayMonthly = dash1Palmpay?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBillstackMonthly = dash1Billstack?.find(
+				item =>
+					item?._id?.month?.toString() === m?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualMonthly = dash1Manual?.find(
 				item =>
 					item?._id?.month?.toString() === m?.toString() &&
@@ -6037,6 +6079,10 @@ export const getWalletProviderStat = async (req, res) => {
 				budpayTotal: findBudpayMonthly?.total ? findBudpayMonthly?.total : 0,
 				payvesselCount: findPayvesselMonthly?.count || 0,
 				payvesselTotal: findPayvesselMonthly?.total || 0,
+				palmpayCount: findPalmpayMonthly?.count || 0,
+				palmpayTotal: findPalmpayMonthly?.total || 0,
+				billstackCount: findBillstackMonthly?.count || 0,
+				billstackTotal: findBillstackMonthly?.total || 0,
 				manualCount: findManualMonthly?.count ? findManualMonthly?.count : 0,
 				manualTotal: findManualMonthly?.total ? findManualMonthly?.total : 0,
 			});
@@ -6067,6 +6113,16 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.week?.toString() === w?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPalmpayWeekly = dash3Palmpay?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBillstackWeekly = dash3Billstack?.find(
+				item =>
+					item?._id?.week?.toString() === w?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualWeekly = dash3Manual?.find(
 				item =>
 					item?._id?.week?.toString() === w?.toString() &&
@@ -6091,6 +6147,14 @@ export const getWalletProviderStat = async (req, res) => {
 					: 0,
 				payvesselTotal: findPayvesselWeekly?.total
 					? findPayvesselWeekly?.total
+					: 0,
+				palmpayCount: findPalmpayWeekly?.count ? findPalmpayWeekly?.count : 0,
+				palmpayTotal: findPalmpayWeekly?.total ? findPalmpayWeekly?.total : 0,
+				billstackCount: findBillstackWeekly?.count
+					? findBillstackWeekly?.count
+					: 0,
+				billstackTotal: findBillstackWeekly?.total
+					? findBillstackWeekly?.total
 					: 0,
 				manualCount: findManualWeekly?.count ? findManualWeekly?.count : 0,
 				manualTotal: findManualWeekly?.total ? findManualWeekly?.total : 0,
@@ -6122,6 +6186,16 @@ export const getWalletProviderStat = async (req, res) => {
 					item?._id?.day?.toString() === d?.toString() &&
 					item?._id?.year?.toString() === year
 			);
+			let findPalmpayDaily = dash2Palmpay?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
+			let findBillstackDaily = dash2Billstack?.find(
+				item =>
+					item?._id?.day?.toString() === d?.toString() &&
+					item?._id?.year?.toString() === year
+			);
 			let findManualDaily = dash2Manual?.find(
 				item =>
 					item?._id?.day?.toString() === d?.toString() &&
@@ -6142,6 +6216,14 @@ export const getWalletProviderStat = async (req, res) => {
 					: 0,
 				payvesselTotal: findPayvesselDaily?.total
 					? findPayvesselDaily?.total
+					: 0,
+				palmpayCount: findPalmpayDaily?.count ? findPalmpayDaily?.count : 0,
+				palmpayTotal: findPalmpayDaily?.total ? findPalmpayDaily?.total : 0,
+				billstackCount: findBillstackDaily?.count
+					? findBillstackDaily?.count
+					: 0,
+				billstackTotal: findBillstackDaily?.total
+					? findBillstackDaily?.total
 					: 0,
 				manualCount: findManualDaily?.count ? findManualDaily?.count : 0,
 				manualTotal: findManualDaily?.total ? findManualDaily?.total : 0,
@@ -8693,31 +8775,29 @@ export const WebhookLinkBillStack = async (req, res) => {
 	}
 };
 
-function generateSignature(params, secretKey) {
-	// Step 1: Sort the parameters alphabetically by their keys
-	const sortedKeys = Object.keys(params).sort();
+// function generateSignature(params, secretKey) {
+// 	// Step 1: Sort the parameters alphabetically by their keys
+// 	const sortedKeys = Object.keys(params).sort();
 
-	// Step 2: Create a string by concatenating the key-value pairs
-	let baseString = "";
-	sortedKeys.forEach(key => {
-		baseString += `${key}=${params[key]}&`;
-	});
+// 	// Step 2: Create a string by concatenating the key-value pairs
+// 	let baseString = "";
+// 	sortedKeys.forEach(key => {
+// 		baseString += `${key}=${params[key]}&`;
+// 	});
 
-	// Step 3: Append the secret key to the string
-	baseString += `key=${secretKey}`;
+// 	// Step 3: Append the secret key to the string
+// 	baseString += `key=${secretKey}`;
 
-	// Step 4: Generate the MD5 hash of the string
-	const hash = crypto.createHash("md5");
-	hash.update(baseString);
-	const signature = hash.digest("hex").toUpperCase(); // PalmPay requires the signature in uppercase
+// 	// Step 4: Generate the MD5 hash of the string
+// 	const hash = crypto.createHash("md5");
+// 	hash.update(baseString);
+// 	const signature = hash.digest("hex").toUpperCase(); // PalmPay requires the signature in uppercase
 
-	return signature;
-}
+// 	return signature;
+// }
 
 export const generatePalmpayVirtualAccount = async (req, res) => {
 	try {
-		let { firstName, lastName, email, telephone } = req.body;
-
 		if (req?.userDomain === "test")
 			return ErrorResponse(
 				res,
@@ -8726,23 +8806,31 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 				"domain"
 			);
 
-		// var wallet = await WalletModel.findOne({ user: req?.user?._id }),
-		// 	findUser = await UserModel.findById(req?.user?._id);
+		var wallet = await WalletModel.findOne({ user: req?.user?._id }),
+			findUser = await UserModel.findById(req?.user?._id);
 
-		// if (!findUser?.bvnNumber)
-		// 	return ErrorResponse(
-		// 		res,
-		// 		400,
-		// 		"Please update your profile BVN Number to proceed",
-		// 		"bvnNumber"
-		// 	);
+		if (!findUser?.bvnNumber)
+			return ErrorResponse(
+				res,
+				400,
+				"Please update your profile BVN Number to proceed",
+				"bvnNumber"
+			);
 		var reverseConvertBVN;
-		// if (findUser?.bvnNumber)
-		// 	reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
-		// 		"binary"
-		// 	);
+		if (findUser?.bvnNumber)
+			reverseConvertBVN = Buffer.from(findUser?.bvnNumber, "base64").toString(
+				"binary"
+			);
 
-		// if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
+
+		if (wallet?.palmpayAccount)
+			return ErrorResponse(
+				res,
+				404,
+				"Linked Virtual Account generated already",
+				"wallet"
+			);
 
 		let envAltMain = await EnvAlt.find({}),
 			envAlt = envAltMain[0];
@@ -8768,25 +8856,33 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			);
 
 		let data = {
-			accountReference: telephone,
-			// accountReference: wallet?.wallet_id,
-			email,
+			// accountReference: telephone,
+			accountReference: wallet?.wallet_id,
+			email: req?.user?.email,
 			identityType: "personal",
-			virtualAccountName: `${firstName || ""} ${lastName || ""}`,
-			customerName: `${firstName || ""} ${lastName || ""}`,
+			virtualAccountName: `${req?.user?.firstName || ""} ${
+				req?.user?.lastName || ""
+			}`,
+			customerName: `${req?.user?.firstName || ""} ${
+				req?.user?.lastName || ""
+			}`,
 			status: "Enabled",
 			version: "V2.0",
 			requestTime: Date.now(),
-			nonceStr: getUniquePasscode(32, "a"),
+			nonceStr,
 		};
 
-		reverseConvertBVN = getUniquePasscode(11);
-		
+		// reverseConvertBVN = getUniquePasscode(11);
+
 		if (reverseConvertBVN) {
 			data.licenseNumber = reverseConvertBVN;
 		}
 
-		let Signature = generateSignature(data, billerPrivateKey);
+		let newData = removeUndefined(data);
+
+		const { signature } = generateSignature(newData, billerPrivateKey);
+
+		// let Signature = generateSignature(data, billerPrivateKey);
 
 		if (data?.licenseNumber) {
 			try {
@@ -8799,25 +8895,43 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 						headers: {
 							"Authorization": `Bearer ${billerKey}`,
 							"Content-Type": "application/json",
-							"Signature": Signature,
+							"Signature": signature,
 							"countryCode": "NG",
 						},
 					}
 				);
-				let newPay = resPalmPay.data?.data || resPalmPay.data;
+				let newPay = resPalmPay.data?.data || resPalmPay.data,
+					resPalm = resPalmPay?.data;
 
 				console.log({
 					resPalm: newPay,
-					Signature,
+					signature,
 					// user: req?.user,
 				});
-				// if (newPay?.respCode === "00000000") {
-				// } else {
-				// 	return ErrorResponse(res, 400, newPay?.respMsg, "palmpay");
-				// }
+				if (resPalm?.respCode === "00000000") {
+					await WalletModel.findOneAndUpdate(
+						{ user: req?.user?._id },
+						{
+							palmpayAccount: {
+								virtualAccountName: newPay?.virtualAccountName,
+								virtualAccountNo: newPay?.virtualAccountNo,
+								identityType: newPay?.identityType,
+								accountReference: newPay?.accountReference,
+								customerName: newPay?.customerName,
+								status: newPay?.status,
+								bankName: "Palmpay",
+								createdAt: new Date(),
+								updatedAt: new Date(),
+								provider: "palmpay",
+							},
+						}
+					);
+				} else {
+					return ErrorResponse(res, 400, resPalm?.respMsg, "palmpay");
+				}
 			} catch (error) {
 				console.log({ error: error.message });
-				console.log({ errorAPIBillStack: error.response?.data });
+				console.log({ errorAPIPalmpay: error.response?.data });
 				return ErrorResponse(
 					res,
 					400,
@@ -8826,22 +8940,161 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 						: error?.message
 				);
 			}
-
-			// await WalletModel.findOneAndUpdate(
-			// 	{ user: req?.user?._id },
-			// 	{ billstackAccount: newResolution }
-			// );
 		}
 
 		res.status(201).json({
 			msg: `Virtual account successfully generated`,
-			data: resPalmPay?.data || null,
-			Signature,
-			data2: data,
-			// environ: process.env.NODE_ENV,
-			key: process.env.PALMPAY_APP_ID,
-			// env: process.env,
+			data: resPalmPay?.data?.data || resPalmPay?.data || null,
+			// signature,
+			// data2: data,
+			// data3: newData,
+			// // environ: process.env.NODE_ENV,
+			// key: process.env.PALMPAY_APP_ID,
+			// // env: process.env,
 		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const WebhookLinkPalmpay = async (req, res) => {
+	try {
+		let envAltMain = await EnvAlt.find({}),
+			envAlt = envAltMain[0];
+		var tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "palmpay", $options: "i" },
+			}),
+			billerKey =
+				tokenBiller?.apiKey ||
+				envAlt?.palmpayAppId ||
+				process.env?.PALMPAY_APP_ID,
+			billerPrivateKey =
+				tokenBiller?.secondApiKey ||
+				envAlt?.palmpayPrivateKey ||
+				process.env.PALMPAY_PRIVATE_KEY,
+			billerPublicKey =
+				tokenBiller?.thirdApiKey ||
+				envAlt?.palmpayPublicKey ||
+				process.env.PALMPAY_PUBLIC_KEY;
+
+		if (!billerKey)
+			return ErrorResponse(
+				res,
+				400,
+				"This service is currently not available, please try again later",
+				"palmpay"
+			);
+
+		const { isVerified } = verifySignature(req?.body, billerPublicKey);
+
+		if (!isVerified) {
+			console.log(
+				`Verification error | Invalid signature: order no-${body.orderNo} virtualAccount: ${body.virtualAccountNo}-${body.virtualAccountNo} payer: ${body.payerAccountName}`
+			);
+			return res.status(400).json({
+				error: [{ msg: `Invalid signature`, path: "signature" }],
+			});
+		}
+
+		let payload = req?.body;
+		console.log(
+			{
+				payload,
+				headers: req?.headers,
+			},
+			"webhook"
+		);
+
+		const data = payload;
+		const settlementAmount = Number(data?.orderAmount / 100);
+		const reference = data?.orderNo;
+		const description = data?.orderDescription;
+
+		var usecase = await UseCaseModel.find();
+
+		var walletId = await WalletModel.findOne({
+				"palmpayAccount.virtualAccountNo": payload?.virtualAccountNo,
+			}),
+			mainAmount = settlementAmount,
+			fundCharge = 0;
+
+		let userFind = await UserModel.findOne({
+			_id: walletId?.user,
+		});
+
+		console.log({ user: userFind?.email }, "palmpay");
+
+		let findPender = await PendingHistoryModel?.findOne({
+			"data.orderNo": reference,
+		});
+
+		if (!findPender && walletId && userFind) {
+			var newWallet = new WalletHistory({
+				user: walletId?.user,
+				prevBalance: walletId?.available,
+				balance: walletId?.available + Number(mainAmount),
+				type: "credit",
+				title: "wallet",
+				usage: "wallet",
+				description: `Linked Account Funding(Palmpay): ${
+					description || "virtual"
+				}`,
+				data,
+				amount: Number(mainAmount),
+				item_id: reference,
+				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
+				statusText:
+					usecase?.[0]?.autoFund !== "enable" ? "pending" : "successful",
+			});
+			await newWallet?.save();
+			if (usecase?.[0]?.autoFund === "enable") {
+				await WalletModel.findOneAndUpdate(
+					{ user: walletId?.user },
+					{
+						$inc: { available: Number(mainAmount) },
+					},
+					{ new: true }
+				);
+			}
+
+			let pender = new PendingHistoryModel({
+				data,
+				user: walletId?.user,
+				amount: mainAmount,
+				statusText: "successful",
+				status: true,
+				type: data?.channel || "virtual",
+				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+				wallet: newWallet,
+				provider: "palmpay",
+				gain: fundCharge || 0,
+				reference,
+			});
+
+			await pender?.save();
+
+			let newNotification = new NotificationModel({
+				user: walletId?.user,
+				title: "Palmpay",
+				recipients: [walletId?.user],
+				message: `Wallet funding of NGN ${numberWithCommas(amount)} from ${
+					body.payerAccountName
+				}`,
+			});
+
+			await newNotification?.save();
+			req.user = userFind;
+
+			await referralSystem(req, res, usecase, mainAmount, "palmpay", "wallet");
+
+			if (walletId?.pending_deficit > 0)
+				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
+		}
+
+		res.json("success");
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

@@ -73,6 +73,7 @@ const WalletSchema = new mongoose.Schema(
 		budpayAccount: { type: Object },
 		payvesselAccount: { type: Object },
 		billstackAccount: { type: Object },
+		palmpayAccount: { type: Object },
 		cgBalance: [{ type: ObjectId, ref: "CgBalance", autopopulate: true }],
 	},
 	{ timestamps: true }

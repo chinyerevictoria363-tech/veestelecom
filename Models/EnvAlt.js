@@ -30,6 +30,7 @@ const EnvAltSchema = new mongoose.Schema(
 		paystackKey: String,
 		palmpayAppId: String,
 		palmpayPrivateKey: String,
+		palmpayPublicKey: String,
 		budpaySecretKey: String,
 		budpayApiEndpoint: String,
 		payvesselApiKey: String,

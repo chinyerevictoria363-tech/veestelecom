@@ -32,6 +32,8 @@
 		"hi-base32": "^0.5.1",
 		"js-sha512": "^0.8.0",
 		"jsonwebtoken": "^9.0.0",
+		"jsrsasign": "^11.1.0",
+		"md5": "^2.3.0",
 		"moment": "^2.29.4",
 		"mongoose": "^6.10.0",
 		"mongoose-autopopulate": "^0.17.1",

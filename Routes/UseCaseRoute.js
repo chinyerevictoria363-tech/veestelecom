@@ -95,6 +95,7 @@ router
 					fundWalletFlutterwave,
 					fundWalletBudpay,
 					fundWalletBudpayCard,
+					fundWalletPalmpay,
 					fundWalletPayvessel,
 					fundWalletPayvesselCard,
 					fundWalletBillStack,
@@ -279,6 +280,17 @@ router
 							{
 								msg: "Request type not valid",
 								param: "fundWalletBudpayCard",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletPalmpay) {
+					caseStudy = "Palmpay visibility option";
+					if (!valueArr?.includes(fundWalletPalmpay))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletPalmpay",
 								suggestions: valueArr,
 							},
 						]);
@@ -722,6 +734,8 @@ router
 						fundWalletBudpay: fundWalletBudpay || newUseCase?.fundWalletBudpay,
 						fundWalletBudpayCard:
 							fundWalletBudpayCard || newUseCase?.fundWalletBudpayCard,
+						fundWalletPalmpay:
+							fundWalletPalmpay || newUseCase?.fundWalletPalmpay,
 						fundWalletPayvessel:
 							fundWalletPayvessel || newUseCase?.fundWalletPayvessel,
 						fundWalletPayvesselCard:

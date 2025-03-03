@@ -45,6 +45,7 @@ import {
 	WebhookBudpay,
 	WebhookFlutterwave,
 	WebhookLinkBillStack,
+	WebhookLinkPalmpay,
 	WebhookLinkPaystack,
 	WebhookLinkPayvessel,
 	WebhookMonnify,
@@ -506,6 +507,8 @@ router.route("/manage-webhook-budpay").post(WebhookBudpay);
 router.route("/manage-webhook-flutterwave").post(WebhookFlutterwave);
 
 router.route("/manage-webhook-payvessel").post(WebhookLinkPayvessel);
+
+router.route("/manage-webhook-palmpay").post(WebhookLinkPalmpay);
 
 router.route("/manage-webhook-billstack").post(WebhookLinkBillStack);
 

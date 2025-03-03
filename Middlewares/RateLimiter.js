@@ -92,24 +92,7 @@ const mainTimeChecker = () => {
 
 // Middleware to restrict access based on time
 const timeRestrictionMiddleware = (req, res, next) => {
-	if (mainTimeChecker()) {
-		// 10PM - 6AM Nigerian time
-		return ErrorResponse(
-			res,
-			403,
-			`Request could not be completed at the moment, please try again later`,
-			"request"
-		);
-
-		// res.status(403).json({ message: "Access to this endpoint is restricted between 10 PM and 6 AM Nigerian time." });
-	}
-
-	next(); // Allow request if outside restricted time
-};
-
-// Middleware to restrict access based on time
-const timeRestrictionMiddlewareAdmin = (req, res, next) => {
-	if (req?.user?.isAdmin) {
+	if (!["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME))
 		if (mainTimeChecker()) {
 			// 10PM - 6AM Nigerian time
 			return ErrorResponse(
@@ -121,7 +104,26 @@ const timeRestrictionMiddlewareAdmin = (req, res, next) => {
 
 			// res.status(403).json({ message: "Access to this endpoint is restricted between 10 PM and 6 AM Nigerian time." });
 		}
-	}
+
+	next(); // Allow request if outside restricted time
+};
+
+// Middleware to restrict access based on time
+const timeRestrictionMiddlewareAdmin = (req, res, next) => {
+	if (!["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME))
+		if (req?.user?.isAdmin) {
+			if (mainTimeChecker()) {
+				// 10PM - 6AM Nigerian time
+				return ErrorResponse(
+					res,
+					403,
+					`Request could not be completed at the moment, please try again later`,
+					"request"
+				);
+
+				// res.status(403).json({ message: "Access to this endpoint is restricted between 10 PM and 6 AM Nigerian time." });
+			}
+		}
 	next(); // Allow request if outside restricted time
 };
 
