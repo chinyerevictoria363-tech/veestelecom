@@ -1055,7 +1055,7 @@ export const addWallet = async (req, res) => {
 				},
 			]);
 
-		if (process.env.NODE_ENV === "production")
+		if (process.env.MY_ENV === "production")
 			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
 				return ErrorResponse(
 					res,
@@ -1104,7 +1104,7 @@ export const addWallet = async (req, res) => {
 			findUser = await UserModel?.findById(findUse?.user);
 		}
 
-		if (process.env.NODE_ENV === "production")
+		if (process.env.MY_ENV === "production")
 			if (findUser?.email === "ifeoluwabk4ever@gmail.com")
 				return ErrorResponse(
 					res,
@@ -1305,7 +1305,7 @@ export const transferFund = async (req, res) => {
 				},
 			]);
 
-		if (process.env.NODE_ENV === "production")
+		if (process.env.MY_ENV === "production")
 			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
 				return ErrorResponse(
 					res,
@@ -1357,7 +1357,7 @@ export const transferFund = async (req, res) => {
 			findUser = await UserModel?.findById(findUse?.user);
 		}
 
-		if (process.env.NODE_ENV === "production")
+		if (process.env.MY_ENV === "production")
 			if (findUser?.email === "ifeoluwabk4ever@gmail.com")
 				return ErrorResponse(
 					res,

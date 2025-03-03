@@ -1476,14 +1476,14 @@ export const resetPasswordUser = async (req, res) => {
 		if (!userData)
 			return ErrorResponse(res, 404, "User does not exist", "email");
 
-			if (process.env.NODE_ENV === "production")
-				if (userData?.email === "ifeoluwabk4ever@gmail.com")
-					return ErrorResponse(
-						res,
-						404,
-						"Request could not be completed at the moment, please try again later",
-						"request"
-					);
+		if (process.env.MY_ENV === "production")
+			if (userData?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (userData?.isAdmin)
 			if (mainTimeChecker())
@@ -2913,14 +2913,14 @@ export const updatePassword = async (req, res) => {
 		let { oldPassword, newPassword } = req.body;
 		let userData = await UserModel.findById(req?.user?._id);
 
-			if (process.env.NODE_ENV === "production")
-		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.MY_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(oldPassword, userData.password);
 		let errArr = [];
@@ -4013,14 +4013,14 @@ export const initiate2FASetup = async (req, res) => {
 				"is2FAEnabled"
 			);
 
-			if (process.env.NODE_ENV === "production")
-		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.MY_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		let base32_secret = "",
 			qr = "";
@@ -4195,14 +4195,14 @@ export const enable2FASetup = async (req, res) => {
 
 		let { token, image, name } = req.body;
 
-			if (process.env.NODE_ENV === "production")
-		if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-			return ErrorResponse(
-				res,
-				404,
-				"Request could not be completed at the moment, please try again later",
-				"request"
-			);
+		if (process.env.MY_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (!req?.user?.is2FASecret)
 			return ErrorResponse(
@@ -4432,14 +4432,14 @@ export const disable2FASetup = async (req, res) => {
 				"2FA type is authenticator, you cannot send comfirmation code on this channel, please check your authenticator app to disable 2FA",
 				"is2FAType"
 			);
-			if (process.env.NODE_ENV === "production")
-				if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
-					return ErrorResponse(
-						res,
-						404,
-						"Request could not be completed at the moment, please try again later",
-						"request"
-					);
+		if (process.env.MY_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 		let base32_secret = "",
 			qr = "";
 
