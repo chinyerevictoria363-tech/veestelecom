@@ -46,6 +46,7 @@ jobs:
             cd ${{ secrets.TEETOP_API }} &&
             git remote set-url origin ${{ secrets.REPO_URL }} &&
             git pull &&
+            sudo systemctl restart mongod &&
             npm install --f &&
             pm2 restart teetop-api &&
             echo 'Code Deployed Successfully!'
