@@ -8888,7 +8888,7 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			try {
 				var resPalmPay = await axios.post(
 					`https://open-gw-${
-						process.env.NODE_ENV !== "production" ? "daily" : "prod"
+						process.env.MY_ENV !== "production" ? "daily" : "prod"
 					}.palmpay-inc.com/api/v2/virtual/account/label/create`,
 					data,
 					{
