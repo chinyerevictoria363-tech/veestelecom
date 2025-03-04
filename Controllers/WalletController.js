@@ -8738,8 +8738,12 @@ export const WebhookLinkBillStack = async (req, res) => {
 			_id: walletId?.user,
 		});
 		console.log({ user: userFind?.email }, "billstack");
+		function getRemainingAmount(amountPaid) {
+			const feePercentage = 0.005; // 0.5% fee
+			return amountPaid * (1 - feePercentage);
+		}
 		var usecase = await UseCaseModel.find(),
-			mainAmount = settlementAmount,
+			mainAmount = getRemainingAmount(settlementAmount),
 			fundCharge = 0;
 
 		let findPender = await PendingHistoryModel?.findOne({
