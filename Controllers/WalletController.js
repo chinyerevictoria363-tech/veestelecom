@@ -8739,8 +8739,18 @@ export const WebhookLinkBillStack = async (req, res) => {
 		});
 		console.log({ user: userFind?.email }, "billstack");
 		function getRemainingAmount(amountPaid) {
+			// const feePercentage = 0.005; // 0.5% fee
+			// return amountPaid * (1 - feePercentage);
+
 			const feePercentage = 0.005; // 0.5% fee
-			return amountPaid * (1 - feePercentage);
+			let fee = amountPaid * feePercentage;
+
+			// Cap the fee at 50
+			if (fee > 50) {
+				fee = 50;
+			}
+
+			return amountPaid - fee;
 		}
 		var usecase = await UseCaseModel.find(),
 			mainAmount = getRemainingAmount(settlementAmount),
