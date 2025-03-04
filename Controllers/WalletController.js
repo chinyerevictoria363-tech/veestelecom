@@ -8695,6 +8695,25 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 	}
 };
 
+function getRemainingAmount(amountPaid, percentage, capped) {
+	// const feePercentage = 0.005; // 0.5% fee
+	// return amountPaid * (1 - feePercentage);
+
+	let feePercentage = 0.005; // 0.5% fee
+	if (percentage) feePercentage = percentage / 100;
+	let fee = amountPaid * feePercentage;
+
+	// Cap the fee at 50
+	let cap = 50;
+	if (capped) cap = capped;
+
+	if (fee > cap) {
+		fee = cap;
+	}
+
+	return amountPaid - fee;
+}
+
 export const WebhookLinkBillStack = async (req, res) => {
 	try {
 		let envAltMain = await EnvAlt.find({}),
@@ -8738,20 +8757,6 @@ export const WebhookLinkBillStack = async (req, res) => {
 			_id: walletId?.user,
 		});
 		console.log({ user: userFind?.email }, "billstack");
-		function getRemainingAmount(amountPaid) {
-			// const feePercentage = 0.005; // 0.5% fee
-			// return amountPaid * (1 - feePercentage);
-
-			const feePercentage = 0.005; // 0.5% fee
-			let fee = amountPaid * feePercentage;
-
-			// Cap the fee at 50
-			if (fee > 50) {
-				fee = 50;
-			}
-
-			return amountPaid - fee;
-		}
 		var usecase = await UseCaseModel.find(),
 			mainAmount = getRemainingAmount(settlementAmount),
 			fundCharge = 0;
@@ -8942,12 +8947,12 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			data.licenseNumber = reverseConvertBVN;
 		}
 
-		console.log({ data });
+		// console.log({ data });
 		let newData = removeUndefined(data);
-		console.log({ newData });
+		// console.log({ newData });
 
 		const { signature } = generateSignature(newData, billerPrivateKey);
-		console.log({ signature, billerPrivateKey });
+		// console.log({ signature, billerPrivateKey });
 
 		// let Signature = generateSignature(data, billerPrivateKey);
 
@@ -9012,12 +9017,6 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 		res.status(201).json({
 			msg: `Virtual account successfully generated`,
 			data: resPalmPay?.data?.data || resPalmPay?.data || null,
-			// signature,
-			// data2: data,
-			// data3: newData,
-			// // environ: process.env.NODE_ENV,
-			// key: process.env.PALMPAY_APP_ID,
-			// // env: process.env,
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -9085,7 +9084,7 @@ export const WebhookLinkPalmpay = async (req, res) => {
 		var walletId = await WalletModel.findOne({
 				"palmpayAccount.virtualAccountNo": payload?.virtualAccountNo,
 			}),
-			mainAmount = settlementAmount,
+			mainAmount = getRemainingAmount(settlementAmount, 0.5, 300),
 			fundCharge = 0;
 
 		let userFind = await UserModel.findOne({
