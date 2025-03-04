@@ -8732,7 +8732,7 @@ export const WebhookLinkBillStack = async (req, res) => {
 		}
 
 		var walletId = await WalletModel.findOne({
-			billstackAccount: { $in: [data?.merchant_reference] },
+			"billstackAccount.references": { $in: [data?.merchant_reference] },
 		});
 		let userFind = await UserModel.findOne({
 			_id: walletId?.user,
@@ -8754,7 +8754,9 @@ export const WebhookLinkBillStack = async (req, res) => {
 				type: "credit",
 				title: "wallet",
 				usage: "wallet",
-				description: `Linked Account Funding: ${description || "virtual"}`,
+				description: `Linked Account Funding(Billstack): ${
+					description || "virtual"
+				}`,
 				data,
 				amount: Number(mainAmount),
 				item_id: reference,
