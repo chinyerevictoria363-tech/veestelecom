@@ -8942,9 +8942,12 @@ export const generatePalmpayVirtualAccount = async (req, res) => {
 			data.licenseNumber = reverseConvertBVN;
 		}
 
+		console.log({ data });
 		let newData = removeUndefined(data);
+		console.log({ newData });
 
 		const { signature } = generateSignature(newData, billerPrivateKey);
+		console.log({ signature, billerPrivateKey });
 
 		// let Signature = generateSignature(data, billerPrivateKey);
 
