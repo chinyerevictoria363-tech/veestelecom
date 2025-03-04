@@ -8549,28 +8549,58 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 						resBill: newBill,
 						element,
 						account: newBill?.account,
+						resBillStack: resBillStack?.data,
 					});
-					if (!newBill?.status) {
+					if (!resBillStack?.data?.status) {
+						let possibleIgnore = [
+							"Mutliple request at a time for same email",
+							`${element} already reserved`,
+							`Cannot reserve ${element} account at the moment.`,
+							`Provider not reachable.`,
+						];
 						if (
-							newBill?.message !== "Mutliple request at a time for same email"
+							!possibleIgnore
+								?.map(it => it?.toLowerCase())
+								?.includes(newBill?.message?.toLowerCase())
 						)
 							return ErrorResponse(res, 400, newBill?.message);
 					}
+					let newRef = [
+							...newResolution?.references,
+							newBill?.reference,
+						]?.filter(it => it),
+						newReturnRef = [...new Set(newRef)];
 					if (newResolution?.account) {
-						let newArray = [...newResolution?.account];
+						let newArray = [...newResolution?.account],
+							newBankArr = [];
 						newBill?.account?.forEach(it => {
-							newArray?.push(it);
+							let findExist = newArray?.find(ic => ic?.bank_id === it?.bank_id);
+							if (!findExist) newArray?.push(it);
 						});
+
+						for (let n = 0; n < newArray.length; n++) {
+							const element = newArray[n];
+							let findExist = newBankArr?.find(
+								ic => ic?.bank_id === element?.bank_id
+							);
+							// console.log({ findExist, element });
+
+							if (!findExist) newBankArr?.push(element);
+						}
+
 						newResolution = {
 							...newResolution,
-							account: newArray,
-							references: [...newResolution?.references, newBill?.reference],
+							account: [
+								...new Map(newBankArr.map(obj => [obj.bank_id, obj])).values(),
+							],
+							// account: [...new Set(newArray)],
+							references: newReturnRef,
 						};
 					} else {
 						newResolution = {
 							...newResolution,
 							...newBill,
-							references: [...newResolution?.references, newBill?.reference],
+							references: newReturnRef,
 						};
 					}
 				} catch (error) {
@@ -8588,15 +8618,33 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 
 			if (newResolution?.account) {
 				let newBillStack = wallet?.billstackAccount;
+				let newRef = [
+						...newResolution?.references,
+						newBillStack?.reference,
+					]?.filter(it => it),
+					newReturnRef = [...new Set(newRef)];
 				if (newBillStack) {
-					let newArray = [...newResolution?.account];
+					let newArray = [...newResolution?.account],
+						newBankArr = [];
 					newBillStack?.account?.forEach(it => {
-						newArray?.push(it);
+						let findExist = newArray?.find(ic => ic?.bank_id === it?.bank_id);
+						if (!findExist) newArray?.push(it);
 					});
+					for (let n = 0; n < newArray.length; n++) {
+						const element = newArray[n];
+						let findExist = newBankArr?.find(
+							ic => ic?.bank_id === element?.bank_id
+						);
+						// console.log({ findExist, element });
+
+						if (!findExist) newBankArr?.push(element);
+					}
 					newResolution = {
 						...newResolution,
-						account: newArray,
-						references: [...newResolution?.references, newBillStack?.reference],
+						account: [
+							...new Map(newBankArr.map(obj => [obj.bank_id, obj])).values(),
+						],
+						references: newReturnRef,
 					};
 				}
 				await WalletModel.findOneAndUpdate(
