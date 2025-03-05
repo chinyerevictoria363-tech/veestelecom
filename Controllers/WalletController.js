@@ -8751,7 +8751,7 @@ export const WebhookLinkBillStack = async (req, res) => {
 		}
 
 		var walletId = await WalletModel.findOne({
-			"billstackAccount.references": { $in: [data?.merchant_reference] },
+			"billstackAccount.references": { $in: [data?.reference] },
 		});
 		let userFind = await UserModel.findOne({
 			_id: walletId?.user,
