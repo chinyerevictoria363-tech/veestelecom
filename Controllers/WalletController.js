@@ -8743,7 +8743,7 @@ export const WebhookLinkBillStack = async (req, res) => {
 
 		const data = payload?.data || payload;
 		const settlementAmount = Number(data?.amount);
-		const reference = data?.reference;
+		const reference = data?.transaction_ref;
 		const description = data?.description || data?.type;
 
 		if (hash !== billstack_signature) {
@@ -8762,7 +8762,7 @@ export const WebhookLinkBillStack = async (req, res) => {
 			fundCharge = 0;
 
 		let findPender = await PendingHistoryModel?.findOne({
-			"data.reference": reference,
+			"data.transaction_ref": reference,
 		});
 
 		if (!findPender && walletId && userFind) {
