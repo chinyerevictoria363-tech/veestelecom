@@ -36,6 +36,9 @@ const EnvAltSchema = new mongoose.Schema(
 		payvesselApiKey: String,
 		payvesselSecretKey: String,
 		payvesselBusinessID: String,
+		paymentpointApiKey: String,
+		paymentpointSecretKey: String,
+		paymentpointBusinessID: String,
 	},
 	{ timestamps: true }
 );

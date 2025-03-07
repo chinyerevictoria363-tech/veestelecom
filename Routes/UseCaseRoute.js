@@ -98,6 +98,7 @@ router
 					fundWalletPalmpay,
 					fundWalletPayvessel,
 					fundWalletPayvesselCard,
+					fundWalletPaymentpoint,
 					fundWalletBillStack,
 					fundWalletBillStackCard,
 					fundWalletCharges,
@@ -291,6 +292,17 @@ router
 							{
 								msg: "Request type not valid",
 								param: "fundWalletPalmpay",
+								suggestions: valueArr,
+							},
+						]);
+				}
+				if (fundWalletPaymentpoint) {
+					caseStudy = "Paymentpoint visibility option";
+					if (!valueArr?.includes(fundWalletPaymentpoint))
+						return ErrorResponse(res, 400, null, null, [
+							{
+								msg: "Request type not valid",
+								param: "fundWalletPaymentpoint",
 								suggestions: valueArr,
 							},
 						]);
@@ -738,6 +750,8 @@ router
 							fundWalletPalmpay || newUseCase?.fundWalletPalmpay,
 						fundWalletPayvessel:
 							fundWalletPayvessel || newUseCase?.fundWalletPayvessel,
+						fundWalletPaymentpoint:
+							fundWalletPaymentpoint || newUseCase?.fundWalletPaymentpoint,
 						fundWalletPayvesselCard:
 							fundWalletPayvesselCard || newUseCase?.fundWalletPayvesselCard,
 						fundWalletBillStack:

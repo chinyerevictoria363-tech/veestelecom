@@ -14,6 +14,7 @@ import {
 	generateBillStackVirtualAccount,
 	generateBudpayVirtualAccount,
 	generatePalmpayVirtualAccount,
+	generatePaymentPointVirtualAccount,
 	generatePayvesselVirtualAccount,
 	generateTransactionReference,
 	generateVirtualAccount,
@@ -46,6 +47,7 @@ import {
 	WebhookFlutterwave,
 	WebhookLinkBillStack,
 	WebhookLinkPalmpay,
+	WebhookLinkPaymentPoint,
 	WebhookLinkPaystack,
 	WebhookLinkPayvessel,
 	WebhookMonnify,
@@ -448,6 +450,17 @@ router
 	);
 
 router
+	.route("/generate-virtual-account-paymentpoint")
+	.post(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		generatePaymentPointVirtualAccount
+	);
+
+router
 	.route("/generate-virtual-account-billstack")
 	.post(
 		UserAuth,
@@ -507,6 +520,8 @@ router.route("/manage-webhook-budpay").post(WebhookBudpay);
 router.route("/manage-webhook-flutterwave").post(WebhookFlutterwave);
 
 router.route("/manage-webhook-payvessel").post(WebhookLinkPayvessel);
+
+router.route("/manage-webhook-paymentpoint").post(WebhookLinkPaymentPoint);
 
 router.route("/manage-webhook-palmpay").post(WebhookLinkPalmpay);
 
