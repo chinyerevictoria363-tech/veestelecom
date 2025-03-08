@@ -8455,7 +8455,7 @@ export const WebhookLinkPayvessel = async (req, res) => {
 				AccountLinkingDebit(req, res, walletId?.pending_deficit, "pender");
 		}
 
-		res.json({ msg: "Viola" });
+		res.json({ message: "success" });
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
