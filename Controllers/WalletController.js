@@ -9343,7 +9343,7 @@ export const WebhookLinkPaymentPoint = async (req, res) => {
 		}
 
 		let userFind = await UserModel.findOne({
-			_id: data?.customer?.email?.toLowerCase(),
+			email: data?.customer?.email?.toLowerCase(),
 		});
 		console.log({ user: userFind?.email }, "paymentpoint");
 		var usecase = await UseCaseModel.find();
