@@ -8330,13 +8330,13 @@ export const WebhookLinkPayvessel = async (req, res) => {
 		const ip_address = req.connection.remoteAddress;
 
 		let hash = crypto
-				.createHmac("sha512", billerKey)
-				.update(JSON.stringify(req.body))
-				.digest("hex"),
-			hash2 = crypto
-				.createHmac("sha256", billerKey)
-				.update(JSON.stringify(req.body))
-				.digest("hex");
+			.createHmac("sha512", billerKey)
+			.update(JSON.stringify(req.body))
+			.digest("hex");
+		// hash2 = crypto
+		// 	.createHmac("sha256", billerKey)
+		// 	.update(JSON.stringify(req.body))
+		// 	.digest("hex");
 		let payload = req?.body;
 		console.log(
 			{
@@ -8345,7 +8345,7 @@ export const WebhookLinkPayvessel = async (req, res) => {
 				// order: payload?.order,
 				// transaction: payload?.transaction,
 				hash,
-				hash2,
+				// hash2,
 				payvessel_signature,
 				// header: req?.header,
 				headers: req?.headers,
@@ -8525,7 +8525,7 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 			data.bvn = reverseConvertBVN;
 		}
 		let possibleAccounts = [
-				"9PSB",
+				// "9PSB",
 				"SAFEHAVEN",
 				"PROVIDUS",
 				"BANKLY",
