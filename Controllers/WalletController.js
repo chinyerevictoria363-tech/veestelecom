@@ -9351,7 +9351,8 @@ export const WebhookLinkPaymentPoint = async (req, res) => {
 		var walletId = await WalletModel.findOne({
 				user: userFind?._id,
 			}),
-			mainAmount = getRemainingAmount(settlementAmount, 0.5, 50),
+			mainAmount = settlementAmount,
+			// mainAmount = getRemainingAmount(settlementAmount, 0.5, 50),
 			fundCharge = 0;
 
 		let findPender = await PendingHistoryModel?.findOne({
