@@ -382,7 +382,7 @@ router
 				let tokenBiller = await BillerModel.findOne({
 						billerId: { $regex: nameType, $options: "i" },
 					}),
-					billerKey = tokenBiller?.secondApiKey || process.env.MCD_KEY;
+					billerKey = tokenBiller?.secondApiKey || process.env.MCD_TOKEN;
 
 				if (!billerKey)
 					return ErrorResponse(
