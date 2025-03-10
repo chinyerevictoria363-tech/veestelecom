@@ -18,6 +18,7 @@ import SettingsModel from "../Models/SettingsModel.js";
 import UseCaseModel from "../Models/UseCaseModel.js";
 
 let router = express.Router();
+
 router
 	.route("/verify")
 	.post(
@@ -353,6 +354,93 @@ router
 				}
 				if (newTransaction)
 					await TransactionModel.findByIdAndDelete(newTransaction?._id);
+				console.log(error.message);
+				return res.status(500).json({
+					error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+				});
+			}
+		}
+	);
+
+router
+	.route("/number-validation")
+	.post(
+		UserAuth,
+		[check("phone", "Phone number is required").isMobilePhone("en-NG")],
+		async (req, res) => {
+			try {
+				let errors = validationResult(req);
+				if (!errors.isEmpty())
+					return res.status(400).json({
+						error: errors.array(),
+					});
+				var { phone } = req?.body;
+
+				let nameType = "mcd",
+					resBuy;
+
+				let tokenBiller = await BillerModel.findOne({
+						billerId: { $regex: nameType, $options: "i" },
+					}),
+					billerKey = tokenBiller?.secondApiKey || process.env.MCD_KEY;
+
+				if (!billerKey)
+					return ErrorResponse(
+						res,
+						400,
+						"Request could not be completed at the moment, please try again later",
+						nameType
+					);
+
+				if (nameType === "mcd") {
+					try {
+						resBuy = await axios.post(
+							`https://reseller.mcd.5starcompany.com.ng/api/v1/validate`,
+							// `https://resellertest.mcd.5starcompany.com.ng/api/v1/validate`,
+							{
+								service: "airtime",
+								provider: "NG",
+								number: phone,
+							},
+							{
+								headers: {
+									Authorization: `Bearer ${billerKey}`,
+								},
+							}
+						);
+						console.log(
+							{ data: resBuy?.data, mainData: resBuy?.data?.data },
+							nameType
+						);
+					} catch (error) {
+						let resErr = error.response?.data;
+						console.log({ errorAPI: resErr }, "number-validation", nameType);
+						let er = resErr?.msg ? resErr?.msg : error?.message;
+						return ErrorResponse(
+							res,
+							400,
+							er === "Server Error"
+								? "Service currently unavailable, try again later"
+								: er,
+							`validation-${nameType}`
+						);
+					}
+				}
+
+				if (req?.userDomain === "live")
+					if (!resBuy)
+						return ErrorResponse(
+							res,
+							400,
+							"Validation could not be completed, please try again later",
+							`validation-${nameType}`
+						);
+
+				res.json({
+					msg: `Number validation validated successfully`,
+					data: resBuy?.data?.data || resBuy?.data || resBuy,
+				});
+			} catch (error) {
 				console.log(error.message);
 				return res.status(500).json({
 					error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
