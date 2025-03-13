@@ -49,6 +49,10 @@ import {
 	updateBiller,
 	getEasyAccessBalance,
 	getUzoBestBalance,
+	getFrankeyConnectBalance,
+	getFrankeyConnectToken,
+	getFrankeyConnectDataPlans,
+	getLegitdatawayBalance,
 } from "../Controllers/BillerController.js";
 import {
 	UserActive,
@@ -428,6 +432,34 @@ router
 router
 	.route("/uzobest/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getUzoBestBalance);
+
+router
+	.route("/frankeyconnect")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getFrankeyConnectDataPlans
+	);
+
+router
+	.route("/frankeyconnect/token")
+	.get(UserAuth, UserActive, UserNonApiAuth, getFrankeyConnectToken);
+
+router
+	.route("/frankeyconnect/balance")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getFrankeyConnectBalance
+	);
+
+router
+	.route("/legitdataway/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, getLegitdatawayBalance);
 
 router
 	.route("/manage-biller-funding")

@@ -28,6 +28,7 @@ const BillerSchema = new mongoose.Schema(
 		thirdApiKey: { type: String, default: "" },
 		email: { type: String, default: "" },
 		password: { type: String, default: "" },
+		token: { type: String },
 	},
 	{ timestamps: true }
 );

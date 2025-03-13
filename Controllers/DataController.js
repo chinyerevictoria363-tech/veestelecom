@@ -306,6 +306,12 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("easyaccess")) {
 			nameType = "easyaccess";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("frankeyconnect")) {
+			nameType = "frankeyconnect";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("legitdataway")) {
+			nameType = "legitdataway";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -317,9 +323,14 @@ export const addDataBundle = async (req, res) => {
 			]);
 
 		if (
-			!["datamesolution", "odisco", "starnuel", "easyaccess"]?.includes(
-				nameType
-			)
+			![
+				"datamesolution",
+				"odisco",
+				"starnuel",
+				"easyaccess",
+				"frankeyconnect",
+				"legitdataway"
+			]?.includes(nameType)
 		)
 			try {
 				var resp = await axios.get(
@@ -351,7 +362,7 @@ export const addDataBundle = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
-					"geodnatechsub"
+					"geodnatechsub",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -737,9 +748,14 @@ export const editDataBundlePrice = async (req, res) => {
 				{ new: true }
 			);
 			if (
-				["datamesolution", "odisco", "starnuel", "easyaccess"]?.includes(
-					findId?.biller?.billerId
-				)
+				[
+					"datamesolution",
+					"odisco",
+					"starnuel",
+					"easyaccess",
+					"frankeyconnect",
+					"legitdataway"
+				]?.includes(findId?.biller?.billerId)
 			) {
 				await DataBundleModel.findByIdAndUpdate(
 					findId?.dataplan,
@@ -765,9 +781,14 @@ export const editDataBundlePrice = async (req, res) => {
 			{ new: true }
 		);
 		if (
-			["datamesolution", "odisco", "starnuel", "easyaccess"]?.includes(
-				findId?.biller?.billerId
-			)
+			[
+				"datamesolution",
+				"odisco",
+				"starnuel",
+				"easyaccess",
+				"frankeyconnect",
+				"legitdataway"
+			]?.includes(findId?.biller?.billerId)
 		) {
 			await DataPriceModel.findByIdAndUpdate(
 				id,
@@ -1264,6 +1285,16 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("easyaccess")) {
 			nameType = "easyaccess";
 		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("frankeyconnect")
+		) {
+			nameType = "frankeyconnect";
+		}
+		if (
+			findPlanId?.biller?.billerId?.toLowerCase()?.includes("legitdataway")
+		) {
+			nameType = "legitdataway";
+		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
@@ -1438,6 +1469,101 @@ export const buyDataBundle = async (req, res) => {
 				]);
 		}
 
+		let frankeyconnectToken;
+		if (nameType === "frankeyconnect") {
+			console.log("here", { headers: req?.headers });
+
+			try {
+				var resp = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/biller/frankeyconnect/token`,
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				);
+				// console.log({ resp: resp?.data });
+
+				frankeyconnectToken = resp?.data?.data || resp?.data;
+			} catch (error) {
+				console.log({ error });
+			}
+
+			try {
+				var resp = await axios.get("https://frankeyconnect.com/api/user", {
+					headers: {
+						Authorization: `Token ${frankeyconnectToken}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message, {
+					nameType,
+					error: error?.response?.data,
+					// config: error?.response,
+				});
+				return res.status(400).json({
+					error: [
+						{
+							msg: error?.response?.data?.message || error.message,
+						},
+					],
+				});
+			}
+
+			if (Number(data?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on frankeyconnect account",
+					},
+				]);
+		}
+		
+		let legitdatawayToken;
+		if (nameType === "legitdataway") {
+			try {
+				var resp = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/biller/legitdataway/balance`,
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				);
+				// console.log({ resp: resp?.data });
+
+				legitdatawayToken = resp?.data?.data || resp?.data;
+			} catch (error) {
+				console.log({ error });
+			}
+
+			if (Number(legitdatawayToken?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on legitdataway account",
+					},
+				]);
+		}
+
 		if (nameType === "easyaccess") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "easyaccess", $options: "i" },
@@ -1585,9 +1711,13 @@ export const buyDataBundle = async (req, res) => {
 		console.log({ envAlt, envAltMain });
 
 		if (
-			["kvdata", "datastation", "gladtidingsdata", "uzobestgsm","geodnatechsub"]?.includes(
-				nameType
-			)
+			[
+				"kvdata",
+				"datastation",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: nameType, $options: "i" },
@@ -2298,7 +2428,7 @@ export const buyDataBundle = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
-					"geodnatechsub"
+					"geodnatechsub",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2697,6 +2827,536 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
+			if (nameType === "frankeyconnect") {
+				try {
+					let dd = {
+						"phone": phone?.toString()?.split(" ")?.join(""),
+						"request-id": item_id,
+						"bypass": false,
+					};
+					// dd.data_plan = 7;
+					dd.data_plan = findPlanId?.providerPlanId;
+					dd.network = findPlanId?.providerNetworkId;
+
+					resBuy = await axios.post(`https://frankeyconnect.com/api/data`, dd, {
+						headers: {
+							Authorization: `Token ${frankeyconnectToken}`,
+						},
+					});
+					dataRes = {
+						code:
+							resBuy?.data?.status === "success"
+								? 200
+								: resBuy?.data?.status === "fail" || !resBuy?.data?.status
+								? 300
+								: 400,
+						reference: resBuy?.data?.reference_no || item_id,
+						msg: resBuy?.data?.message || resBuy?.data?.response,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status === "fail" || !resBuy?.data?.status) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference:
+								resBuy?.data?.reference_no || resBuy?.data?.transId || item_id,
+							statusText: resBuy?.data?.message || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resBuy?.data }, "data", nameType);
+						let er = resBuy?.data?.message?.toString();
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.status === "fail") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							code: resErr?.status === "fail" ? 300 : 400,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.category?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference_no || resErr?.transId || item_id,
+							statusText: resErr?.message
+								? resErr?.message?.toString()
+								: "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.message
+							? resErr?.message?.toString()
+							: error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status === "fail" ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no || resErr?.transId || item_id,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+			
+			if (nameType === "legitdataway") {
+				try {
+					let dd = {
+						"phone": phone?.toString()?.split(" ")?.join(""),
+						"request-id": item_id,
+						"bypass": false,
+					};
+					// dd.data_plan = 7;
+					dd.data_plan = findPlanId?.providerPlanId;
+					dd.network = findPlanId?.providerNetworkId;
+
+					resBuy = await axios.post(`https://legitdataway.com/api/data`, dd, {
+						headers: {
+							Authorization: `Token ${legitdatawayToken?.AccessToken}`,
+						},
+					});
+					dataRes = {
+						code:
+							resBuy?.data?.status === "success"
+								? 200
+								: resBuy?.data?.status === "fail" || !resBuy?.data?.status
+								? 300
+								: 400,
+						reference: resBuy?.data?.transid || item_id,
+						msg: resBuy?.data?.message || resBuy?.data?.response,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status === "fail" || !resBuy?.data?.status) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference:
+								resBuy?.data?.reference_no || resBuy?.data?.transId || item_id,
+							statusText: resBuy?.data?.message || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resBuy?.data }, "data", nameType);
+						let er = resBuy?.data?.message?.toString();
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.status === "fail") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							code: resErr?.status === "fail" ? 300 : 400,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.category?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference_no || resErr?.transId || item_id,
+							statusText: resErr?.message
+								? resErr?.message?.toString()
+								: "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.message
+							? resErr?.message?.toString()
+							: error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status === "fail" ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no || resErr?.transId || item_id,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+
 			if (nameType === "easyaccess") {
 				try {
 					let dd = {
@@ -2731,7 +3391,7 @@ export const buyDataBundle = async (req, res) => {
 					};
 					console.log({ data: resBuy?.data }, nameType);
 
-					if (resBuy?.data?.sucess?.includes("false")) {
+					if (resBuy?.data?.success?.includes("false")) {
 						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
 							findCgWallet = await CgBalanceModel.findOne({
 								user: req?.user?._id,
@@ -5106,6 +5766,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("easyaccess")) {
 			nameType = "easyaccess";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("frankeyconnect")) {
+			nameType = "frankeyconnect";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("legitdataway")) {
+			nameType = "legitdataway";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -5119,9 +5785,14 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		let findCategory = await CategoryModel.findById(findPlan?.category);
 
 		if (
-			!["datamesolution", "odisco", "starnuel", "easyaccess"]?.includes(
-				findBiller?.billerId
-			)
+			![
+				"datamesolution",
+				"odisco",
+				"starnuel",
+				"easyaccess",
+				"frankeyconnect",
+				"legitdataway"
+			]?.includes(findBiller?.billerId)
 		)
 			try {
 				var resp = await axios.get(
@@ -5153,7 +5824,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"kvdata",
 					"gladtidingsdata",
 					"uzobestgsm",
-					"geodnatechsub"
+					"geodnatechsub",
 				]?.includes(nameType)
 					? data?.all
 					: data;

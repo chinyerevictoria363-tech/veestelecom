@@ -4194,3 +4194,292 @@ export const getUzoBestBalance = async (req, res) => {
 		});
 	}
 };
+
+export const getFrankeyConnectToken = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "frankeyconnect", $options: "i" },
+			}),
+			existingToken = tokenBiller?.token,
+			canUseToken = false;
+		// console.log({ tokenBiller });
+
+		// Your email and password
+		const email = tokenBiller?.email || process.env.FRANKEYCONNECT_EMAIL;
+		const password =
+			tokenBiller?.password || process.env.FRANKEYCONNECT_PASSWORD;
+
+		// Encode to Base64
+		const token = Buffer.from(`${email}:${password}`, "utf-8").toString(
+			"base64"
+		);
+
+		console.log({
+			encoding: token,
+			decoding: Buffer.from(token, "base64").toString("utf-8"),
+		});
+		if (existingToken) {
+			try {
+				var resp = await axios.get("https://frankeyconnect.com/api/user", {
+					headers: {
+						Authorization: `Token ${existingToken}`,
+					},
+				});
+
+				var userDetails = resp?.data?.data ? resp?.data?.data : resp?.data;
+				console.log({ userDetails });
+				canUseToken = true;
+			} catch (error) {
+				console.log(error.message, {
+					nameType,
+					error: error?.response?.data,
+					// config: error?.response,
+				});
+			}
+		}
+
+		if (!canUseToken)
+			try {
+				var resp = await axios.get("https://frankeyconnect.com/api/get-token", {
+					headers: {
+						Authorization: `Basic ${token}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+				await BillerModel.findByIdAndUpdate(tokenBiller?._id, {
+					token: data?.AccessToken,
+				});
+				console.log({ newToken: data });
+
+				// frankeyconnectToken = data;
+			} catch (error) {
+				console.log(error.message, {
+					nameType,
+					error: error?.response?.data,
+					// config: error?.response,
+				});
+				return res.status(400).json({
+					error: [
+						{
+							msg: error?.response?.data?.message || error.message,
+						},
+					],
+				});
+			}
+
+		res.json({
+			msg: "Frankeyconnect Token retrieved successfully",
+			data: canUseToken ? existingToken : data?.AccessToken,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getFrankeyConnectBalance = async (req, res) => {
+	try {
+		try {
+			var resp = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/biller/frankeyconnect/token`,
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				),
+				tokenData = resp?.data?.data || resp?.data;
+		} catch (error) {
+			console.log({ error });
+		}
+
+		try {
+			var resp = await axios.get("https://frankeyconnect.com/api/user", {
+				headers: {
+					Authorization: `Token ${tokenData}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "frankeyconnect",
+				error: error?.response?.data,
+				// config: error?.response,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		res.json({
+			msg: "Frankeyconnect balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getFrankeyConnectDataPlans = async (req, res) => {
+	try {
+		try {
+			var resp = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/biller/frankeyconnect/token`,
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				),
+				tokenData = resp?.data?.data || resp?.data;
+		} catch (error) {
+			console.log({ error });
+		}
+
+		console.log({ tokenData });
+
+		try {
+			var resp = await axios.get(
+				// `https://frankeyconnect.com/api/get-data-plans`,
+				`https://frankeyconnect.com/api/get-data-plans?network=1&type=SME`,
+				{
+					headers: {
+						Authorization: `Token ${tokenData}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "frankeyconnect",
+				error: error?.response?.data,
+				config: error?.response?.data?.errors?.network,
+				config2: error?.response?.data?.errors?.type,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		console.log({ data });
+
+		res.json({
+			msg: "Frankeyconnect data plans retrieved successfully",
+			data: [
+				...data?.map(item => {
+					return {
+						...item,
+						networkId:
+							item?.network === "MTN"
+								? 1
+								: item?.network === "GLO"
+								? 3
+								: item?.network === "AIRTEL"
+								? 2
+								: item?.network === "9MOBILE"
+								? 4
+								: "",
+						planId: item?.id,
+					};
+				}),
+			],
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getLegitdatawayBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "legitdataway", $options: "i" },
+		});
+		// console.log({ tokenBiller });
+
+		// Your email and password
+		const email = tokenBiller?.email || process.env.LEGITDATAWAY_EMAIL;
+		const password = tokenBiller?.password || process.env.LEGITDATAWAY_PASSWORD;
+
+		// Encode to Base64
+		const token = Buffer.from(`${email}:${password}`, "utf-8").toString(
+			"base64"
+		);
+
+		console.log({
+			encoding: token,
+			decoding: Buffer.from(token, "base64").toString("utf-8"),
+		});
+
+		try {
+			var resp = await axios.post(
+				"https://legitdataway.com/api/user",
+				{},
+				{
+					headers: {
+						Authorization: `Basic ${token}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			// await BillerModel.findByIdAndUpdate(tokenBiller?._id, {
+			// 	token: data?.AccessToken,
+			// });
+			console.log({ newToken: data });
+
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "legitdataway",
+				error: error?.response?.data,
+				// config: error?.response,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		res.json({
+			msg: "Legitdataway Token retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
