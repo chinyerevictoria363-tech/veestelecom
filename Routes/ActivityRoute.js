@@ -38,7 +38,7 @@ export let deleteAllFunc = async () => {
 		await TransactionModel.deleteMany(find2);
 		if (
 			![
-				"Kemtech Enterprises",
+				// "Kemtech Enterprises",
 				"Mel Data Services",
 				"Vickybest Telecom",
 				"Yema Telecom",
@@ -104,44 +104,36 @@ export let deleteAllFuncWeekly = async () => {
 			{ transactions: findTrans },
 			{ login: findLogin }
 		);
-		// if (
-		// 	["Teetop Digitals", "TEETOP DIGITALS", "Vickybest Telecom"]?.includes(
-		// 		process.env.AGENT_ACCOUNT_NAME
-		// 	)
-		// ) {
-		// 	let today = moment(moment().subtract(2, "months"));
-		// 	let date = today.toISOString();
-		// 	let find = {
-		// 			createdAt: {
-		// 				$lte: date,
-		// 			},
-		// 		},
-		// 		findWallet2,
-		// 		findTrans2;
-		// 	await TransactionModel.deleteMany({ ...find, code: { $nin: [400] } });
-		// 	if (
-		// 		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-		// 			process?.env?.AGENT_ACCOUNT_NAME
-		// 		)
-		// 	) {
-		// 		findTrans2 = await TransactionModel.find({
-		// 			...find,
-		// 			code: { $nin: [400] },
-		// 		});
-		// 		await WalletHistory.deleteMany({
-		// 			...find,
-		// 			transaction: { $in: findTrans2?.map(it => it?._id) },
-		// 		});
-		// 		findWallet2 = await WalletHistory.find({
-		// 			...find,
-		// 			transaction: { $in: findTrans2?.map(it => it?._id) },
-		// 		})?.countDocuments();
-		// 	}
-		// 	console.log("Done", {
-		// 		transactions: findTrans2?.length,
-		// 		wallet: findWallet2,
-		// 	});
-		// }
+		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME)) {
+			let today = moment(moment().subtract(2, "months"));
+			let date = today.toISOString();
+			let find = {
+					createdAt: {
+						$lte: date,
+					},
+				},
+				findWallet2,
+				findTrans2;
+			await TransactionModel.deleteMany({ ...find, code: { $nin: [400] } });
+			if (["Kemtech Enterprises"]?.includes(process?.env?.AGENT_ACCOUNT_NAME)) {
+				findTrans2 = await TransactionModel.find({
+					...find,
+					code: { $nin: [400] },
+				});
+				await WalletHistory.deleteMany({
+					...find,
+					transaction: { $in: findTrans2?.map(it => it?._id) },
+				});
+				findWallet2 = await WalletHistory.find({
+					...find,
+					transaction: { $in: findTrans2?.map(it => it?._id) },
+				})?.countDocuments();
+			}
+			console.log("Done", {
+				transactions: findTrans2?.length,
+				wallet: findWallet2,
+			});
+		}
 	} catch (error) {
 		console.log({ error: error?.message });
 	}
