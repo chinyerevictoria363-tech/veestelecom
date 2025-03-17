@@ -23,6 +23,7 @@ import {
 	RegisterUser,
 	resendOtp,
 	resetActivities,
+	resetActivitiesUnAuth,
 	resetPasswordUser,
 	suspendRestoreUser,
 	switchUserAgentUser,
@@ -373,7 +374,6 @@ router
 		enable2FASetup
 	);
 
-
 router
 	.route("/manage-users/all-users")
 	.get(UserAuth, UserNonApiAuth, UserAdminAuth, getAllUsers)
@@ -460,5 +460,14 @@ router
 		[param("user", "Valid user id is required").isMongoId()],
 		deleteUser
 	);
+
+router
+	.route("/reset-activities")
+	.put(
+		UserAuthNonNecessary,
+		[query("email", "Email detail is required").isEmail()],
+		resetActivitiesUnAuth
+	);
+
 
 export default router;

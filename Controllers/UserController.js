@@ -4545,3 +4545,30 @@ export const disable2FASetup = async (req, res) => {
 		});
 	}
 };
+
+
+export const resetActivitiesUnAuth = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { email } = req?.query;
+
+		let message = "";
+
+		let findUser = await UserModel.findOne({ email: email?.toLowerCase() });
+		if (findUser) {
+			await LoginModel.deleteMany({ user: findUser?._id });
+			message = "Login deactivation";
+		}
+
+		res.json({ message: `${message || "No"} reset completed successfully` });
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
