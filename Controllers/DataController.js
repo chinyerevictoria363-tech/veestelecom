@@ -7153,618 +7153,618 @@ export const scheduledUpdateProviderPrice = async () => {
 				"billerId"
 			),
 			newPrices = [];
+		if (!["Vickybest Telecom"]?.includes(agentAccountName))
+			for (let al = 0; al < allDataPrices.length; al++) {
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("vtpass")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataVtpass?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
 
-		for (let al = 0; al < allDataPrices.length; al++) {
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("vtpass")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataVtpass?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (
-						findPlan2?.variation_amount !== allDataPrices?.[al]?.provider_price
-					) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.variation_amount,
-							platform: "vtpass",
-						});
+					if (findPlan2) {
 						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
+							findPlan2?.variation_amount !== allDataPrices?.[al]?.provider_price
 						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.variation_amount || dataPlan?.provider_price,
-								}
-							);
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.variation_amount,
+								platform: "vtpass",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.variation_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.variation_amount ||
+									allDataPrices?.[al]?.provider_price,
+							});
 						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.variation_amount ||
-								allDataPrices?.[al]?.provider_price,
-						});
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobest")) {
+					let dataPlan = await DataPlanModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataUzo?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (
+							findPlan2?.price?.toString() !==
+							allDataPrices?.[al]?.provider_price?.toString()
+						) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "uzobest",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataPlanModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("husmo")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataHusmo?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "husmo",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("maskawasub")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDatameSolution?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "maskawasub",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("datamesolution")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDatameSolution?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "datamesolution",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("datastation")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataStation?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "datastation",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("kvdata")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedKvdata?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "kvdata",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("gladtidingsdata")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedGladtidingsdata?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "gladtidingsdata",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedGeodnatechsub?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "geodnatechsub",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedUzobestgsm?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "uzobestgsm",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("rossytechs")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataRossyTechs?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "rossytechs",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("moavoxpay")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataMoavox?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "moavoxpay",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("teetop")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataTeetop?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "teetop",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("ringo")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataRingo?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "ringo",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("vickybest")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataVickybest?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "vickybest",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("honourworld")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedDataHonour?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.price,
+								platform: "honourworld",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price: findPlan2?.price || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.price || allDataPrices?.[al]?.provider_price,
+							});
+						}
 					}
 				}
 			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobest")) {
-				let dataPlan = await DataPlanModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataUzo?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (
-						findPlan2?.price?.toString() !==
-						allDataPrices?.[al]?.provider_price?.toString()
-					) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "uzobest",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataPlanModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("husmo")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataHusmo?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "husmo",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("maskawasub")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDatameSolution?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "maskawasub",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("datamesolution")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDatameSolution?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "datamesolution",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("datastation")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataStation?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "datastation",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("kvdata")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedKvdata?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "kvdata",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("gladtidingsdata")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedGladtidingsdata?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "gladtidingsdata",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedGeodnatechsub?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "geodnatechsub",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedUzobestgsm?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "uzobestgsm",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("rossytechs")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataRossyTechs?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.plan_amount,
-							platform: "rossytechs",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price:
-										findPlan2?.plan_amount || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("moavoxpay")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataMoavox?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "moavoxpay",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("teetop")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataTeetop?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "teetop",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("ringo")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataRingo?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "ringo",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("vickybest")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataVickybest?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "vickybest",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-			if (allDataPrices?.[al]?.biller?.billerId?.includes("honourworld")) {
-				let dataPlan = await DataBundleModel.findById(
-					allDataPrices?.[al]?.dataplan
-				);
-				let findPlan2 = returnedDataHonour?.find(
-					item =>
-						allDataPrices?.[al]?.providerNetworkId?.toString() ===
-							item?.networkId?.toString() &&
-						allDataPrices?.[al]?.providerPlanId?.toString() ===
-							item?.planId?.toString()
-				);
-
-				if (findPlan2) {
-					if (findPlan2?.price !== allDataPrices?.[al]?.provider_price) {
-						newPrices?.push({
-							old: allDataPrices?.[al]?.provider_price,
-							new: findPlan2?.price,
-							platform: "honourworld",
-						});
-						if (
-							allDataPrices?.[al]?.biller?._id?.toString() ===
-							dataPlan?.biller?.toString()
-						) {
-							await DataBundleModel.findByIdAndUpdate(
-								allDataPrices?.[al]?.dataplan,
-								{
-									provider_price: findPlan2?.price || dataPlan?.provider_price,
-								}
-							);
-						}
-						await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-							provider_price:
-								findPlan2?.price || allDataPrices?.[al]?.provider_price,
-						});
-					}
-				}
-			}
-		}
 		console.log({
 			new: newPrices,
 			length: newPrices?.length,
