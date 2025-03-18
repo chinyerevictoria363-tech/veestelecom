@@ -8532,6 +8532,12 @@ export const generateBillStackVirtualAccount = async (req, res) => {
 				"PALMPAY",
 			],
 			newResolution = { references: [wallet?.wallet_id] };
+			if (
+				!["Durable Telecommunications"]?.includes(
+					process.env.AGENT_ACCOUNT_NAME
+				)
+			)
+				possibleAccounts = ["9PSB", ...possibleAccounts];
 		if (data?.bvn) {
 			for (let p = 0; p < possibleAccounts.length; p++) {
 				const element = possibleAccounts[p];
