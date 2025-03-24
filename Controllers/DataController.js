@@ -7464,44 +7464,53 @@ export const scheduledUpdateProviderPrice = async () => {
 						}
 					}
 				}
-				if (allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")) {
-					let dataPlan = await DataBundleModel.findById(
-						allDataPrices?.[al]?.dataplan
-					);
-					let findPlan2 = returnedGeodnatechsub?.find(
-						item =>
-							allDataPrices?.[al]?.providerNetworkId?.toString() ===
-								item?.networkId?.toString() &&
-							allDataPrices?.[al]?.providerPlanId?.toString() ===
-								item?.planId?.toString()
-					);
+				if (!["Vee's Telecom"]?.includes(agentAccountName))
+					if (
+						allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")
+					) {
+						let dataPlan = await DataBundleModel.findById(
+							allDataPrices?.[al]?.dataplan
+						);
+						let findPlan2 = returnedGeodnatechsub?.find(
+							item =>
+								allDataPrices?.[al]?.providerNetworkId?.toString() ===
+									item?.networkId?.toString() &&
+								allDataPrices?.[al]?.providerPlanId?.toString() ===
+									item?.planId?.toString()
+						);
 
-					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
-							newPrices?.push({
-								old: allDataPrices?.[al]?.provider_price,
-								new: findPlan2?.plan_amount,
-								platform: "geodnatechsub",
-							});
+						if (findPlan2) {
 							if (
-								allDataPrices?.[al]?.biller?._id?.toString() ===
-								dataPlan?.biller?.toString()
+								findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
 							) {
-								await DataBundleModel.findByIdAndUpdate(
-									allDataPrices?.[al]?.dataplan,
+								newPrices?.push({
+									old: allDataPrices?.[al]?.provider_price,
+									new: findPlan2?.plan_amount,
+									platform: "geodnatechsub",
+								});
+								if (
+									allDataPrices?.[al]?.biller?._id?.toString() ===
+									dataPlan?.biller?.toString()
+								) {
+									await DataBundleModel.findByIdAndUpdate(
+										allDataPrices?.[al]?.dataplan,
+										{
+											provider_price:
+												findPlan2?.plan_amount || dataPlan?.provider_price,
+										}
+									);
+								}
+								await DataPriceModel.findByIdAndUpdate(
+									allDataPrices?.[al]?._id,
 									{
 										provider_price:
-											findPlan2?.plan_amount || dataPlan?.provider_price,
+											findPlan2?.plan_amount ||
+											allDataPrices?.[al]?.provider_price,
 									}
 								);
 							}
-							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
-								provider_price:
-									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
-							});
 						}
 					}
-				}
 				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
 					let dataPlan = await DataBundleModel.findById(
 						allDataPrices?.[al]?.dataplan
