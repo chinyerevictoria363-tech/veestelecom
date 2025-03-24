@@ -1303,6 +1303,22 @@ export const buyCablesPlan = async (req, res) => {
 			) {
 				nameType = "clubkonnect";
 			}
+			if (
+				[
+					"rpi",
+					"husmo",
+					"datastation",
+					"datamesolution",
+					"maskawasub",
+					"rossytechs",
+					"kvdata",
+					"gladtidingsdata",
+					"uzobestgsm",
+					"geodnatechsub",
+				]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
+			) {
+				nameType = findPlanId?.biller?.billerId?.toLowerCase();
+			}
 		}
 
 		if (!nameType) {

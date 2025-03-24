@@ -247,6 +247,22 @@ export const buyElectricity = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("legitdataway")) {
 			nameType = "legitdataway";
 		}
+		if (
+			[
+				"rpi",
+				"husmo",
+				"datastation",
+				"datamesolution",
+				"maskawasub",
+				"rossytechs",
+				"kvdata",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
+		) {
+			nameType = findPlanId?.biller?.billerId?.toLowerCase();
+		}
 		// if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("clubkonnect")) {
 		// 	nameType = "clubkonnect";
 		// }
@@ -954,42 +970,58 @@ export const buyElectricity = async (req, res) => {
 					"geodnatechsub",
 				]?.includes(nameType)
 			) {
-				let MeterType = 1;
+				let MeterType = "Prepaid";
 
-				if (type === typeArr[1]) MeterType = 2;
+				if (type === typeArr[1]) MeterType = "Postpaid";
+				// let MeterType = 1;
+
+				// if (type === typeArr[1]) MeterType = 2;
 				let serviceID = 7;
+				if (["gladtidingsdata"]?.includes(nameType)) serviceID = 19;
+
 				if (disco?.toLowerCase()?.includes("ikedc")) {
 					serviceID = 1;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 18;
 				}
 				if (disco?.toLowerCase()?.includes("ekedc")) {
 					serviceID = 2;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 20;
 				}
 				if (disco?.toUpperCase()?.includes("KEDCO")) {
 					serviceID = 4;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 23;
 				}
 				if (disco?.toUpperCase()?.includes("PHED")) {
 					serviceID = 6;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 21;
 				}
 				if (disco?.toUpperCase()?.includes("JEC")) {
 					serviceID = 9;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 24;
 				}
 				if (disco?.toUpperCase()?.includes("KAEDCO")) {
 					serviceID = 8;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 22;
 				}
 				if (disco?.toUpperCase()?.includes("AEDC")) {
 					serviceID = 3;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 25;
 				}
 				if (disco?.toUpperCase()?.includes("EEDC")) {
 					serviceID = 5;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 26;
 				}
 				if (disco?.toUpperCase()?.includes("YOLA")) {
 					serviceID = 11;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 28;
 				}
 				if (disco?.toUpperCase()?.includes("BEDC")) {
 					serviceID = 10;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 29;
 				}
 				if (disco?.toUpperCase()?.includes("IBEDC")) {
 					serviceID = 7;
+					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 19;
 				}
 				console.log({
 					disco_name: serviceID,
