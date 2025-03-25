@@ -100,10 +100,17 @@ export const getNormalDataBundles = async (req, res) => {
 			}
 		}
 
-		let { category, planId } = req?.query;
-		if (category)
-			returnedData = returnedData?.filter(item => item?.category === category);
-		if (planId)
+		let { category, planId, network } = req?.query;
+		if (category && category?.length > 0)
+			returnedData = returnedData?.filter(item => {
+				let thisName =
+					req?.userAuth === "api" ? item?.name : item?.category?.categoryId;
+
+				return thisName === category;
+			});
+		if (network && network?.length > 0)
+			returnedData = returnedData?.filter(item => item?.network === network);
+		if (planId && planId?.length > 0)
 			returnedData = returnedData?.find(item => item?.planId === planId);
 
 		let main = {
