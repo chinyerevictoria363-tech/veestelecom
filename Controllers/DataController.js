@@ -7169,7 +7169,8 @@ export const scheduledUpdateProviderPrice = async () => {
 
 					if (findPlan2) {
 						if (
-							findPlan2?.variation_amount !== allDataPrices?.[al]?.provider_price
+							findPlan2?.variation_amount !==
+							allDataPrices?.[al]?.provider_price
 						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
@@ -7225,7 +7226,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataPlanModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
@@ -7249,7 +7251,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7287,7 +7291,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7325,7 +7331,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7363,7 +7371,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7401,7 +7411,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7426,7 +7438,9 @@ export const scheduledUpdateProviderPrice = async () => {
 						}
 					}
 				}
-				if (allDataPrices?.[al]?.biller?.billerId?.includes("gladtidingsdata")) {
+				if (
+					allDataPrices?.[al]?.biller?.billerId?.includes("gladtidingsdata")
+				) {
 					let dataPlan = await DataBundleModel.findById(
 						allDataPrices?.[al]?.dataplan
 					);
@@ -7439,7 +7453,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7464,53 +7480,57 @@ export const scheduledUpdateProviderPrice = async () => {
 						}
 					}
 				}
-				if (!["Vee's Telecom"]?.includes(agentAccountName))
-					if (
-						allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")
-					) {
-						let dataPlan = await DataBundleModel.findById(
-							allDataPrices?.[al]?.dataplan
-						);
-						let findPlan2 = returnedGeodnatechsub?.find(
-							item =>
-								allDataPrices?.[al]?.providerNetworkId?.toString() ===
-									item?.networkId?.toString() &&
-								allDataPrices?.[al]?.providerPlanId?.toString() ===
-									item?.planId?.toString()
-						);
+				// if (
+				// 	!["Vee's Telecom", "Fantastic Fisayo", "Rosezee Telecom"]?.includes(
+				// 		agentAccountName
+				// 	)
+				// )
+				// 	if (
+				// 		allDataPrices?.[al]?.biller?.billerId?.includes("geodnatechsub")
+				// 	) {
+				// 		let dataPlan = await DataBundleModel.findById(
+				// 			allDataPrices?.[al]?.dataplan
+				// 		);
+				// 		let findPlan2 = returnedGeodnatechsub?.find(
+				// 			item =>
+				// 				allDataPrices?.[al]?.providerNetworkId?.toString() ===
+				// 					item?.networkId?.toString() &&
+				// 				allDataPrices?.[al]?.providerPlanId?.toString() ===
+				// 					item?.planId?.toString()
+				// 		);
 
-						if (findPlan2) {
-							if (
-								findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
-							) {
-								newPrices?.push({
-									old: allDataPrices?.[al]?.provider_price,
-									new: findPlan2?.plan_amount,
-									platform: "geodnatechsub",
-								});
-								if (
-									allDataPrices?.[al]?.biller?._id?.toString() ===
-									dataPlan?.biller?.toString()
-								) {
-									await DataBundleModel.findByIdAndUpdate(
-										allDataPrices?.[al]?.dataplan,
-										{
-											provider_price:
-												findPlan2?.plan_amount || dataPlan?.provider_price,
-										}
-									);
-								}
-								await DataPriceModel.findByIdAndUpdate(
-									allDataPrices?.[al]?._id,
-									{
-										provider_price:
-											findPlan2?.plan_amount ||
-											allDataPrices?.[al]?.provider_price,
-									}
-								);
-							}
-						}
-					}
+				// 		if (findPlan2) {
+				// 			if (
+				// 				findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+				// 			) {
+				// 				newPrices?.push({
+				// 					old: allDataPrices?.[al]?.provider_price,
+				// 					new: findPlan2?.plan_amount,
+				// 					platform: "geodnatechsub",
+				// 				});
+				// 				if (
+				// 					allDataPrices?.[al]?.biller?._id?.toString() ===
+				// 					dataPlan?.biller?.toString()
+				// 				) {
+				// 					await DataBundleModel.findByIdAndUpdate(
+				// 						allDataPrices?.[al]?.dataplan,
+				// 						{
+				// 							provider_price:
+				// 								findPlan2?.plan_amount || dataPlan?.provider_price,
+				// 						}
+				// 					);
+				// 				}
+				// 				await DataPriceModel.findByIdAndUpdate(
+				// 					allDataPrices?.[al]?._id,
+				// 					{
+				// 						provider_price:
+				// 							findPlan2?.plan_amount ||
+				// 							allDataPrices?.[al]?.provider_price,
+				// 					}
+				// 				);
+				// 			}
+				// 		}
+				// 	}
 				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
 					let dataPlan = await DataBundleModel.findById(
 						allDataPrices?.[al]?.dataplan
@@ -7524,7 +7544,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7562,7 +7584,9 @@ export const scheduledUpdateProviderPrice = async () => {
 					);
 
 					if (findPlan2) {
-						if (findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
 							newPrices?.push({
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
@@ -7614,7 +7638,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataBundleModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
@@ -7651,7 +7676,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataBundleModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
@@ -7688,7 +7714,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataBundleModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
@@ -7725,7 +7752,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataBundleModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
@@ -7762,7 +7790,8 @@ export const scheduledUpdateProviderPrice = async () => {
 								await DataBundleModel.findByIdAndUpdate(
 									allDataPrices?.[al]?.dataplan,
 									{
-										provider_price: findPlan2?.price || dataPlan?.provider_price,
+										provider_price:
+											findPlan2?.price || dataPlan?.provider_price,
 									}
 								);
 							}
