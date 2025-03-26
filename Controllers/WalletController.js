@@ -1041,7 +1041,7 @@ export const addWallet = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type, pin } = req?.body,
+		var { amount, user, type, pin, remark } = req?.body,
 			usecase = await UseCaseModel.find();
 
 		let typeArr = ["wallet", "email", "telephone"];
@@ -1197,7 +1197,7 @@ export const addWallet = async (req, res) => {
 					? findWallet?.test_available
 					: Number(findWallet?.available) + Number(amount),
 			type: "credit",
-			description: "Manual Wallet Funding",
+			description: `Manual Wallet Funding${remark ? ` :${remark}` : ""}`,
 			amount,
 			case: "manual",
 			domain: req?.userDomain,
@@ -6548,7 +6548,7 @@ export const debitWallet = async (req, res) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type, pin } = req?.body;
+		var { amount, user, type, pin, remark } = req?.body;
 
 		let typeArr = ["wallet", "email", "telephone"];
 
@@ -6560,6 +6560,15 @@ export const debitWallet = async (req, res) => {
 					suggestions: typeArr,
 				},
 			]);
+
+		if (process.env.MY_ENV === "production")
+			if (req?.user?.email === "ifeoluwabk4ever@gmail.com")
+				return ErrorResponse(
+					res,
+					404,
+					"Request could not be completed at the moment, please try again later",
+					"request"
+				);
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -6668,7 +6677,9 @@ export const debitWallet = async (req, res) => {
 			balance: Number(debitWallet) - Number(amount),
 			type: "debit",
 			deviceProperties: req?.deviceInfo,
-			description: "Main wallet deduction by the admin",
+			description: `Main wallet deduction by the admin${
+				remark ? ` :${remark}` : ""
+			}`,
 			amount,
 			case: "manual",
 			domain: req?.userDomain,

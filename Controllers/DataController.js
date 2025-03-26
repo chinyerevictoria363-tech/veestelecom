@@ -319,6 +319,12 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("legitdataway")) {
 			nameType = "legitdataway";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("salompay")) {
+			nameType = "salompay";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("wapay")) {
+			nameType = "wapay";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -336,7 +342,9 @@ export const addDataBundle = async (req, res) => {
 				"starnuel",
 				"easyaccess",
 				"frankeyconnect",
-				"legitdataway"
+				"legitdataway",
+				"salompay",
+				"wapay",
 			]?.includes(nameType)
 		)
 			try {
@@ -761,7 +769,9 @@ export const editDataBundlePrice = async (req, res) => {
 					"starnuel",
 					"easyaccess",
 					"frankeyconnect",
-					"legitdataway"
+					"legitdataway",
+					"salompay",
+					"wapay",
 				]?.includes(findId?.biller?.billerId)
 			) {
 				await DataBundleModel.findByIdAndUpdate(
@@ -794,7 +804,9 @@ export const editDataBundlePrice = async (req, res) => {
 				"starnuel",
 				"easyaccess",
 				"frankeyconnect",
-				"legitdataway"
+				"legitdataway",
+				"salompay",
+				"wapay",
 			]?.includes(findId?.biller?.billerId)
 		) {
 			await DataPriceModel.findByIdAndUpdate(
@@ -1297,10 +1309,14 @@ export const buyDataBundle = async (req, res) => {
 		) {
 			nameType = "frankeyconnect";
 		}
-		if (
-			findPlanId?.biller?.billerId?.toLowerCase()?.includes("legitdataway")
-		) {
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("legitdataway")) {
 			nameType = "legitdataway";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("salompay")) {
+			nameType = "salompay";
+		}
+		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("wapay")) {
+			nameType = "wapay";
 		}
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
@@ -1535,7 +1551,7 @@ export const buyDataBundle = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		let legitdatawayToken;
 		if (nameType === "legitdataway") {
 			try {
@@ -1567,6 +1583,41 @@ export const buyDataBundle = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: "Insufficient fund on legitdataway account",
+					},
+				]);
+		}
+
+		let salompayToken;
+		if (["wapay", "salompay"]?.includes(nameType)) {
+			try {
+				var resp = await axios.get(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/biller/${nameType}/balance`,
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				);
+				// console.log({ resp: resp?.data });
+
+				salompayToken = resp?.data?.data || resp?.data;
+			} catch (error) {
+				console.log({ error });
+			}
+
+			if (Number(salompayToken?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -3098,7 +3149,7 @@ export const buyDataBundle = async (req, res) => {
 					}
 				}
 			}
-			
+
 			if (nameType === "legitdataway") {
 				try {
 					let dd = {
@@ -3329,6 +3380,276 @@ export const buyDataBundle = async (req, res) => {
 						let er = resErr?.message
 							? resErr?.message?.toString()
 							: error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status === "fail" ? 300 : 400,
+							msg: resErr?.message,
+							reference: resErr?.reference_no || resErr?.transId || item_id,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+
+			if (["salompay", "wapay"]?.includes(nameType)) {
+				try {
+					let dd = {
+						phone: phone?.toString()?.split(" ")?.join(""),
+						ref: item_id,
+						ported_number: true,
+					};
+					// dd.data_plan = 7;
+					dd.data_plan = findPlanId?.providerPlanId;
+					dd.network = findPlanId?.providerNetworkId;
+
+					resBuy = await axios.post(
+						nameType === "wapay"
+							? "https://wapay.com.ng/api/data/"
+							: `https://get.salompay.com/api/v1/data/`,
+						dd,
+						{
+							headers: {
+								Authorization: `Token ${tokenBiller?.apiKey}`,
+							},
+						}
+					);
+					dataRes = {
+						code:
+							resBuy?.data?.status === "success"
+								? 200
+								: resBuy?.data?.status === "fail" || !resBuy?.data?.status
+								? 300
+								: 400,
+						reference: resBuy?.data?.transref || item_id,
+						msg:
+							resBuy?.data?.message ||
+							resBuy?.data?.response ||
+							resBuy?.data?.msg,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+
+					if (resBuy?.data?.status === "fail" || !resBuy?.data?.status) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference:
+								resBuy?.data?.reference_no || resBuy?.data?.transId || item_id,
+							statusText: resBuy?.data?.message || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resBuy?.data }, "data", nameType);
+						let er = dataRes?.msg || resBuy?.data?.message?.toString();
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.status === "fail") {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							code: resErr?.status === "fail" ? 300 : 400,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.category?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.reference_no || resErr?.transref || item_id,
+							statusText: resErr?.message || resErr?.msg || "failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = resErr?.message || resErr?.msg || error?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
@@ -5779,6 +6100,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("legitdataway")) {
 			nameType = "legitdataway";
 		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("salompay")) {
+			nameType = "salompay";
+		}
+		if (findBiller?.billerId?.toLowerCase()?.includes("wapay")) {
+			nameType = "wapay";
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -5798,7 +6125,9 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"starnuel",
 				"easyaccess",
 				"frankeyconnect",
-				"legitdataway"
+				"legitdataway",
+				"salompay",
+				"wapay",
 			]?.includes(findBiller?.billerId)
 		)
 			try {
@@ -5982,6 +6311,150 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			msg: `Data price ${findPlan?.allowance}${findPlan?.size || ""} | ${
 				findPlan?.validity
 			} ${findCategory?.name} by ${findBiller?.name} created successfully`,
+			data: sendIt,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+export const removeDataBundlePriceForABiller = async (req, res) => {
+	try {
+		let errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({
+				error: errors.array(),
+			});
+		let { biller, dataplan } = req?.query;
+
+		let errArr = [];
+
+		let checkIdBiller = isValidObjectId(biller);
+		if (!checkIdBiller)
+			errArr.push({
+				msg: "Invalid biller id",
+				param: "biller",
+			});
+		if (checkIdBiller) {
+			var findBiller = await BillerModel.findById(biller);
+
+			if (!findBiller)
+				errArr.push({
+					msg: "Invalid biller id",
+					param: "biller",
+				});
+		}
+
+		let checkIdPlan = isValidObjectId(dataplan);
+		if (!checkIdPlan)
+			errArr.push({
+				msg: "Invalid dataplan id",
+				param: "dataplan",
+			});
+		if (checkIdPlan) {
+			var findPlan = await DataBundleModel.findById(dataplan);
+
+			if (!findPlan)
+				errArr.push({
+					msg: "Invalid dataplan id",
+					param: "dataplan",
+				});
+
+			if (findPlan) {
+				let dataBiller = await findPlan?.billerList?.find(
+					item => item?.biller?.toString() === biller
+				);
+				if (!dataBiller)
+					errArr.push({
+						msg: "Biller does not exist for this data plan",
+						param: "biller",
+					});
+			}
+		}
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let nameType = findBiller?.billerId?.toLowerCase();
+
+		if (!nameType)
+			return ErrorResponse(res, 400, null, null, [
+				{
+					msg: "Service is not available at the moment, kindly check back later",
+					param: "biller",
+					details: "No biller available for this service",
+				},
+			]);
+
+		let findCategory = await CategoryModel.findById(findPlan?.category);
+
+		let checkDP = await DataPriceModel.findOne({
+			biller,
+			category: findPlan?.category,
+			dataplan,
+		});
+		if (!checkDP)
+			errArr?.push({
+				msg: "Data plan does not exist for the requested biller",
+				param: "planId",
+			});
+
+		if (biller === findPlan?.biller?.toString())
+			errArr?.push({
+				msg: "Please switch current active biller to proceed",
+				param: "biller",
+			});
+
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let saveData = {
+			billerList: findPlan?.billerList?.filter(
+				it => it?.biller?.toString() !== biller
+			),
+		};
+
+		await CategoryModel?.findByIdAndUpdate(findPlan?.category, {
+			$pull: { billerList: biller },
+		});
+
+		await DataBundleModel?.findByIdAndUpdate(dataplan, saveData);
+
+		let sendIt = await DataBundleModel.findById(dataplan)
+			.populate("category biller", "name categoryId billerId")
+			.populate({
+				path: "billerList",
+				populate: {
+					path: "price",
+				},
+			})
+			.populate({
+				path: "billerList",
+				populate: {
+					path: "biller",
+					select: "name",
+				},
+			});
+
+		let newActivity = new ActivityModel({
+			user: req?.user?._id,
+			message: `deleted data price ${findPlan?.allowance}${
+				findPlan?.size || ""
+			} | ${findPlan?.validity} ${findCategory?.name} by ${findBiller?.name}`,
+			domain: req?.userDomain,
+			reference: checkDP?._id,
+			IdPath: "DataPrice",
+			data: checkDP,
+			deviceProperties: req?.deviceInfo,
+		});
+
+		await newActivity?.save();
+
+		res.json({
+			msg: `Data price ${findPlan?.allowance}${findPlan?.size || ""} | ${
+				findPlan?.validity
+			} ${findCategory?.name} by ${findBiller?.name} removed successfully`,
 			data: sendIt,
 		});
 	} catch (error) {

@@ -53,6 +53,8 @@ import {
 	getFrankeyConnectToken,
 	getFrankeyConnectDataPlans,
 	getLegitdatawayBalance,
+	getSalompayBalance,
+	getWapayBalance,
 } from "../Controllers/BillerController.js";
 import {
 	UserActive,
@@ -460,6 +462,14 @@ router
 router
 	.route("/legitdataway/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, getLegitdatawayBalance);
+
+router
+	.route("/salompay/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getSalompayBalance);
+
+router
+	.route("/wapay/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getWapayBalance);
 
 router
 	.route("/manage-biller-funding")

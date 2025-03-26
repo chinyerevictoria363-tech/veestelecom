@@ -1022,6 +1022,10 @@ export const addBiller = async (req, res) => {
 				"easyaccess",
 				"uzobestgsm",
 				"geodnatechsub",
+				"salompay",
+				"wapay",
+				"legitdataway",
+				"frankeyconnect",
 			],
 			checked = [],
 			checkedName = [];
@@ -4473,7 +4477,105 @@ export const getLegitdatawayBalance = async (req, res) => {
 		}
 
 		res.json({
-			msg: "Legitdataway Token retrieved successfully",
+			msg: "Legitdataway Balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getSalompayBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "salompay", $options: "i" },
+		});
+		console.log({ tokenBiller });
+
+		const token = tokenBiller?.apiKey || process.env.SALOMPAY_API_KEY;
+
+		try {
+			var resp = await axios.post(
+				"https://get.salompay.com/api/v1/user",
+				{},
+				{
+					headers: {
+						Authorization: `Token ${token}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			console.log({ newToken: data });
+
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "salompay",
+				error: error?.response?.data,
+				// config: error?.response,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		res.json({
+			msg: "Salompay Balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getWapayBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "wapay", $options: "i" },
+		});
+		console.log({ tokenBiller });
+
+		const token = tokenBiller?.apiKey || process.env.WAPAY_API_KEY;
+
+		try {
+			var resp = await axios.get("https://wapay.com.ng/api/user", {
+				headers: {
+					Authorization: `Token ${token}`,
+				},
+			});
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			console.log({ newToken: data });
+
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "wapay",
+				error: error?.response?.data,
+				// config: error?.response,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		res.json({
+			msg: "Wapay Balance retrieved successfully",
 			data,
 		});
 	} catch (error) {

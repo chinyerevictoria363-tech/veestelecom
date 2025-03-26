@@ -9,6 +9,7 @@ import {
 	deleteDataBundle,
 	editDataBundlePrice,
 	validateSmileEmail,
+	removeDataBundlePriceForABiller,
 } from "../Controllers/DataController.js";
 import {
 	UserActive,
@@ -255,27 +256,25 @@ router
 		getNormalDataBundles
 	);
 
-router
-	.route("/buy")
-	.post(
-		UserAuth,
-		UserActive,
-		UserAuthSouceNecessary,
-		UserAuthSouceNecessaryChecker,
-		MaximumLimiter,
-		timeRestrictionMiddlewareAdmin,
-		[
-			check("planId", "Provider Plan Id required").notEmpty(),
-			oneOf([
-				[
-					check("phone", "Phone number is required").isNumeric(),
-					check("network", "Type is required").isIn(["SPECTRANET"]),
-				],
-				check("phone", "Phone number is required").isMobilePhone("en-NG"),
-			]),
-		],
-		buyDataBundle
-	);
+router.route("/buy").post(
+	UserAuth,
+	UserActive,
+	UserAuthSouceNecessary,
+	UserAuthSouceNecessaryChecker,
+	MaximumLimiter,
+	// timeRestrictionMiddlewareAdmin,
+	[
+		check("planId", "Provider Plan Id required").notEmpty(),
+		oneOf([
+			[
+				check("phone", "Phone number is required").isNumeric(),
+				check("network", "Type is required").isIn(["SPECTRANET"]),
+			],
+			check("phone", "Phone number is required").isMobilePhone("en-NG"),
+		]),
+	],
+	buyDataBundle
+);
 
 router
 	.route("/validate")
@@ -348,7 +347,23 @@ router
 		UserAuthSouceNecessary,
 		UserAuthSouceNecessaryChecker,
 		[param("id", "Data price Id required").isMongoId()],
+		[param("id", "Data price Id required").isMongoId()],
 		editDataBundlePrice
+	)
+	.delete(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		DataPermission,
+		UserAuthSouceNecessary,
+		UserAuthSouceNecessaryChecker,
+		[
+			check("biller", "Data price biller Id required").isMongoId(),
+			check("dataplan", "Data Plan Id required").isMongoId(),
+			param("id", "Data price Id required").isMongoId(),
+		],
+		removeDataBundlePriceForABiller
 	);
 
 export default router;
