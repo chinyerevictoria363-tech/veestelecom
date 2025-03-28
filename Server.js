@@ -9,7 +9,7 @@ import fs from "fs";
 import { create } from "express-handlebars";
 import fileUpload from "express-fileupload";
 import cookieParser from "cookie-parser";
-import schedule from "node-schedule";
+// import schedule from "node-schedule";
 import NodeCache from "node-cache";
 import helmet from "helmet";
 
@@ -43,27 +43,30 @@ import TransactionsRoute from "./Routes/TransactionRoute.js";
 import SliderRoute from "./Routes/SliderRoute.js";
 import BizVerification from "./Routes/BizVerificationRoute.js";
 import NotificationRoute from "./Routes/NotificationRoute.js";
-import ActivityRoute, {
-	deleteAllFunc,
-	deleteAllFuncWeekly,
-} from "./Routes/ActivityRoute.js";
+import ActivityRoute
+//  {
+// 	deleteAllFunc,
+// 	deleteAllFuncWeekly,
+// } 
+from "./Routes/ActivityRoute.js";
 import EducationRoute from "./Routes/EducationRoute.js";
 import FaqRoute from "./Routes/FaqRoutes.js";
-import {
-	FilterDataCurrent,
-	scheduledUpdateProviderPrice,
-	updateDeluxeintricateCronJobs,
-} from "./Controllers/DataController.js";
+// import {
+// 	FilterDataCurrent,
+// 	scheduledUpdateProviderPrice,
+// 	updateDeluxeintricateCronJobs,
+// } from "./Controllers/DataController.js";
 import PermissionRoute from "./Routes/PermissionRoute.js";
 import CgWalletRoute from "./Routes/CgWalletRoute.js";
 import BulkSMSRoute from "./Routes/BulkSMSRoute.js";
-import { FilterAirtimeCurrent } from "./Controllers/AirtimeController.js";
-import { FilterCablesCurrent } from "./Controllers/CablesController.js";
-import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
-import { resendWebhookCalls } from "./Controllers/TransactionController.js";
-import { cronJobToUpdateUserPrivilegeInWallet } from "./Controllers/UserController.js";
+// import { FilterAirtimeCurrent } from "./Controllers/AirtimeController.js";
+// import { FilterCablesCurrent } from "./Controllers/CablesController.js";
+// import { FilterElectricityCurrent } from "./Controllers/ElectricityController.js";
+// import { resendWebhookCalls } from "./Controllers/TransactionController.js";
+// import { cronJobToUpdateUserPrivilegeInWallet } from "./Controllers/UserController.js";
 import EnvAlt from "./Models/EnvAlt.js";
 import VerificationRoute from "./Routes/NINVerificationRoute.js";
+import { handleAgendaEvents, setupAgenda } from "./Middlewares/Agenda.js";
 
 const app = express();
 export let client = new NodeCache();
@@ -126,45 +129,45 @@ app.get("/", async (req, res) => {
 	});
 });
 
-if (!process.env.MY_ENV_SKIPPED) {
-	if (
-		[
-			// "Teetop Digitals",
-			// "TEETOP DIGITALS",
-			// "Vickybest Telecom",
-			"Kemtech Enterprises",
-			// "Mel Data Services",
-			"Yema Telecom",
-			"Vee's Telecom",
-			"Bliz",
-			"Allbrite Digitals",
-		]?.includes(process.env.AGENT_ACCOUNT_NAME)
-	) {
-		schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
-		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME)) {
-			schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
-		}
-	}
-	if (
-		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
-			process.env.AGENT_ACCOUNT_NAME
-		)
-	) {
-		schedule.scheduleJob(
-			"*/10 * * * *",
-			async () => await updateDeluxeintricateCronJobs()
-		);
-	}
+// if (!process.env.MY_ENV_SKIPPED) {
+// 	if (
+// 		[
+// 			// "Teetop Digitals",
+// 			// "TEETOP DIGITALS",
+// 			// "Vickybest Telecom",
+// 			"Kemtech Enterprises",
+// 			// "Mel Data Services",
+// 			"Yema Telecom",
+// 			"Vee's Telecom",
+// 			"Bliz",
+// 			"Allbrite Digitals",
+// 		]?.includes(process.env.AGENT_ACCOUNT_NAME)
+// 	) {
+// 		schedule.scheduleJob(`0 3 1 * *`, async () => deleteAllFunc());
+// 		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME)) {
+// 			schedule.scheduleJob(`10 1 * * *`, async () => deleteAllFuncWeekly());
+// 		}
+// 	}
+// 	if (
+// 		["Teetop Digitals", "TEETOP DIGITALS"]?.includes(
+// 			process.env.AGENT_ACCOUNT_NAME
+// 		)
+// 	) {
+// 		schedule.scheduleJob(
+// 			"*/10 * * * *",
+// 			async () => await updateDeluxeintricateCronJobs()
+// 		);
+// 	}
 
-	schedule.scheduleJob("*/10 * * * *", async () => await resendWebhookCalls());
-	schedule.scheduleJob("0 */1 * * *", async () =>
-		scheduledUpdateProviderPrice()
-	);
+// 	schedule.scheduleJob("*/10 * * * *", async () => await resendWebhookCalls());
+// 	schedule.scheduleJob("0 */1 * * *", async () =>
+// 		scheduledUpdateProviderPrice()
+// 	);
 
-	schedule.scheduleJob("0 */12 * * *", async () =>
-		cronJobToUpdateUserPrivilegeInWallet()
-	);
-}
+// 	schedule.scheduleJob("0 */12 * * *", async () =>
+// 		cronJobToUpdateUserPrivilegeInWallet()
+// 	);
+// }
 
 // let init = 1;
 // schedule.scheduleJob("*/1 * * * *", async () => {
@@ -174,12 +177,12 @@ if (!process.env.MY_ENV_SKIPPED) {
 // 	}
 // });
 
-schedule.scheduleJob("*/5 * * * *", async () => {
-	FilterAirtimeCurrent();
-	FilterDataCurrent();
-	FilterCablesCurrent();
-	FilterElectricityCurrent();
-});
+// schedule.scheduleJob("*/5 * * * *", async () => {
+// 	FilterAirtimeCurrent();
+// 	FilterDataCurrent();
+// 	FilterCablesCurrent();
+// 	FilterElectricityCurrent();
+// });
 
 app.use("/api/v1/activity", apiLimiter, ActivityRoute);
 app.use("/api/v1/airtime", apiLimiterFive, AirtimeRoute);
@@ -221,6 +224,15 @@ app.use((req, res) => {
 const PORT = process.env.PORT || process.env.PORT_NUMBER;
 
 connectDB().then(async () => {
+	try {
+			const agenda = await setupAgenda();
+			handleAgendaEvents(agenda); // Attach event listeners to the agenda instance
+	
+			// Define jobs or other logic here...
+			console.log("Agenda is running.");
+		} catch (error) {
+			console.error("Failed to initialize Agenda:", error);
+		}
 	app.listen(PORT, () => {
 		console.log(`Server running on port:${PORT}`.white.bgBlue.dim);
 	});
