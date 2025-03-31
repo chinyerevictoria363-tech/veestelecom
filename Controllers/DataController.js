@@ -6707,7 +6707,11 @@ export const scheduledUpdateProviderPrice = async () => {
 					er,
 				});
 			}
-		if (["Vee's Telecom", "QuickTopUp Telecom"]?.includes(agentAccountName))
+		if (
+			["Vee's Telecom", "QuickTopUp Telecom", "V12 Pay"]?.includes(
+				agentAccountName
+			)
+		)
 			try {
 				let tokenBillerVickybest = await BillerModel.findOne({
 					billerId: { $regex: "vickybest", $options: "i" },
