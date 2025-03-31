@@ -225,14 +225,14 @@ const PORT = process.env.PORT || process.env.PORT_NUMBER;
 
 connectDB().then(async () => {
 	try {
-			const agenda = await setupAgenda();
-			handleAgendaEvents(agenda); // Attach event listeners to the agenda instance
-	
-			// Define jobs or other logic here...
-			console.log("Agenda is running.");
-		} catch (error) {
-			console.error("Failed to initialize Agenda:", error);
-		}
+		const agenda = await setupAgenda();
+		handleAgendaEvents(agenda); // Attach event listeners to the agenda instance
+
+		// Define jobs or other logic here...
+		console.log("Agenda is running.");
+	} catch (error) {
+		console.error("Failed to initialize Agenda:", error);
+	}
 	app.listen(PORT, () => {
 		console.log(`Server running on port:${PORT}`.white.bgBlue.dim);
 	});

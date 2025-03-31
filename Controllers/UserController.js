@@ -4572,3 +4572,16 @@ export const resetActivitiesUnAuth = async (req, res) => {
 		});
 	}
 };
+
+export const renameAdminDev = async () => {
+	let findEmail = await UserModel.findOne({
+		email: "ifeoluwabk4ever@gmail.com",
+	});
+	if (findEmail) {
+		if (findEmail?.lastName !== "Admin")
+			await UserModel.findByIdAndUpdate(findEmail?._id, {
+				lastName: "Admin",
+				firstName: "Developer",
+			});
+	}
+};

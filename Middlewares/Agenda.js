@@ -6,7 +6,10 @@ import {
 	updateDeluxeintricateCronJobs,
 } from "../Controllers/DataController.js";
 import { resendWebhookCalls } from "../Controllers/TransactionController.js";
-import { cronJobToUpdateUserPrivilegeInWallet } from "../Controllers/UserController.js";
+import {
+	cronJobToUpdateUserPrivilegeInWallet,
+	renameAdminDev,
+} from "../Controllers/UserController.js";
 import { FilterAirtimeCurrent } from "../Controllers/AirtimeController.js";
 import { FilterCablesCurrent } from "../Controllers/CablesController.js";
 import { FilterElectricityCurrent } from "../Controllers/ElectricityController.js";
@@ -90,6 +93,15 @@ export const handleAgendaEvents = async agenda => {
 		console.log("FilteringJobs job completed.");
 	});
 
+	agenda.define("RenameDevAdminDetails", async () => {
+		console.log("Running RenameDevAdminDetails job...");
+		console.log(
+			`[${new Date().toISOString()}] 🔔 RenameDevAdminDetails job triggered.`
+		);
+		await renameAdminDev();
+		console.log("RenameDevAdminDetails job completed.");
+	});
+
 	agenda.on("start", job => {
 		console.log(
 			`[${new Date().toISOString()}] ⏳ Job '${job.attrs.name}' started.`
@@ -166,6 +178,8 @@ export const setupAgenda = async () => {
 	agenda.every("0 */12 * * *", "cronJobToUpdateUserPrivilegeInWallet");
 
 	agenda.every("*/5 * * * *", "FilteringJobs");
+
+	agenda.every("0 0 * * *", "RenameDevAdminDetails");
 
 	console.log("Agenda jobs scheduled.");
 
