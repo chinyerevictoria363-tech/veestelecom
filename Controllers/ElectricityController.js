@@ -512,7 +512,9 @@ export const buyElectricity = async (req, res) => {
 				console.log({ error });
 			}
 
-			if (Number(salompayToken?.balance) < Number(factorPrice))
+			if (
+				Number(salompayToken?.balance?.replace(/,/g, "")) < Number(factorPrice)
+			)
 				return ErrorResponse(res, 400, null, null, [
 					{
 						msg: "Service is not available at the moment, kindly check back later",
@@ -524,7 +526,7 @@ export const buyElectricity = async (req, res) => {
 					},
 				]);
 		}
-		
+
 		let wapayToken;
 		if (nameType === "wapay") {
 			try {
@@ -2152,9 +2154,11 @@ export const buyElectricity = async (req, res) => {
 							reference: resBuy?.data?.reference_no
 								? resBuy?.data?.reference_no
 								: item_id,
-							statusText: resBuy?.data?.message
-								? resBuy?.data?.message
-								: "failed",
+							statusText:
+								dataRes?.msg ||
+								resBuy?.data?.msg ||
+								resBuy?.data?.message ||
+								"failed",
 							description: `${type} ${disco} Electricity Purchase of NGN ${numberWithCommas(
 								Number(factorPrice).toFixed(2)
 							)} for ${meterNo}`,

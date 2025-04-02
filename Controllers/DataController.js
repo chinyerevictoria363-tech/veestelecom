@@ -1609,7 +1609,7 @@ export const buyDataBundle = async (req, res) => {
 				console.log({ error });
 			}
 
-			if (Number(salompayToken?.balance) < Number(factorPrice))
+			if (Number(salompayToken?.balance?.replace(/,/g, "")) < Number(factorPrice))
 				return ErrorResponse(res, 400, null, null, [
 					{
 						msg: "Service is not available at the moment, kindly check back later",
@@ -3519,7 +3519,7 @@ export const buyDataBundle = async (req, res) => {
 							status: false,
 							reference:
 								resBuy?.data?.reference_no || resBuy?.data?.transId || item_id,
-							statusText: resBuy?.data?.message || "failed",
+							statusText: dataRes?.msg || resBuy?.data?.msg || resBuy?.data?.message || "failed",
 							description: `${
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
@@ -3628,7 +3628,7 @@ export const buyDataBundle = async (req, res) => {
 									: wallet?.available,
 							status: false,
 							reference: resErr?.reference_no || resErr?.transref || item_id,
-							statusText: resErr?.message || resErr?.msg || "failed",
+							statusText: resErr?.msg || resErr?.message || "failed",
 							description: `${
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
@@ -3672,7 +3672,7 @@ export const buyDataBundle = async (req, res) => {
 					} else {
 						dataRes = {
 							code: resErr?.status === "fail" ? 300 : 400,
-							msg: resErr?.message,
+							msg: resErr?.msg || resErr?.message,
 							reference: resErr?.reference_no || resErr?.transId || item_id,
 						};
 						resBuy = error?.response;

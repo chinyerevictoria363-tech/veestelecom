@@ -570,7 +570,9 @@ export const buyAirtime = async (req, res) => {
 				console.log({ error });
 			}
 
-			if (Number(salompayToken?.balance) < Number(factorPrice))
+			if (
+				Number(salompayToken?.balance?.replace(/,/g, "")) < Number(factorPrice)
+			)
 				return ErrorResponse(res, 400, null, null, [
 					{
 						msg: "Service is not available at the moment, kindly check back later",
@@ -2368,9 +2370,11 @@ export const buyAirtime = async (req, res) => {
 							reference: resBuy?.data?.reference_no
 								? resBuy?.data?.reference_no
 								: item_id,
-							statusText: resBuy?.data?.message
-								? resBuy?.data?.message
-								: "failed",
+							statusText:
+								dataRes?.msg ||
+								resBuy?.data?.message ||
+								resBuy?.data?.msg ||
+								"failed",
 							description: `${network} Airtime Purchase`,
 							code: dataRes?.code ? dataRes?.code : 300,
 							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
