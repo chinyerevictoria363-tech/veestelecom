@@ -562,6 +562,11 @@ export const generateEducationPin = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
+		if (
+			["bello-ventures"]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
+		) {
+			nameType = findPlanId?.biller?.billerId?.toLowerCase();
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -840,6 +845,7 @@ export const generateEducationPin = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -859,6 +865,8 @@ export const generateEducationPin = async (req, res) => {
 						? `https://gladtidingsdata.com/api/user`
 						: nameType === "geodnatechsub"
 						? `https://geodnatechsub.com/api/user`
+						: nameType === "bello-ventures"
+						? `https://bello-ventures.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -888,6 +896,12 @@ export const generateEducationPin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GEODNATECHSUB_KEY
+									  }`
+									: nameType === "bello-ventures"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.BELLO_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -1470,6 +1484,7 @@ export const generateEducationPin = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1492,6 +1507,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://gladtidingsdata.com/api/epin/`
 							: nameType === "geodnatechsub"
 							? `https://geodnatechsub.com/api/epin/`
+							: nameType === "bello-ventures"
+							? `https://bello-ventures.com/api/epin/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/epin/`
 							: nameType === "rossytechs"
@@ -1541,6 +1558,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GEODNATECHSUB_KEY
+										  }`
+										: nameType === "bello-ventures"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.BELLO_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${

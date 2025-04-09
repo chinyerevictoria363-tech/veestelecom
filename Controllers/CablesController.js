@@ -220,6 +220,7 @@ export const getCablesPlan = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -428,6 +429,7 @@ export const getCablesPlan = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -631,6 +633,7 @@ export const getCablesPlan = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1315,6 +1318,7 @@ export const buyCablesPlan = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 			) {
 				nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -1753,6 +1757,7 @@ export const buyCablesPlan = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -1772,6 +1777,8 @@ export const buyCablesPlan = async (req, res) => {
 						? `https://gladtidingsdata.com/api/user`
 						: nameType === "geodnatechsub"
 						? `https://geodnatechsub.com/api/user`
+						: nameType === "bello-ventures"
+						? `https://bello-ventures.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1801,6 +1808,12 @@ export const buyCablesPlan = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GEODNATECHSUB_KEY
+									  }`
+									: nameType === "bello-ventures"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.BELLO_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2047,6 +2060,7 @@ export const buyCablesPlan = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2069,6 +2083,8 @@ export const buyCablesPlan = async (req, res) => {
 							? `https://gladtidingsdata.com/api/cablessub/`
 							: nameType === "geodnatechsub"
 							? `https://geodnatechsub.com/api/cablessub/`
+							: nameType === "bello-ventures"
+							? `https://bello-ventures.com/api/cablessub/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/cablessub/`
 							: nameType === "datamesolution"
@@ -2119,6 +2135,12 @@ export const buyCablesPlan = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GEODNATECHSUB_KEY
+										  }`
+										: nameType === "bello-ventures"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.BELLO_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${

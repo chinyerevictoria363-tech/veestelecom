@@ -325,6 +325,12 @@ export const addDataBundle = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("wapay")) {
 			nameType = "wapay";
 		}
+		if (
+			["bello-ventures"]?.includes(
+			findBiller?.billerId?.toLowerCase()
+		)) {
+			nameType = findBiller?.billerId?.toLowerCase()
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -378,6 +384,7 @@ export const addDataBundle = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1321,6 +1328,12 @@ export const buyDataBundle = async (req, res) => {
 		if (findPlanId?.biller?.billerId?.toLowerCase()?.includes("uzobest")) {
 			nameType = "uzobest";
 		}
+		if (
+			["bello-ventures"]?.includes(
+			findPlanId?.biller?.billerId?.toLowerCase()
+		)) {
+			nameType = findPlanId?.biller?.billerId?.toLowerCase()
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -1775,6 +1788,7 @@ export const buyDataBundle = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -1794,6 +1808,8 @@ export const buyDataBundle = async (req, res) => {
 						? `https://gladtidingsdata.com/api/user`
 						: nameType === "geodnatechsub"
 						? `https://geodnatechsub.com/api/user`
+						: nameType === "bello-ventures"
+						? `https://bello-ventures.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1823,6 +1839,12 @@ export const buyDataBundle = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GEODNATECHSUB_KEY
+									  }`
+									: nameType === "bello-ventures"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.BELLO_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2487,6 +2509,7 @@ export const buyDataBundle = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2509,6 +2532,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://gladtidingsdata.com/api/data/`
 							: nameType === "geodnatechsub"
 							? `https://geodnatechsub.com/api/data/`
+							: nameType === "bello-ventures"
+							? `https://bello-ventures.com/api/data/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/data/`
 							: nameType === "rossytechs"
@@ -2560,6 +2585,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.GEODNATECHSUB_KEY
+										  }`
+										: nameType === "bello-ventures"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.BELLO_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -6106,6 +6137,12 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 		if (findBiller?.billerId?.toLowerCase()?.includes("wapay")) {
 			nameType = "wapay";
 		}
+		if (
+			["bello-ventures"]?.includes(
+			findBiller?.billerId?.toLowerCase()
+		)) {
+			nameType = findBiller?.billerId?.toLowerCase()
+		}
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -6161,6 +6198,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"gladtidingsdata",
 					"uzobestgsm",
 					"geodnatechsub",
+					"bello-ventures",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -7244,6 +7282,94 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		let tokenBillerbelloVentures = await BillerModel.findOne({
+			billerId: { $regex: "bello-ventures", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(`https://bello-ventures.com/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerbelloVentures?.apiKey
+								? tokenBillerbelloVentures?.apiKey
+								: process.env.BELLO_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedbelloVentures = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedbelloVentures = {
+					...returnedbelloVentures,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedbelloVentures = {
+					...returnedbelloVentures,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedbelloVentures = {
+					...returnedbelloVentures,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedbelloVentures = {
+					...returnedbelloVentures,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedbelloVentures = [
+				...returnedbelloVentures?.mtn,
+				...returnedbelloVentures?.glo,
+				...returnedbelloVentures?.airtel,
+				...returnedbelloVentures?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerUzobestgsm = await BillerModel.findOne({
 			billerId: { $regex: "uzobestgsm", $options: "i" },
 		});
@@ -8015,6 +8141,52 @@ export const scheduledUpdateProviderPrice = async () => {
 				// 			}
 				// 		}
 				// 	}
+					if (
+						allDataPrices?.[al]?.biller?.billerId?.includes("bello-ventures")
+					) {
+						let dataPlan = await DataBundleModel.findById(
+							allDataPrices?.[al]?.dataplan
+						);
+						let findPlan2 = returnedbelloVentures?.find(
+							item =>
+								allDataPrices?.[al]?.providerNetworkId?.toString() ===
+									item?.networkId?.toString() &&
+								allDataPrices?.[al]?.providerPlanId?.toString() ===
+									item?.planId?.toString()
+						);
+
+						if (findPlan2) {
+							if (
+								findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+							) {
+								newPrices?.push({
+									old: allDataPrices?.[al]?.provider_price,
+									new: findPlan2?.plan_amount,
+									platform: "bello-ventures",
+								});
+								if (
+									allDataPrices?.[al]?.biller?._id?.toString() ===
+									dataPlan?.biller?.toString()
+								) {
+									await DataBundleModel.findByIdAndUpdate(
+										allDataPrices?.[al]?.dataplan,
+										{
+											provider_price:
+												findPlan2?.plan_amount || dataPlan?.provider_price,
+										}
+									);
+								}
+								await DataPriceModel.findByIdAndUpdate(
+									allDataPrices?.[al]?._id,
+									{
+										provider_price:
+											findPlan2?.plan_amount ||
+											allDataPrices?.[al]?.provider_price,
+									}
+								);
+							}
+						}
+					}
 				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
 					let dataPlan = await DataBundleModel.findById(
 						allDataPrices?.[al]?.dataplan

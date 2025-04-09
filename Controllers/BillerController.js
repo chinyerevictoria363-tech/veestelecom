@@ -1026,6 +1026,7 @@ export const addBiller = async (req, res) => {
 				"wapay",
 				"legitdataway",
 				"frankeyconnect",
+				"bello-ventures",
 			],
 			checked = [],
 			checkedName = [];
@@ -2060,6 +2061,8 @@ export const getProviderBalance = async (req, res) => {
 			nameType = "gladtidingsdata";
 		if (req?.originalUrl?.includes("/biller/geodnatechsub/balance"))
 			nameType = "geodnatechsub";
+		if (req?.originalUrl?.includes("/biller/bello-ventures/balance"))
+			nameType = "bello-ventures";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm/balance"))
 			nameType = "uzobestgsm";
 
@@ -2072,6 +2075,7 @@ export const getProviderBalance = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2093,6 +2097,8 @@ export const getProviderBalance = async (req, res) => {
 						? `https://gladtidingsdata.com/api/user`
 						: nameType === "geodnatechsub"
 						? `https://geodnatechsub.com/api/user`
+						: nameType === "bello-ventures"
+						? `https://bello-ventures.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2122,6 +2128,12 @@ export const getProviderBalance = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GEODNATECHSUB_KEY
+									  }`
+									: nameType === "bello-ventures"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.BELLO_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2164,6 +2176,8 @@ export const getProviderPlans = async (req, res) => {
 			nameType = "gladtidingsdata";
 		if (req?.originalUrl?.includes("/biller/geodnatechsub"))
 			nameType = "geodnatechsub";
+		if (req?.originalUrl?.includes("/biller/bello-ventures"))
+			nameType = "bello-ventures";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm"))
 			nameType = "uzobestgsm";
 
@@ -2176,6 +2190,7 @@ export const getProviderPlans = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2197,6 +2212,8 @@ export const getProviderPlans = async (req, res) => {
 						? `https://gladtidingsdata.com/api/user`
 						: nameType === "geodnatechsub"
 						? `https://geodnatechsub.com/api/user`
+						: nameType === "bello-ventures"
+						? `https://bello-ventures.com/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2226,6 +2243,12 @@ export const getProviderPlans = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.GEODNATECHSUB_KEY
+									  }`
+									: nameType === "bello-ventures"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.BELLO_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
