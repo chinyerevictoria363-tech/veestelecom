@@ -326,10 +326,11 @@ export const addDataBundle = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures"]?.includes(
-			findBiller?.billerId?.toLowerCase()
-		)) {
-			nameType = findBiller?.billerId?.toLowerCase()
+			["bello-ventures", "pearstelecom"]?.includes(
+				findBiller?.billerId?.toLowerCase()
+			)
+		) {
+			nameType = findBiller?.billerId?.toLowerCase();
 		}
 
 		if (!nameType)
@@ -351,6 +352,7 @@ export const addDataBundle = async (req, res) => {
 				"legitdataway",
 				"salompay",
 				"wapay",
+				"pearstelecom",
 			]?.includes(nameType)
 		)
 			try {
@@ -779,6 +781,7 @@ export const editDataBundlePrice = async (req, res) => {
 					"legitdataway",
 					"salompay",
 					"wapay",
+					"pearstelecom",
 				]?.includes(findId?.biller?.billerId)
 			) {
 				await DataBundleModel.findByIdAndUpdate(
@@ -814,6 +817,7 @@ export const editDataBundlePrice = async (req, res) => {
 				"legitdataway",
 				"salompay",
 				"wapay",
+				"pearstelecom",
 			]?.includes(findId?.biller?.billerId)
 		) {
 			await DataPriceModel.findByIdAndUpdate(
@@ -1329,10 +1333,11 @@ export const buyDataBundle = async (req, res) => {
 			nameType = "uzobest";
 		}
 		if (
-			["bello-ventures"]?.includes(
-			findPlanId?.biller?.billerId?.toLowerCase()
-		)) {
-			nameType = findPlanId?.biller?.billerId?.toLowerCase()
+			["bello-ventures", "pearstelecom"]?.includes(
+				findPlanId?.biller?.billerId?.toLowerCase()
+			)
+		) {
+			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
 
 		if (!nameType)
@@ -1566,12 +1571,12 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		let legitdatawayToken;
-		if (nameType === "legitdataway") {
+		if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 						req?.headers.host
-					}/api/v1/biller/legitdataway/balance`,
+					}/api/v1/biller/${nameType}/balance`,
 					{
 						headers: {
 							"Authorization": req.header("Authorization"),
@@ -1595,7 +1600,7 @@ export const buyDataBundle = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on legitdataway account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -1622,7 +1627,9 @@ export const buyDataBundle = async (req, res) => {
 				console.log({ error });
 			}
 
-			if (Number(salompayToken?.balance?.replace(/,/g, "")) < Number(factorPrice))
+			if (
+				Number(salompayToken?.balance?.replace(/,/g, "")) < Number(factorPrice)
+			)
 				return ErrorResponse(res, 400, null, null, [
 					{
 						msg: "Service is not available at the moment, kindly check back later",
@@ -3181,7 +3188,7 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
-			if (nameType === "legitdataway") {
+			if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 				try {
 					let dd = {
 						"phone": phone?.toString()?.split(" ")?.join(""),
@@ -3192,11 +3199,17 @@ export const buyDataBundle = async (req, res) => {
 					dd.data_plan = findPlanId?.providerPlanId;
 					dd.network = findPlanId?.providerNetworkId;
 
-					resBuy = await axios.post(`https://legitdataway.com/api/data`, dd, {
-						headers: {
-							Authorization: `Token ${legitdatawayToken?.AccessToken}`,
-						},
-					});
+					resBuy = await axios.post(
+						nameType === "pearstelecom"
+							? `https://pearstelecoms.com/api/data`
+							: `https://legitdataway.com/api/data`,
+						dd,
+						{
+							headers: {
+								Authorization: `Token ${legitdatawayToken?.AccessToken}`,
+							},
+						}
+					);
 					dataRes = {
 						code:
 							resBuy?.data?.status === "success"
@@ -3550,7 +3563,11 @@ export const buyDataBundle = async (req, res) => {
 							status: false,
 							reference:
 								resBuy?.data?.reference_no || resBuy?.data?.transId || item_id,
-							statusText: dataRes?.msg || resBuy?.data?.msg || resBuy?.data?.message || "failed",
+							statusText:
+								dataRes?.msg ||
+								resBuy?.data?.msg ||
+								resBuy?.data?.message ||
+								"failed",
 							description: `${
 								findPlanId?.network
 							} Data Purchase of NGN ${numberWithCommas(
@@ -6138,10 +6155,11 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures"]?.includes(
-			findBiller?.billerId?.toLowerCase()
-		)) {
-			nameType = findBiller?.billerId?.toLowerCase()
+			["bello-ventures", "pearstelecom"]?.includes(
+				findBiller?.billerId?.toLowerCase()
+			)
+		) {
+			nameType = findBiller?.billerId?.toLowerCase();
 		}
 
 		if (!nameType)
@@ -6165,6 +6183,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"legitdataway",
 				"salompay",
 				"wapay",
+				"pearstelecom",
 			]?.includes(findBiller?.billerId)
 		)
 			try {
@@ -6746,9 +6765,12 @@ export const scheduledUpdateProviderPrice = async () => {
 				});
 			}
 		if (
-			["Vee's Telecom", "QuickTopUp Telecom", "V12 Pay"]?.includes(
-				agentAccountName
-			)
+			[
+				"Vee's Telecom",
+				"QuickTopUp Telecom",
+				"V12 Pay",
+				"My Mobile VTU",
+			]?.includes(agentAccountName)
 		)
 			try {
 				let tokenBillerVickybest = await BillerModel.findOne({
@@ -8141,52 +8163,46 @@ export const scheduledUpdateProviderPrice = async () => {
 				// 			}
 				// 		}
 				// 	}
-					if (
-						allDataPrices?.[al]?.biller?.billerId?.includes("bello-ventures")
-					) {
-						let dataPlan = await DataBundleModel.findById(
-							allDataPrices?.[al]?.dataplan
-						);
-						let findPlan2 = returnedbelloVentures?.find(
-							item =>
-								allDataPrices?.[al]?.providerNetworkId?.toString() ===
-									item?.networkId?.toString() &&
-								allDataPrices?.[al]?.providerPlanId?.toString() ===
-									item?.planId?.toString()
-						);
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("bello-ventures")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedbelloVentures?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
 
-						if (findPlan2) {
+					if (findPlan2) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "bello-ventures",
+							});
 							if (
-								findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
 							) {
-								newPrices?.push({
-									old: allDataPrices?.[al]?.provider_price,
-									new: findPlan2?.plan_amount,
-									platform: "bello-ventures",
-								});
-								if (
-									allDataPrices?.[al]?.biller?._id?.toString() ===
-									dataPlan?.biller?.toString()
-								) {
-									await DataBundleModel.findByIdAndUpdate(
-										allDataPrices?.[al]?.dataplan,
-										{
-											provider_price:
-												findPlan2?.plan_amount || dataPlan?.provider_price,
-										}
-									);
-								}
-								await DataPriceModel.findByIdAndUpdate(
-									allDataPrices?.[al]?._id,
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
 									{
 										provider_price:
-											findPlan2?.plan_amount ||
-											allDataPrices?.[al]?.provider_price,
+											findPlan2?.plan_amount || dataPlan?.provider_price,
 									}
 								);
 							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
 						}
 					}
+				}
 				if (allDataPrices?.[al]?.biller?.billerId?.includes("uzobestgsm")) {
 					let dataPlan = await DataBundleModel.findById(
 						allDataPrices?.[al]?.dataplan

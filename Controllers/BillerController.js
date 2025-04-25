@@ -4447,8 +4447,18 @@ export const getFrankeyConnectDataPlans = async (req, res) => {
 
 export const getLegitdatawayBalance = async (req, res) => {
 	try {
+
+		let nameType;
+
+		if (req?.originalUrl?.includes("/biller/legitdataway/balance"))
+			nameType = "legitdataway";
+		if (req?.originalUrl?.includes("/biller/pearstelecom/balance"))
+			nameType = "pearstelecom";
+
+		if (!nameType) return;
+
 		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "legitdataway", $options: "i" },
+			billerId: { $regex: nameType, $options: "i" },
 		});
 		// console.log({ tokenBiller });
 
@@ -4468,7 +4478,9 @@ export const getLegitdatawayBalance = async (req, res) => {
 
 		try {
 			var resp = await axios.post(
-				"https://legitdataway.com/api/user",
+				nameType === "pearstelecom"
+					? "https://pearstelecoms.com/api/user"
+					: "https://legitdataway.com/api/user",
 				{},
 				{
 					headers: {
@@ -4486,7 +4498,7 @@ export const getLegitdatawayBalance = async (req, res) => {
 			// frankeyconnectToken = data;
 		} catch (error) {
 			console.log(error.message, {
-				nameType: "legitdataway",
+				nameType,
 				error: error?.response?.data,
 				// config: error?.response,
 			});
@@ -4500,7 +4512,7 @@ export const getLegitdatawayBalance = async (req, res) => {
 		}
 
 		res.json({
-			msg: "Legitdataway Balance retrieved successfully",
+			msg: `${nameType} Balance retrieved successfully`,
 			data,
 		});
 	} catch (error) {

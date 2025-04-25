@@ -467,7 +467,7 @@ router
 	);
 
 router
-	.route("/legitdataway/balance")
+	.route(["/legitdataway/balance", "/pearstelecom/balance"])
 	.get(UserAuth, UserActive, UserNonApiAuth, getLegitdatawayBalance);
 
 router

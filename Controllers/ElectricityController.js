@@ -262,6 +262,7 @@ export const buyElectricity = async (req, res) => {
 				"bello-ventures",
 				"salompay",
 				"wapay",
+				"pearstelecom"
 			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -458,12 +459,12 @@ export const buyElectricity = async (req, res) => {
 		}
 
 		let legitdatawayToken;
-		if (nameType === "legitdataway") {
+		if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 						req?.headers.host
-					}/api/v1/biller/legitdataway/balance`,
+					}/api/v1/biller/${nameType}/balance`,
 					{
 						headers: {
 							"Authorization": req.header("Authorization"),
@@ -487,7 +488,7 @@ export const buyElectricity = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on legitdataway account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -1811,7 +1812,7 @@ export const buyElectricity = async (req, res) => {
 				}
 			}
 
-			if (nameType === "legitdataway") {
+			if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 				let MeterType = "prepaid";
 
 				if (type === typeArr[1]) MeterType = "postpaid";
@@ -1854,7 +1855,10 @@ export const buyElectricity = async (req, res) => {
 				}
 				try {
 					resBuy = await axios.post(
-						`https://legitdataway.com/api/bill`,
+						nameType === "pearstelecom" ?
+						`https://pearstelecoms.com/api/bill`
+						:`https://legitdataway.com/api/bill`
+						,
 						{
 							"disco": serviceID,
 							"meter_number": meterNo,

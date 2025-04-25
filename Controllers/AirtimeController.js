@@ -306,11 +306,11 @@ export const buyAirtime = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			['bello-ventures']?.includes(
+			["bello-ventures", "pearstelecom"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
-			nameType =findPlanId?.biller?.billerId?.toLowerCase()
+			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
 		// nameType = "wapay";
 
@@ -593,12 +593,12 @@ export const buyAirtime = async (req, res) => {
 		}
 
 		let legitdatawayToken;
-		if (nameType === "legitdataway") {
+		if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 						req?.headers.host
-					}/api/v1/biller/legitdataway/balance`,
+					}/api/v1/biller/${nameType}/balance`,
 					{
 						headers: {
 							"Authorization": req.header("Authorization"),
@@ -622,7 +622,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on legitdataway account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -711,7 +711,7 @@ export const buyAirtime = async (req, res) => {
 				"gladtidingsdata",
 				"uzobestgsm",
 				"geodnatechsub",
-				"bello-ventures"
+				"bello-ventures",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2122,7 +2122,7 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
-			if (nameType === "legitdataway") {
+			if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
 
@@ -2130,7 +2130,9 @@ export const buyAirtime = async (req, res) => {
 					if (network?.toUpperCase() === "GLO") product_id = 3;
 					if (network?.toUpperCase() === "9MOBILE") product_id = 4;
 					resBuy = await axios.post(
-						`https://legitdataway.com/api/topup/`,
+						nameType === "pearstelecom"
+							? `https://pearstelecoms.com/api/airtime`
+							: `https://legitdataway.com/api/topup/`,
 						{
 							"phone": phone?.split(" ")?.join(""),
 							"network": product_id,
@@ -4018,11 +4020,11 @@ export const generateAirtimePin = async (req, res) => {
 			nameType = "legitdataway";
 		}
 		if (
-			["bello-ventures"]?.includes(
+			["bello-ventures", "pearstelecom"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
-			nameType = findPlanId?.biller?.billerId?.toLowerCase()
+			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
 		// nameType = "frankeyconnect";
 
@@ -4459,12 +4461,12 @@ export const generateAirtimePin = async (req, res) => {
 		}
 
 		let legitdatawayToken;
-		if (nameType === "legitdataway") {
+		if (["pearstelecom", "legitdataway"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 						req?.headers.host
-					}/api/v1/biller/legitdataway/balance`,
+					}/api/v1/biller/${nameType}/balance`,
 					{
 						headers: {
 							"Authorization": req.header("Authorization"),
@@ -4486,7 +4488,7 @@ export const generateAirtimePin = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on legitdataway account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -5204,7 +5206,7 @@ export const generateAirtimePin = async (req, res) => {
 				}
 			}
 
-			if (["frankeyconnect"]?.includes(nameType)) {
+			if (["legitdataway", "pearstelecom"]?.includes(nameType)) {
 				try {
 					let product_id = 1,
 						plan_type = 2;
@@ -5237,7 +5239,9 @@ export const generateAirtimePin = async (req, res) => {
 						// if (Number(amount) === 1000) plan_type = 26;
 					}
 					resBuy = await axios.post(
-						`https://legitdataway.com/api/recharge_card`,
+						nameType === "pearstelecom"
+							? `https://pearstelecoms.com/api/recharge_card`
+							: `https://legitdataway.com/api/recharge_card`,
 						{
 							network: product_id,
 							quantity: Number(quantity),
@@ -5862,7 +5866,9 @@ export const generateAirtimePin = async (req, res) => {
 				req?.userDomain === "test" ? wallet?.test_available : wallet?.available,
 			frankeyPin;
 
-		if (["legitdataway", "frankeyconnect"]?.includes(nameType)) {
+		if (
+			["legitdataway", "frankeyconnect", "pearstelecom"]?.includes(nameType)
+		) {
 			let serial = resBuy?.data?.serial?.split(",");
 			let pin = resBuy?.data?.pin?.split(",");
 			frankeyPin = serial?.map((it, i) => {
@@ -5887,7 +5893,9 @@ export const generateAirtimePin = async (req, res) => {
 				amount: factorPrice,
 				resData: resBuy?.data,
 				dataRes,
-				data_pin: ["frankeyconnect", "legitdataway"]?.includes(nameType)
+				data_pin: ["frankeyconnect", "legitdataway", "pearstelecom"]?.includes(
+					nameType
+				)
 					? frankeyPin
 					: resBuy?.data?.data_pin || resBuy?.data?.data?.recharge_card,
 			},
