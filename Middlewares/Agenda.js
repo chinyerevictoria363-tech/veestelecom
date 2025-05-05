@@ -155,10 +155,16 @@ export const setupAgenda = async () => {
 			"Vee's Telecom",
 			"Bliz",
 			"Allbrite Digitals",
+			"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
 		]?.includes(process.env.AGENT_ACCOUNT_NAME)
 	) {
 		agenda.every("0 3 1 * *", "deleteAllFunc");
-		if (["Kemtech Enterprises"]?.includes(process.env.AGENT_ACCOUNT_NAME)) {
+		if (
+			[
+				"Kemtech Enterprises",
+				"ALLAHU LATEEF INTEGRATED SERVICES LIMITED",
+			]?.includes(process.env.AGENT_ACCOUNT_NAME)
+		) {
 			agenda.every("10 1 * * *", "deleteAllFuncWeekly");
 		}
 	}
