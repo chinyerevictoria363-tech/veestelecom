@@ -2797,11 +2797,11 @@ export const buyDataBundle = async (req, res) => {
 							: 300,
 						reference: resErr?.data?.ident,
 						message:
-							er || Array?.isArray(message)
+						er ? er : Array?.isArray(message)
 								? message?.[0] || message?.toString()
 								: resErr?.api_response || resErr?.data?.Status || "failed",
 						msg:
-							er || Array?.isArray(message)
+						er ? er : Array?.isArray(message)
 								? message?.[0] || message?.toString()
 								: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
@@ -2842,14 +2842,16 @@ export const buyDataBundle = async (req, res) => {
 							code:
 								resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 							reference: resErr?.data?.ident,
-							message:
-								er || Array?.isArray(message)
-									? message?.[0] || message?.toString()
-									: resErr?.api_response || resErr?.data?.Status || "failed",
-							msg:
-								er || Array?.isArray(message)
-									? message?.[0] || message?.toString()
-									: resErr?.api_response || resErr?.data?.Status || "failed",
+							message: er
+								? er
+								: Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
+							msg: er
+								? er
+								: Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
 						};
 
 						var newTransactionFailed = new TransactionModel({

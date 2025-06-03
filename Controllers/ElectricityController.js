@@ -262,7 +262,7 @@ export const buyElectricity = async (req, res) => {
 				"bello-ventures",
 				"salompay",
 				"wapay",
-				"pearstelecom"
+				"pearstelecom",
 			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -1270,19 +1270,23 @@ export const buyElectricity = async (req, res) => {
 					} else if (typeof resErr === "object") {
 						let obj = Object.keys(resErr),
 							firstErr = resErr?.[obj?.[0]];
+						// console.log({ er, firstErr, obj });
 						if (firstErr)
 							if (Array.isArray(firstErr)) {
 								er = firstErr?.[0];
 							} else if (typeof firstErr === "object") {
 							}
 					}
+					// console.log({ er });
+
 					dataRes = {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: resErr?.data?.ident,
-						message:
-							er || Array?.isArray(message)
-								? message?.[0] || message?.toString()
-								: resErr?.api_response || resErr?.data?.Status || "failed",
+						message: er
+							? er
+							: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
 
 					var newTransactionFailed = new TransactionModel({
@@ -1323,6 +1327,8 @@ export const buyElectricity = async (req, res) => {
 					});
 					newTransactionFailed?.save();
 					let thisEr = dataRes?.message;
+					// console.log({ er, dataRes, thisEr });
+
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1862,10 +1868,9 @@ export const buyElectricity = async (req, res) => {
 				}
 				try {
 					resBuy = await axios.post(
-						nameType === "pearstelecom" ?
-						`https://pearstelecoms.com/api/bill`
-						:`https://legitdataway.com/api/bill`
-						,
+						nameType === "pearstelecom"
+							? `https://pearstelecoms.com/api/bill`
+							: `https://legitdataway.com/api/bill`,
 						{
 							"disco": serviceID,
 							"meter_number": meterNo,
