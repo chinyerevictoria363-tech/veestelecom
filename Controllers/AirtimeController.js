@@ -1428,6 +1428,10 @@ export const buyAirtime = async (req, res) => {
 					if (network?.toUpperCase() === "AIRTEL") product_id = 4;
 					if (network?.toUpperCase() === "GLO") product_id = 2;
 					if (network?.toUpperCase() === "9MOBILE") product_id = 3;
+					if (["gladtidingsdata"]?.includes(nameType)){
+						if (network?.toUpperCase() === "AIRTEL") product_id = 3;
+						if (network?.toUpperCase() === "9MOBILE") product_id = 6;
+					}
 					resBuy = await axios.post(
 						nameType === "chosen"
 							? `https://thechosendata.com/api/topup/`
@@ -1638,15 +1642,28 @@ export const buyAirtime = async (req, res) => {
 						code =
 							resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300;
 					let message = resErr?.api_response?.split(". ");
+					let er = resErr?.error ? resErr?.error?.[0] : "";
+					if (Array.isArray(resErr)) {
+					} else if (typeof resErr === "object") {
+						let obj = Object.keys(resErr),
+							firstErr = resErr?.[obj?.[0]];
+						if (firstErr)
+							if (Array.isArray(firstErr)) {
+								er = firstErr?.[0];
+							} else if (typeof firstErr === "object") {
+							}
+					}
 					dataRes = {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: resErr?.data?.ident,
-						message: Array?.isArray(message)
-							? message?.[0] || message?.toString()
-							: resErr?.api_response || resErr?.data?.Status || "failed",
-						msg: Array?.isArray(message)
-							? message?.[0] || message?.toString()
-							: resErr?.api_response || resErr?.data?.Status || "failed",
+						message:
+							er || Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
+						msg:
+							er || Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
 
 					if (code === 300) {
@@ -1694,11 +1711,7 @@ export const buyAirtime = async (req, res) => {
 						newTransactionFailed?.save();
 
 						console.log({ errorAPI: resErr }, "airtime", nameType);
-						let er = resErr?.error
-							? resErr?.error?.[0]
-							: error?.message
-							? error?.message
-							: error;
+						let thisEr = dataRes?.message;
 						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 						return ErrorResponse(res, 400, null, null, null, {
@@ -1709,13 +1722,13 @@ export const buyAirtime = async (req, res) => {
 								{
 									param: `airtime-${nameType}`,
 									msg:
-										er === "Server Error" || er?.includes("getaddrinfo")
+										thisEr === "Server Error" || thisEr?.includes("getaddrinfo")
 											? `Service currently unavailable, try again later.${
 													req?.user?.isAdmin
-														? ` ${nameType?.toUpperCase()} returned ${er}`
+														? ` ${nameType?.toUpperCase()} returned ${thisEr}`
 														: ""
 											  }`
-											: er,
+											: thisEr,
 								},
 							],
 						});

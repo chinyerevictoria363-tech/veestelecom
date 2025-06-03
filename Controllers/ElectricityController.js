@@ -1265,12 +1265,24 @@ export const buyElectricity = async (req, res) => {
 					console.log({ errorAPI: resErr }, "electricity", nameType);
 
 					let message = resErr?.api_response?.split(". ");
+					let er = resErr?.error ? resErr?.error?.[0] : "";
+					if (Array.isArray(resErr)) {
+					} else if (typeof resErr === "object") {
+						let obj = Object.keys(resErr),
+							firstErr = resErr?.[obj?.[0]];
+						if (firstErr)
+							if (Array.isArray(firstErr)) {
+								er = firstErr?.[0];
+							} else if (typeof firstErr === "object") {
+							}
+					}
 					dataRes = {
 						code: resErr?.data?.Status?.toLowerCase() === "pending" ? 400 : 300,
 						reference: resErr?.data?.ident,
-						message: Array?.isArray(message)
-							? message?.[0] || message?.toString()
-							: resErr?.api_response || resErr?.data?.Status || "failed",
+						message:
+							er || Array?.isArray(message)
+								? message?.[0] || message?.toString()
+								: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
 
 					var newTransactionFailed = new TransactionModel({
@@ -1310,12 +1322,7 @@ export const buyElectricity = async (req, res) => {
 							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
 					});
 					newTransactionFailed?.save();
-
-					let er = resErr?.error
-						? resErr?.error?.[0]
-						: error?.message
-						? error?.message
-						: error;
+					let thisEr = dataRes?.message;
 					await PendingTransactionModel.deleteMany({ user: req?.user?._id });
 					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
 					return ErrorResponse(res, 400, null, null, null, {
@@ -1325,13 +1332,13 @@ export const buyElectricity = async (req, res) => {
 							{
 								param: `electricity-${nameType}`,
 								msg:
-									er === "Server Error" || er?.includes("getaddrinfo")
+									thisEr === "Server Error" || thisEr?.includes("getaddrinfo")
 										? `Service currently unavailable, try again later.${
 												req?.user?.isAdmin
-													? ` ${nameType?.toUpperCase()} returned ${er}`
+													? ` ${nameType?.toUpperCase()} returned ${thisEr}`
 													: ""
 										  }`
-										: er,
+										: thisEr,
 							},
 						],
 					});
