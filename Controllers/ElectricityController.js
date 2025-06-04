@@ -1012,6 +1012,60 @@ export const buyElectricity = async (req, res) => {
 					},
 				]);
 		}
+		
+		let msOrgReq;
+		if (
+			[
+				"chosen",
+				"rpi",
+				"husmo",
+				"datastation",
+				"datamesolution",
+				"maskawasub",
+				"rossytechs",
+				"kvdata",
+				"gladtidingsdata",
+				"uzobestgsm",
+				"geodnatechsub",
+				"bello-ventures",
+			]?.includes(nameType)
+		) {
+			try {
+				let respMS = await axios.post(
+					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
+						req?.headers.host
+					}/api/v1/electricity/validate`,
+					{
+						disco,
+						meterNo,
+						type,
+					},
+					{
+						headers: {
+							"Authorization": req.header("Authorization"),
+							"InApp": req?.header("Authorization"),
+							"frontend-source": req?.header("frontend-source"),
+						},
+					}
+				);
+
+				msOrgReq = respMS?.data?.data?.content || respMS?.data?.content;
+				// console.log({ resp: respMS?.data, msOrgReq });
+			} catch (error) {
+				let err = error?.response?.data?.error;
+				console.log({ error: err });
+				if (err && Array.isArray(err)) {
+					return ErrorResponse(
+						res,
+						400,
+						err?.[0]?.msg || err?.[0]?.message,
+						"validate"
+					);
+				}
+			}
+		}
+
+		// return ErrorResponse(res, 400, "Stay there", "test");
 
 		let today = moment(moment().subtract(24, "hours"));
 		let date = today.toISOString();
@@ -1109,15 +1163,24 @@ export const buyElectricity = async (req, res) => {
 					serviceID = 7;
 					if (["gladtidingsdata"]?.includes(nameType)) serviceID = 19;
 				}
-				console.log({
-					disco_name: serviceID,
-					MeterType,
-					meter_number: meterNo,
-					amount,
-					disco,
-					type,
-				});
 				try {
+					let eleData = {
+						disco_name: serviceID,
+						MeterType,
+						meter_number: meterNo,
+						amount,
+						Customer_Phone: phoneNumber,
+					};
+					if (msOrgReq) {
+						if (msOrgReq?.Customer_Name)
+							eleData.customer_name = msOrgReq?.Customer_Name;
+						if (msOrgReq?.Address) eleData.customer_address = msOrgReq?.Address;
+					}
+					console.log({
+						disco_name: serviceID,
+						disco,
+						eleData,
+					});
 					resBuy = await axios.post(
 						nameType === "chosen"
 							? `https://thechosendata.com/api/billpayment/`
@@ -1146,12 +1209,7 @@ export const buyElectricity = async (req, res) => {
 							: nameType === "maskawasub"
 							? `https://maskawasub.com/api/billpayment/`
 							: `https://www.rpidatang.com/api/billpayment/`,
-						{
-							disco_name: serviceID,
-							MeterType,
-							meter_number: meterNo,
-							amount,
-						},
+						eleData,
 						{
 							headers: {
 								Authorization:
