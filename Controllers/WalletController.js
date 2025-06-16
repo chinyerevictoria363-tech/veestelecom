@@ -8747,7 +8747,9 @@ export const WebhookLinkBillStack = async (req, res) => {
 			billerKey =
 				tokenBiller?.apiKey ||
 				envAlt?.billstackSecretKey ||
-				process.env?.BILLSTACK_SECRET_KEY;
+				process.env?.BILLSTACK_SECRET_KEY,
+			agentAccountName =
+				envAlt?.agentAccountName || process.env.AGENT_ACCOUNT_NAME;
 		const billstack_signature =
 			req.header?.("x-wiaxy-signature") || req?.headers?.["x-wiaxy-signature"];
 
@@ -8783,6 +8785,13 @@ export const WebhookLinkBillStack = async (req, res) => {
 		var usecase = await UseCaseModel.find(),
 			mainAmount = getRemainingAmount(settlementAmount),
 			fundCharge = 0;
+
+		if (["Yema Telecom"]?.includes(agentAccountName)) {
+			if (mainAmount > 20) {
+				fundCharge = 20;
+				mainAmount -= fundCharge;
+			}
+		}
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.transaction_ref": reference,
