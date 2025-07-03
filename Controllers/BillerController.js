@@ -474,10 +474,20 @@ export const getVtpassDataPlans = async (req, res) => {
 				}
 				returnedData = [...returnedData, ...newData];
 			} catch (error) {
-				console.log(error.message);
-				return res.status(400).json({
-					msg: error?.response?.data?.message || error.message,
-				});
+				console.log(
+					error.message,
+					{
+						error: error?.response?.data,
+					},
+					"data side"
+				);
+				if (!req?.header("InApp"))
+					return res.status(400).json({
+						msg:
+							error?.response?.data?.content?.errors ||
+							error?.response?.data?.message ||
+							error.message,
+					});
 			}
 		}
 
@@ -522,10 +532,20 @@ export const getVtpassDataPlans = async (req, res) => {
 					[cablesArr?.[n]]: newData,
 				};
 			} catch (error) {
-				console.log(error.message);
-				return res.status(400).json({
-					msg: error?.response?.data?.message || error.message,
-				});
+				console.log(
+					error.message,
+					{
+						error: error?.response?.data,
+					},
+					"cables side"
+				);
+				if (!req?.header("InApp"))
+					return res.status(400).json({
+						msg:
+							error?.response?.data?.content?.errors ||
+							error?.response?.data?.message ||
+							error.message,
+					});
 			}
 		}
 
