@@ -163,8 +163,16 @@ export const UserAuth = async (req, res, next) => {
 
 		next();
 	} catch (error) {
+		let message = error?.message || "An unexpected error occurred";
+
+		if (error.code === "ECONNREFUSED") {
+			message = "A service is currently unavailable. Please try again later.";
+		} else if (error.message?.includes("ECONNREFUSED")) {
+			message = "A service connection failed. Please try again later.";
+		}
+
 		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}` }],
+			error: [{ msg: `Server Error: ${message}`, param: "server" }],
 		});
 	}
 };
@@ -665,8 +673,16 @@ export const UserAuthNonNecessary = async (req, res, next) => {
 
 		next();
 	} catch (error) {
+		let message = error?.message || "An unexpected error occurred";
+
+		if (error.code === "ECONNREFUSED") {
+			message = "A service is currently unavailable. Please try again later.";
+		} else if (error.message?.includes("ECONNREFUSED")) {
+			message = "A service connection failed. Please try again later.";
+		}
+
 		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}` }],
+			error: [{ msg: `Server Error: ${message}`, param: "server" }],
 		});
 	}
 };
