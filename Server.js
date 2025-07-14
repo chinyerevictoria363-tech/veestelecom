@@ -223,17 +223,28 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || process.env.PORT_NUMBER;
 
-connectDB().then(async () => {
-	try {
-		const agenda = await setupAgenda();
-		handleAgendaEvents(agenda); // Attach event listeners to the agenda instance
+connectDB()
+	.then(async () => {
+		try {
+			const agenda = await setupAgenda();
+			handleAgendaEvents(agenda); // Attach event listeners to the agenda instance
 
-		// Define jobs or other logic here...
-		console.log("Agenda is running.");
-	} catch (error) {
-		console.error("Failed to initialize Agenda:", error);
-	}
-	app.listen(PORT, () => {
-		console.log(`Server running on port:${PORT}`.white.bgBlue.dim);
+			// Define jobs or other logic here...
+			console.log("Agenda is running.");
+		} catch (error) {
+			console.error("Failed to initialize Agenda:", error);
+		}
+		app.listen(PORT, () => {
+			console.log(`Server running on port:${PORT}`.white.bgBlue.dim);
+		});
+	})
+	.catch(err => {
+		// Sanitize connection error (e.g., ECONNREFUSED with IP)
+		const hasIP = /\b\d{1,3}(?:\.\d{1,3}){3}:\d{2,5}\b/.test(err?.message);
+		const message = hasIP
+			? "A service is currently unavailable. Please try again later."
+			: err?.message || "A service connection failed. Please try again later.";
+
+		console.error("Database Connection Error:", { message, err });
+		process.exit(1); // Exit cleanly
 	});
-});
