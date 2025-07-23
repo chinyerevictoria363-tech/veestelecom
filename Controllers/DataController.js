@@ -326,7 +326,7 @@ export const addDataBundle = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom"]?.includes(
+			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
 				findBiller?.billerId?.toLowerCase()
 			)
 		) {
@@ -353,6 +353,7 @@ export const addDataBundle = async (req, res) => {
 				"salompay",
 				"wapay",
 				"pearstelecom",
+				"sirpdata",
 			]?.includes(nameType)
 		)
 			try {
@@ -387,6 +388,7 @@ export const addDataBundle = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -1333,7 +1335,7 @@ export const buyDataBundle = async (req, res) => {
 			nameType = "uzobest";
 		}
 		if (
-			["bello-ventures", "pearstelecom"]?.includes(
+			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
@@ -1679,6 +1681,42 @@ export const buyDataBundle = async (req, res) => {
 				]);
 		}
 
+		if (nameType === "sirpdata") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "sirpdata", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://sirpdata.com/api/balance", {
+					headers: {
+						Authentication: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.SIRPDATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.description?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on sirpdata account",
+					},
+				]);
+		}
+
 		if (nameType === "husmo") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "husmo", $options: "i" },
@@ -1796,6 +1834,7 @@ export const buyDataBundle = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -1817,6 +1856,8 @@ export const buyDataBundle = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1852,6 +1893,12 @@ export const buyDataBundle = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
+									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -1954,46 +2001,6 @@ export const buyDataBundle = async (req, res) => {
 					},
 				]);
 		}
-
-		// if (nameType === "honourworld") {
-		// 	let tokenBiller = await BillerModel.findOne({
-		// 		billerId: { $regex: "honourworld", $options: "i" },
-		// 	});
-		// 	try {
-		// 		var resp = await axios.get(
-		// 			"https://api.honourworld.com/api/v1/fetch/balance",
-		// 			{
-		// 				headers: {
-		// 					Authorization: `Bearer ${
-		// 						tokenBiller?.apiKey
-		// 							? tokenBiller?.apiKey
-		// 							: process.env.HONOURWORLD_API_KEY
-		// 					}`,
-		// 				},
-		// 			}
-		// 		);
-
-		// 		var data = resp?.data?.data ? resp?.data?.data : resp?.data;
-		// 	} catch (error) {
-		// 		console.log(error.message);
-		// 		return res.status(400).json({
-		// 			msg: error?.response?.data?.message || error.message,
-		// 		});
-		// 	}
-
-		// 	if (data?.balance)
-		// 		if (Number(data?.balance) < Number(factorPrice))
-		// 			return ErrorResponse(res, 400, null, null, [
-		// 				{
-		// 					msg: "Service is not available at the moment, kindly check back later",
-		// 					param: "biller",
-		// 					details:
-		// 						req?.userAuth === "api"
-		// 							? ""
-		// 							: "Insufficient fund on honourworld account",
-		// 				},
-		// 			]);
-		// }
 
 		if (nameType === "vtpass") {
 			let tokenBiller = await BillerModel.findOne({
@@ -2517,6 +2524,7 @@ export const buyDataBundle = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2541,6 +2549,8 @@ export const buyDataBundle = async (req, res) => {
 							? `https://geodnatechsub.com/api/data/`
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/data/`
+							: nameType === "fordlink"
+							? `https://fordlink.ng/api/data/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/data/`
 							: nameType === "rossytechs"
@@ -2598,6 +2608,12 @@ export const buyDataBundle = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.BELLO_KEY
+										  }`
+										: nameType === "fordlink"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.FORDLINK_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -2796,14 +2812,16 @@ export const buyDataBundle = async (req, res) => {
 							? 400
 							: 300,
 						reference: resErr?.data?.ident,
-						message:
-						er ? er : Array?.isArray(message)
-								? message?.[0] || message?.toString()
-								: resErr?.api_response || resErr?.data?.Status || "failed",
-						msg:
-						er ? er : Array?.isArray(message)
-								? message?.[0] || message?.toString()
-								: resErr?.api_response || resErr?.data?.Status || "failed",
+						message: er
+							? er
+							: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
+						msg: er
+							? er
+							: Array?.isArray(message)
+							? message?.[0] || message?.toString()
+							: resErr?.api_response || resErr?.data?.Status || "failed",
 					};
 
 					if (code === 300) {
@@ -3735,6 +3753,277 @@ export const buyDataBundle = async (req, res) => {
 							code: resErr?.status === "fail" ? 300 : 400,
 							msg: resErr?.msg || resErr?.message,
 							reference: resErr?.reference_no || resErr?.transId || item_id,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"data side"
+						);
+					}
+				}
+			}
+
+			if (nameType === "sirpdata") {
+				try {
+					let dd = {
+						phone: phone?.toString()?.split(" ")?.join(""),
+						ref: item_id,
+					};
+					dd.planId = findPlanId?.providerPlanId;
+					dd.networkId = findPlanId?.providerNetworkId;
+
+					resBuy = await axios.post(`https://sirpdata.com/api/data`, dd, {
+						headers: {
+							Authentication: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.SIRPDATA_KEY
+							}`,
+						},
+					});
+					dataRes = {
+						code: resBuy?.data?.code?.toString()?.startsWith("2")
+							? 200
+							: resBuy?.data?.code?.toString()?.startsWith("4")
+							? 300
+							: 400,
+						reference: resBuy?.data?.description?.ourRef || item_id,
+						msg:
+							resBuy?.data?.description?.trueResponse ||
+							resBuy?.data?.description?.narration,
+					};
+					console.log({ data: resBuy?.data }, nameType);
+
+					if (dataRes?.code === 300) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({
+							// 	user: req?.user?._id,
+							// });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.category?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText:
+								resBuy?.data?.description?.errorResponse ||
+								dataRes?.msg ||
+								"failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	newTransactionFailed,
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resBuy?.data }, "data", nameType);
+						let er = newTransactionFailed?.statusText;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.success?.includes("false")) {
+						if (walletType === "CG_WALLET" && req?.userDomain === "live") {
+							findCgWallet = await CgBalanceModel.findOne({
+								user: req?.user?._id,
+								category: findPlanId?.category?._id,
+								// network: findPlanId?.network?._id,
+							});
+							let update1 = {
+								$inc: {
+									volume: Number(volume),
+								},
+							};
+							await CgBalanceModel.findByIdAndUpdate(
+								findCgWallet?._id,
+								update1,
+								{
+									new: true,
+								}
+							);
+						} else {
+							// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+
+							let update1 =
+								req?.userDomain === "test"
+									? { $inc: { test_available: Number(factorPrice) } }
+									: { $inc: { available: Number(factorPrice) } };
+							await WalletModel.findOneAndUpdate(
+								{ user: req?.user?._id },
+								update1
+							);
+						}
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							code: resErr?.code?.toString()?.startsWith("4") ? 300 : 400,
+							user: req?.user?._id,
+							type: "data",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.toString()?.split(" ")?.join(""),
+								network: findPlanId?.category?.categoryId?.includes("_")
+									? findPlanId?.category?.categoryId?.slice(
+											0,
+											findPlanId?.category?.categoryId?.indexOf("_")
+									  )
+									: findPlanId?.category?.categoryId,
+								planId: findPlanId?.providerPlanId,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.category?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.description?.ourRef || item_id,
+							statusText:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.narration ||
+								"failed",
+							description: `${
+								findPlanId?.network
+							} Data Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for ${phone?.toString()?.split(" ")?.join("")} | ${
+								findPlanId?.validity
+							} | ${findPlanId?.allowance}${findPlanId?.size || ""}`,
+							volume,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// await SocketTransaction(
+						// 	{ ...newTransactionFailed?._doc, user: req?.user },
+						// 	req,
+						// 	"newTransaction"
+						// );
+						console.log({ errorAPI: resErr }, "data", nameType);
+						let er = newTransactionFailed?.statusText || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `data-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.code?.toString()?.startsWith("4") ? 300 : 400,
+							msg:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.narration,
+							reference: resErr?.description?.ourRef || item_id,
 						};
 						resBuy = error?.response;
 						console.log(
@@ -5619,6 +5908,9 @@ export const buyDataBundle = async (req, res) => {
 		if (nameType === "ringo") {
 			actualAmount = resBuy?.data?.amountCharged;
 		}
+		if (nameType === "sirpdata") {
+			actualAmount = resBuy?.data?.amountCharged;
+		}
 		if (nameType === "easyaccess") {
 			actualAmount = resBuy?.data?.amountcharged;
 		}
@@ -5666,7 +5958,7 @@ export const buyDataBundle = async (req, res) => {
 			},
 			amount: factorPrice,
 			actualAmount,
-			reference: dataRes?.reference || getUniquePasscode(10),
+			reference: dataRes?.reference || item_id,
 			statusText: dataRes?.message
 				? dataRes?.message?.toString()
 				: dataRes?.msg
@@ -6168,7 +6460,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom"]?.includes(
+			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
 				findBiller?.billerId?.toLowerCase()
 			)
 		) {
@@ -6231,6 +6523,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 					? data?.all
 					: data;
@@ -7405,6 +7698,94 @@ export const scheduledUpdateProviderPrice = async () => {
 		} catch (error) {
 			console.log(error.message);
 		}
+		let tokenBillerFordlink = await BillerModel.findOne({
+			billerId: { $regex: "fordlink", $options: "i" },
+		});
+		try {
+			var resp = await axios.get(`https://fordlink.ng/api/user`, {
+					headers: {
+						Authorization: `Token ${
+							tokenBillerFordlink?.apiKey
+								? tokenBillerFordlink?.apiKey
+								: process.env.FORDLINK_KEY
+						}`,
+					},
+				}),
+				data = resp?.data?.data ? resp?.data?.data : resp?.data,
+				returnedFordlink = {},
+				dataPLan = data?.Dataplans;
+
+			// Data Sorting
+			if (dataPLan?.MTN_PLAN) {
+				returnedFordlink = {
+					...returnedFordlink,
+					mtn: [
+						...dataPLan?.MTN_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.GLO_PLAN) {
+				returnedFordlink = {
+					...returnedFordlink,
+					glo: [
+						...dataPLan?.GLO_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.AIRTEL_PLAN) {
+				returnedFordlink = {
+					...returnedFordlink,
+					airtel: [
+						...dataPLan?.AIRTEL_PLAN?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+			if (dataPLan?.["9MOBILE_PLAN"]) {
+				returnedFordlink = {
+					...returnedFordlink,
+					"9mobile": [
+						...dataPLan?.["9MOBILE_PLAN"]?.ALL?.map(item => {
+							return {
+								...item,
+								networkId: item?.network,
+								planId: item?.dataplan_id,
+								network: item?.plan_network,
+							};
+						}),
+					],
+				};
+			}
+
+			returnedFordlink = [
+				...returnedFordlink?.mtn,
+				...returnedFordlink?.glo,
+				...returnedFordlink?.airtel,
+				...returnedFordlink?.["9mobile"],
+			];
+		} catch (error) {
+			console.log(error.message);
+		}
 		let tokenBillerUzobestgsm = await BillerModel.findOne({
 			billerId: { $regex: "uzobestgsm", $options: "i" },
 		});
@@ -8196,6 +8577,46 @@ export const scheduledUpdateProviderPrice = async () => {
 								old: allDataPrices?.[al]?.provider_price,
 								new: findPlan2?.plan_amount,
 								platform: "bello-ventures",
+							});
+							if (
+								allDataPrices?.[al]?.biller?._id?.toString() ===
+								dataPlan?.biller?.toString()
+							) {
+								await DataBundleModel.findByIdAndUpdate(
+									allDataPrices?.[al]?.dataplan,
+									{
+										provider_price:
+											findPlan2?.plan_amount || dataPlan?.provider_price,
+									}
+								);
+							}
+							await DataPriceModel.findByIdAndUpdate(allDataPrices?.[al]?._id, {
+								provider_price:
+									findPlan2?.plan_amount || allDataPrices?.[al]?.provider_price,
+							});
+						}
+					}
+				}
+				if (allDataPrices?.[al]?.biller?.billerId?.includes("fordlink")) {
+					let dataPlan = await DataBundleModel.findById(
+						allDataPrices?.[al]?.dataplan
+					);
+					let findPlan2 = returnedFordlink?.find(
+						item =>
+							allDataPrices?.[al]?.providerNetworkId?.toString() ===
+								item?.networkId?.toString() &&
+							allDataPrices?.[al]?.providerPlanId?.toString() ===
+								item?.planId?.toString()
+					);
+
+					if (findPlan2) {
+						if (
+							findPlan2?.plan_amount !== allDataPrices?.[al]?.provider_price
+						) {
+							newPrices?.push({
+								old: allDataPrices?.[al]?.provider_price,
+								new: findPlan2?.plan_amount,
+								platform: "fordlink",
 							});
 							if (
 								allDataPrices?.[al]?.biller?._id?.toString() ===

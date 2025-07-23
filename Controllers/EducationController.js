@@ -563,7 +563,9 @@ export const generateEducationPin = async (req, res) => {
 			nameType = "uzobest";
 		}
 		if (
-			["bello-ventures"]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
+			["bello-ventures", "sirpdata", "fordlink"]?.includes(
+				findPlanId?.biller?.billerId?.toLowerCase()
+			)
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
@@ -835,6 +837,43 @@ export const generateEducationPin = async (req, res) => {
 					},
 				]);
 		}
+
+		if (nameType === "sirpdata") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "sirpdata", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://sirpdata.com/api/balance", {
+					headers: {
+						Authentication: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.SIRPDATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.description?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on sirpdata account",
+					},
+				]);
+		}
+
 		let envAltMain = await EnvAlt.find({}),
 			envAlt = envAltMain[0];
 
@@ -846,6 +885,7 @@ export const generateEducationPin = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -867,6 +907,8 @@ export const generateEducationPin = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -902,6 +944,12 @@ export const generateEducationPin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
+									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -1485,6 +1533,7 @@ export const generateEducationPin = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1509,6 +1558,8 @@ export const generateEducationPin = async (req, res) => {
 							? `https://geodnatechsub.com/api/epin/`
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/epin/`
+							: nameType === "fordlink"
+							? `https://fordlink.ng/api/epin/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/epin/`
 							: nameType === "rossytechs"
@@ -1564,6 +1615,12 @@ export const generateEducationPin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.BELLO_KEY
+										  }`
+										: nameType === "fordlink"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.FORDLINK_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -2275,6 +2332,198 @@ export const generateEducationPin = async (req, res) => {
 				}
 			}
 
+			if (nameType === "sirpdata") {
+				try {
+					resBuy = await axios.post(
+						`https://sirpdata.com/api/educational-pins`,
+						{
+							ref: item_id,
+							quantity: numberOfPin,
+							phone: req?.user?.telephone,
+							examType: `${type?.toLowerCase()}_pin`,
+						},
+						{
+							headers: {
+								Authentication: `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.SIRPDATA_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code: resBuy?.data?.code?.toString()?.startsWith("2")
+							? 200
+							: resBuy?.data?.code?.toString()?.startsWith("4")
+							? 300
+							: 400,
+						reference: resBuy?.data?.description?.ourRef || item_id,
+						msg: resBuy?.data?.description?.narration,
+					};
+					console.log({ education: resBuy?.data }, nameType);
+
+					if (dataRes?.code === 300) {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText:
+								resBuy?.data?.description?.errorResponse ||
+								dataRes?.msg ||
+								"failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						console.log({ errorAPI: resBuy?.data }, "education", nameType);
+						let er = newTransactionFailed?.statusText;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.success?.includes("false")) {
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "education",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								mainAmount: amount,
+								numberOfPin,
+								type,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.description?.ourRef || item_id,
+							statusText:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.narration ||
+								"failed",
+							description: `${type} Pin Purchase of NGN ${numberWithCommas(
+								Number(factorPrice).toFixed(2)
+							)} for numberOfPin: ${numberOfPin}`,
+							code: resErr?.success?.includes("false") ? 300 : 400,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+
+						console.log({ errorAPI: resErr }, "education", nameType);
+						let er = newTransactionFailed?.statusText || error?.message;
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									path: `education-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.code?.toString()?.startsWith("4") ? 300 : 400,
+							msg:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.narration,
+							reference: resErr?.description?.ourRef,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"education side"
+						);
+					}
+				}
+			}
+
 			if (nameType === "ringo") {
 				try {
 					resBuy = await axios.post(
@@ -2623,6 +2872,9 @@ export const generateEducationPin = async (req, res) => {
 		if (nameType === "ringo") {
 			actualAmount = resBuy?.data?.amountCharged;
 		}
+		if (nameType === "sirpdata") {
+			actualAmount = resBuy?.data?.amountCharged;
+		}
 		if (nameType === "easyaccess") {
 			actualAmount = resBuy?.data?.amount;
 		}
@@ -2633,13 +2885,24 @@ export const generateEducationPin = async (req, res) => {
 			actualAmount = resBuy?.data?.content?.transactions?.total_amount;
 		}
 
-		let easyRes;
+		let easyRes, sirpRes;
 
 		if (nameType === "easyaccess") {
 			easyRes = [];
 			for (let i = 1; i <= numberOfPin; i++) {
 				easyRes?.push({
 					pin: resBuy?.data?.[`pin${i > 1 ? i : ""}`],
+					serial: `pin${i}`,
+				});
+			}
+		}
+		if (nameType === "sirpdata") {
+			sirpRes = [];
+			for (let i = 1; i <= numberOfPin; i++) {
+				sirpRes?.push({
+					pin: resBuy?.data?.description?.trueResponse?.[
+						`pin${i > 1 ? i : ""}`
+					],
 					serial: `pin${i}`,
 				});
 			}
@@ -2668,6 +2931,8 @@ export const generateEducationPin = async (req, res) => {
 				data_pin:
 					nameType === "easyaccess"
 						? easyRes
+						: nameType === "sirpdata"
+						? sirpRes
 						: resBuy?.data?.Pin ||
 						  resBuy?.data?.cards ||
 						  resBuy?.data?.tokens ||

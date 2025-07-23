@@ -55,6 +55,8 @@ import {
 	getLegitdatawayBalance,
 	getSalompayBalance,
 	getWapayBalance,
+	getSirpdataBalance,
+	getSirpdataDataPlans,
 } from "../Controllers/BillerController.js";
 import {
 	UserActive,
@@ -271,6 +273,7 @@ router
 		"/uzobestgsm",
 		"/geodnatechsub",
 		"/bello-ventures",
+		"fordlink",
 	])
 	.get(
 		UserAuth,
@@ -288,6 +291,7 @@ router
 		"/uzobestgsm/balance",
 		"/geodnatechsub/balance",
 		"/bello-ventures/balance",
+		"fordlink/balance",
 	])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
@@ -477,6 +481,22 @@ router
 router
 	.route("/wapay/balance")
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getWapayBalance);
+
+router
+	.route("/sirpdata")
+	.get(
+		UserAuth,
+		UserActive,
+		UserNonApiAuth,
+		UserAdminAuth,
+		getCachedProductGeneral,
+		getSirpdataDataPlans
+	);
+
+router
+	.route("/sirpdata/balance")
+	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getSirpdataBalance);
+
 
 router
 	.route("/manage-biller-funding")

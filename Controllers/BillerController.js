@@ -1047,6 +1047,8 @@ export const addBiller = async (req, res) => {
 				"legitdataway",
 				"frankeyconnect",
 				"bello-ventures",
+				"sirpdata",
+				"fordlink"
 			],
 			checked = [],
 			checkedName = [];
@@ -2083,6 +2085,8 @@ export const getProviderBalance = async (req, res) => {
 			nameType = "geodnatechsub";
 		if (req?.originalUrl?.includes("/biller/bello-ventures/balance"))
 			nameType = "bello-ventures";
+		if (req?.originalUrl?.includes("/biller/fordlink/balance"))
+			nameType = "fordlink";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm/balance"))
 			nameType = "uzobestgsm";
 
@@ -2096,6 +2100,7 @@ export const getProviderBalance = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink"
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2119,6 +2124,8 @@ export const getProviderBalance = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2154,6 +2161,12 @@ export const getProviderBalance = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
+									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -2198,6 +2211,8 @@ export const getProviderPlans = async (req, res) => {
 			nameType = "geodnatechsub";
 		if (req?.originalUrl?.includes("/biller/bello-ventures"))
 			nameType = "bello-ventures";
+		if (req?.originalUrl?.includes("/biller/fordlink"))
+			nameType = "fordlink";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm"))
 			nameType = "uzobestgsm";
 
@@ -2211,6 +2226,7 @@ export const getProviderPlans = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink"
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2234,6 +2250,8 @@ export const getProviderPlans = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2269,6 +2287,12 @@ export const getProviderPlans = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
+									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -4467,7 +4491,6 @@ export const getFrankeyConnectDataPlans = async (req, res) => {
 
 export const getLegitdatawayBalance = async (req, res) => {
 	try {
-
 		let nameType;
 
 		if (req?.originalUrl?.includes("/biller/legitdataway/balance"))
@@ -4633,6 +4656,190 @@ export const getWapayBalance = async (req, res) => {
 			msg: "Wapay Balance retrieved successfully",
 			data,
 		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getSirpdataBalance = async (req, res) => {
+	try {
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "sirpdata", $options: "i" },
+		});
+		console.log({ tokenBiller });
+
+		const token = tokenBiller?.apiKey || process.env.SIRPDATA_API_KEY;
+
+		try {
+			var resp = await axios.post(
+				"https://sirpdata.com/api/balance",
+				{},
+				{
+					headers: {
+						Authentication: `Token ${token}`,
+					},
+				}
+			);
+
+			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			console.log({ newToken: data });
+
+			// frankeyconnectToken = data;
+		} catch (error) {
+			console.log(error.message, {
+				nameType: "sirpdata",
+				error: error?.response?.data,
+				// config: error?.response,
+			});
+			return res.status(400).json({
+				error: [
+					{
+						msg: error?.response?.data?.message || error.message,
+					},
+				],
+			});
+		}
+
+		res.json({
+			msg: "Sirpdata Balance retrieved successfully",
+			data,
+		});
+	} catch (error) {
+		console.log(error.message);
+		return res.status(500).json({
+			msg: error?.response?.data?.message || error.message,
+		});
+	}
+};
+
+export const getSirpdataDataPlans = async (req, res) => {
+	try {
+		let networkArr = ["mtn", "airtel", "glo", "9mobile"],
+			returnedData = [];
+		let tokenBiller = await BillerModel.findOne({
+			billerId: { $regex: "sirpdata", $options: "i" },
+		});
+
+		for (let n = 0; n < networkArr.length; n++) {
+			try {
+				let url = `https://sirpdata.com/api/fetch_direct_gifting_bundles`;
+				var resp = await axios.post(
+					url,
+					{
+						networkId: n + 1,
+					},
+					{
+						headers: {
+							Authentication: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.SIRPDATA_KEY
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.description?.bundles || resp?.data,
+					newData = [];
+				// console.log({ data }, networkArr?.[n], "vtpass", { net: networkArr });
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						networkId: n + 1,
+						planId: data?.[s]?.planId,
+						price: data?.[s]?.networkPrice,
+						name: data?.[s]?.planName,
+						network: networkArr?.[n]?.toUpperCase(),
+					});
+				}
+				returnedData = [...returnedData, ...newData];
+			} catch (error) {
+				console.log(
+					error.message,
+					{
+						error: error?.response?.data,
+					},
+					"data side"
+				);
+				if (!req?.header("InApp"))
+					return res.status(400).json({
+						msg:
+							error?.response?.data?.content?.errors ||
+							error?.response?.data?.message ||
+							error.message,
+					});
+			}
+		}
+
+		let cablesArr = ["dstv", "gotv", "startimes"],
+			returnedCables = {};
+
+		for (let n = 0; n < cablesArr.length; n++) {
+			try {
+				let url = `https://sirpdata.com/api/fetch_cable_tv_bouquets`;
+				var resp = await axios.post(
+					url,
+					{
+						cableType: cablesArr?.[n]?.toUpperCase(),
+					},
+					{
+						headers: {
+							Authentication: `Token ${
+								tokenBiller?.apiKey
+									? tokenBiller?.apiKey
+									: process.env.SIRPDATA_KEY
+							}`,
+						},
+					}
+				);
+				var data = resp?.data?.description?.bouquets || resp?.data,
+					newData = [];
+
+				for (let s = 0; s < data?.length; s++) {
+					newData?.push({
+						...data?.[s],
+						code: data?.[s]?.planId,
+						price: data?.[s]?.providerPrice,
+						name: data?.[s]?.planName,
+						cable: cablesArr?.[n]?.toUpperCase(),
+					});
+				}
+				returnedCables = {
+					...returnedCables,
+					[cablesArr?.[n]]: newData,
+				};
+			} catch (error) {
+				console.log(
+					error.message,
+					{
+						error: error?.response?.data,
+					},
+					"cables side"
+				);
+				if (!req?.header("InApp"))
+					return res.status(400).json({
+						msg:
+							error?.response?.data?.content?.errors ||
+							error?.response?.data?.message ||
+							error.message,
+					});
+			}
+		}
+
+		let main = {
+			msg: "Sirpdata data retrieved successfully",
+			data: { data: returnedData, cables: returnedCables },
+		};
+
+		let success = client.set(
+			`${req?.method}${req?.originalUrl}`,
+			main,
+			60 * 20
+		);
+
+		res.json(main);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

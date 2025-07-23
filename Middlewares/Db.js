@@ -10,14 +10,7 @@ const connectDB = async () => {
 
 		console.log(
 			`Connected to ${
-				process.env.MY_ENV === "production"
-					? "database"
-					: mongoose.connection.host
-			}`.cyan.bgMagenta.bold
-		);
-		console.log(
-			`Connected to ${
-				process.env.MY_ENV === "production"
+				process.env.MY_ENV === "production" && !process?.env?.MONGO_URI
 					? "database"
 					: mongoose.connection._connectionString
 			}`.cyan.bgMagenta.bold

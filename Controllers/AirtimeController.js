@@ -306,7 +306,7 @@ export const buyAirtime = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom"]?.includes(
+			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
@@ -712,6 +712,7 @@ export const buyAirtime = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -733,6 +734,8 @@ export const buyAirtime = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -775,6 +778,12 @@ export const buyAirtime = async (req, res) => {
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
 									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
+									  }`
 									: "",
 						},
 					}
@@ -797,6 +806,42 @@ export const buyAirtime = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: `Insufficient fund on ${nameType} account`,
+					},
+				]);
+		}
+
+		if (nameType === "sirpdata") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "sirpdata", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://sirpdata.com/api/balance", {
+					headers: {
+						Authentication: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.SIRPDATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.description?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on sirpdata account",
 					},
 				]);
 		}
@@ -836,6 +881,7 @@ export const buyAirtime = async (req, res) => {
 					},
 				]);
 		}
+
 		if (nameType === "datamesolution") {
 			let tokenBiller = await BillerModel.findOne({
 				billerId: { $regex: "datamesolution", $options: "i" },
@@ -1419,6 +1465,7 @@ export const buyAirtime = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1428,7 +1475,7 @@ export const buyAirtime = async (req, res) => {
 					if (network?.toUpperCase() === "AIRTEL") product_id = 4;
 					if (network?.toUpperCase() === "GLO") product_id = 2;
 					if (network?.toUpperCase() === "9MOBILE") product_id = 3;
-					if (["gladtidingsdata"]?.includes(nameType)){
+					if (["gladtidingsdata"]?.includes(nameType)) {
 						if (network?.toUpperCase() === "AIRTEL") product_id = 3;
 						if (network?.toUpperCase() === "9MOBILE") product_id = 6;
 					}
@@ -1455,6 +1502,8 @@ export const buyAirtime = async (req, res) => {
 							? `https://geodnatechsub.com/api/topup/`
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/topup/`
+							: nameType === "fordlink"
+							? `https://fordlink.ng/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -1517,6 +1566,12 @@ export const buyAirtime = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.BELLO_KEY
+										  }`
+										: nameType === "fordlink"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.FORDLINK_KEY
 										  }`
 										: nameType === "rossytechs"
 										? `Token ${
@@ -2522,6 +2577,206 @@ export const buyAirtime = async (req, res) => {
 							code: resErr?.status === "fail" ? 300 : 400,
 							msg: resErr?.message || resErr?.msg,
 							reference: resErr?.reference_no,
+						};
+						resBuy = error?.response;
+						console.log(
+							{ error: error?.response, resErr, dataRes },
+							nameType,
+							"airtime side"
+						);
+					}
+				}
+			}
+
+			if (["sirpdata"]?.includes(nameType)) {
+				try {
+					let product_id = 1;
+
+					if (network?.toUpperCase() === "AIRTEL") product_id = 2;
+					if (network?.toUpperCase() === "GLO") product_id = 3;
+					if (network?.toUpperCase() === "9MOBILE") product_id = 4;
+					resBuy = await axios.post(
+						"https://sirpdata.com/api/airtime",
+						{
+							phone: phone?.split(" ")?.join(""),
+							networkId: product_id,
+							type: "VTU",
+							ref: item_id,
+							amount,
+						},
+						{
+							headers: {
+								Authentication: `Token ${tokenBiller?.apiKey}`,
+							},
+						}
+					);
+					dataRes = {
+						code: resBuy?.data?.code?.toString()?.startsWith("2")
+							? 200
+							: resBuy?.data?.code?.toString()?.startsWith("4")
+							? 300
+							: 400,
+						reference: resBuy?.data?.description?.ourRef || item_id,
+						msg:
+							resBuy?.data?.description?.trueResponse ||
+							resBuy?.data?.description?.narration ||
+							resBuy?.data?.msg ||
+							resBuy?.data?.Status,
+					};
+					console.log({ airtime: resBuy?.data }, nameType);
+
+					if (dataRes?.code === 300) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resBuy?.data?.description?.ourRef || item_id,
+							statusText:
+								dataRes?.msg ||
+								resBuy?.data?.message ||
+								resBuy?.data?.msg ||
+								"failed",
+							description: `${network} Airtime Purchase`,
+							code: dataRes?.code ? dataRes?.code : 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "airtime", nameType);
+						let er = dataRes?.msg || resBuy?.data?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					let resErr = error?.response?.data;
+					if (resErr?.code?.toString()?.startsWith("4")) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "airtime",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								phone: phone?.split(" ")?.join(""),
+								network,
+								amount: factorPrice,
+								resData: resErr,
+							},
+							transactionType: findPlanId?.categoryId,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: resErr?.description?.ourRef || item_id,
+							statusText:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.narration ||
+								"failed",
+							description: `${network} Airtime Purchase`,
+							code: resErr?.status === "fail" ? 300 : 400,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resErr }, "airtime", nameType);
+						let er = resErr?.message || resErr?.msg || error?.message;
+						await PendingTransactionModel.deleteMany({ user: req?.user?._id });
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: newTransactionFailed?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `airtime-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					} else {
+						dataRes = {
+							code: resErr?.status?.toString()?.startsWith("4") ? 300 : 400,
+							msg:
+								resErr?.description?.errorResponse ||
+								resErr?.description?.trueResponse ||
+								resErr?.description?.narration ||
+								"",
+							reference: resErr?.description?.ourRef,
 						};
 						resBuy = error?.response;
 						console.log(
@@ -3719,9 +3974,7 @@ export const buyAirtime = async (req, res) => {
 			},
 			amount: factorPrice,
 			actualAmount,
-			reference: dataRes?.reference
-				? dataRes?.reference
-				: getUniquePasscode(10),
+			reference: dataRes?.reference || getUniquePasscode(10),
 			statusText: dataRes?.msg || dataRes?.message || "success",
 			description: `${network} Airtime purchase of NGN ${numberWithCommas(
 				Number(factorPrice).toFixed(2)
@@ -4035,7 +4288,7 @@ export const generateAirtimePin = async (req, res) => {
 			nameType = "legitdataway";
 		}
 		if (
-			["bello-ventures", "pearstelecom"]?.includes(
+			["bello-ventures", "pearstelecom", "fordlink"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
@@ -4105,6 +4358,7 @@ export const generateAirtimePin = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			try {
@@ -4222,6 +4476,7 @@ export const generateAirtimePin = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -4243,6 +4498,8 @@ export const generateAirtimePin = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -4278,6 +4535,12 @@ export const generateAirtimePin = async (req, res) => {
 											tokenBiller?.apiKey
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
+									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
 									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
@@ -4650,6 +4913,7 @@ export const generateAirtimePin = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 			) {
 				try {
@@ -4679,6 +4943,8 @@ export const generateAirtimePin = async (req, res) => {
 							? `https://geodnatechsub.com/api/topup/`
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/topup/`
+							: nameType === "fordlink"
+							? `https://fordlink.ng/api/topup/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "datamesolution"
@@ -4741,6 +5007,12 @@ export const generateAirtimePin = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.BELLO_KEY
+										  }`
+										: nameType === "fordlink"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.FORDLINK_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -4896,6 +5168,7 @@ export const generateAirtimePin = async (req, res) => {
 							"uzobestgsm",
 							"geodnatechsub",
 							"bello-ventures",
+							"fordlink",
 						]?.includes(nameType)
 					) {
 						let message = resErr?.api_response?.split(". ");

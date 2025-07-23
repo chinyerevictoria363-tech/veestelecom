@@ -221,6 +221,8 @@ export const getCablesPlan = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"sirpdata",
+					"fordlink",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -430,6 +432,8 @@ export const getCablesPlan = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"sirpdata",
+					"fordlink",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -634,6 +638,8 @@ export const getCablesPlan = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"sirpdata",
+					"fordlink",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
@@ -1319,6 +1325,8 @@ export const buyCablesPlan = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"sirpdata",
+					"fordlink",
 				]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 			) {
 				nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -1501,7 +1509,7 @@ export const buyCablesPlan = async (req, res) => {
 		}
 		console.log({ data }, nameType);
 		var findThis =
-			["vtpass", "ringo"]?.includes(nameType) && Array.isArray(data)
+			["vtpass", "ringo", "sirpdata"]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
 				  )
@@ -1534,6 +1542,7 @@ export const buyCablesPlan = async (req, res) => {
 				"kemtech",
 				"clubkonnect",
 				"vickybest",
+				"sirpdata",
 			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
@@ -1758,6 +1767,7 @@ export const buyCablesPlan = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -1779,6 +1789,8 @@ export const buyCablesPlan = async (req, res) => {
 						? `https://geodnatechsub.com/api/user`
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
+						: nameType === "fordlink"
+						? `https://fordlink.ng/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1815,6 +1827,12 @@ export const buyCablesPlan = async (req, res) => {
 												? tokenBiller?.apiKey
 												: process.env.BELLO_KEY
 									  }`
+									: nameType === "fordlink"
+									? `Token ${
+											tokenBiller?.apiKey
+												? tokenBiller?.apiKey
+												: process.env.FORDLINK_KEY
+									  }`
 									: nameType === "uzobestgsm"
 									? `Token ${
 											tokenBiller?.apiKey
@@ -1843,6 +1861,42 @@ export const buyCablesPlan = async (req, res) => {
 							req?.userAuth === "api"
 								? ""
 								: `Insufficient fund on ${nameType} account`,
+					},
+				]);
+		}
+
+		if (nameType === "sirpdata") {
+			let tokenBiller = await BillerModel.findOne({
+				billerId: { $regex: "sirpdata", $options: "i" },
+			});
+			try {
+				var resp = await axios.get("https://sirpdata.com/api/balance", {
+					headers: {
+						Authentication: `Token ${
+							tokenBiller?.apiKey
+								? tokenBiller?.apiKey
+								: process.env.SIRPDATA_KEY
+						}`,
+					},
+				});
+
+				var data = resp?.data?.data ? resp?.data?.data : resp?.data;
+			} catch (error) {
+				console.log(error.message);
+				return res.status(400).json({
+					msg: error?.response?.data?.message || error.message,
+				});
+			}
+
+			if (Number(data?.description?.balance) < Number(factorPrice))
+				return ErrorResponse(res, 400, null, null, [
+					{
+						msg: "Service is not available at the moment, kindly check back later",
+						param: "biller",
+						details:
+							req?.userAuth === "api"
+								? ""
+								: "Insufficient fund on sirpdata account",
 					},
 				]);
 		}
@@ -2061,6 +2115,7 @@ export const buyCablesPlan = async (req, res) => {
 					"uzobestgsm",
 					"geodnatechsub",
 					"bello-ventures",
+					"fordlink",
 				]?.includes(nameType)
 			) {
 				try {
@@ -2085,6 +2140,8 @@ export const buyCablesPlan = async (req, res) => {
 							? `https://geodnatechsub.com/api/cablessub/`
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/cablessub/`
+							: nameType === "fordlink"
+							? `https://fordlink.ng/api/cablessub/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/cablessub/`
 							: nameType === "datamesolution"
@@ -2141,6 +2198,12 @@ export const buyCablesPlan = async (req, res) => {
 												tokenBiller?.apiKey
 													? tokenBiller?.apiKey
 													: process.env.BELLO_KEY
+										  }`
+										: nameType === "fordlink"
+										? `Token ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.FORDLINK_KEY
 										  }`
 										: nameType === "uzobestgsm"
 										? `Token ${
@@ -3333,6 +3396,193 @@ export const buyCablesPlan = async (req, res) => {
 				}
 			}
 
+			if (nameType === "sirpdata") {
+				try {
+					resBuy = await axios.post(
+						`https://sirpdata.com/api/cabletv`,
+						{
+							cableType: type?.toLowerCase(),
+							ref: item_id?.slice(item_id?.lastIndexOf("|") + 1),
+							bouquetId: productsCode,
+							smartcardNo: smartCardNo,
+						},
+						{
+							headers: {
+								Authentication: `Token ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.SIRPDATA_KEY
+								}`,
+							},
+						}
+					);
+					dataRes = {
+						code: resBuy?.data?.code?.toString()?.starsWith("2")
+							? 200
+							: resBuy?.data?.code?.toString()?.starsWith("4")
+							? 300
+							: 400,
+						reference: resBuy?.data?.description?.ourRef || item_id,
+						msg:
+							resBuy?.data?.description?.trueResponse ||
+							resBuy?.data?.description?.errorResponse ||
+							resBuy?.data?.description?.narration,
+						voucher: resBuy?.data?.purchased_code,
+					};
+					console.log(
+						{
+							cables: resBuy?.data,
+							amount: factorPrice,
+							email: req?.user?.email,
+						},
+						nameType
+					);
+
+					if (dataRes?.code === 300) {
+						// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+						let update1 =
+							req?.userDomain === "test"
+								? { $inc: { test_available: Number(factorPrice) } }
+								: { $inc: { available: Number(factorPrice) } };
+						await WalletModel.findOneAndUpdate(
+							{ user: req?.user?._id },
+							update1
+						);
+						var newTransactionFailed = new TransactionModel({
+							item_id,
+							transactionType: findPlanId?.categoryId,
+							provider: nameType,
+							user: req?.user?._id,
+							type: "cables",
+							deviceProperties: req?.deviceInfo,
+							properties: {
+								type,
+								smartCardNo,
+								productsCode,
+								packagename,
+								amount: factorPrice,
+								resData: resBuy?.data,
+								dataRes,
+							},
+							description: `${type} ${
+								packagename ? packagename : ""
+							} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+							amount: factorPrice,
+							domain: req?.userDomain,
+							channel: req?.userAuth,
+							prevBalance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							balance:
+								req?.userDomain === "test"
+									? wallet?.test_available
+									: wallet?.available,
+							status: false,
+							reference: dataRes?.reference || item_id,
+							statusText: dataRes?.msg || "failed",
+							code: dataRes?.code || 300,
+							apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+							callbackUrl:
+								callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+						});
+						newTransactionFailed?.save();
+
+						console.log({ errorAPI: resBuy?.data }, "cables", nameType);
+						let er = dataRes?.msg;
+						await PendingTransactionModel.deleteMany(
+							newPendingTransaction?._id
+						);
+						currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+						return ErrorResponse(res, 400, null, null, null, {
+							code: dataRes?.code,
+							reference: item_id,
+							error: [
+								{
+									param: `cables-${nameType}`,
+									msg:
+										er === "Server Error" || er?.includes("getaddrinfo")
+											? `Service currently unavailable, try again later.${
+													req?.user?.isAdmin
+														? ` ${nameType?.toUpperCase()} returned ${er}`
+														: ""
+											  }`
+											: er,
+								},
+							],
+						});
+					}
+				} catch (error) {
+					// let wallet2 = await WalletModel.findOne({ user: req?.user?._id });
+					let update1 =
+						req?.userDomain === "test"
+							? { $inc: { test_available: Number(factorPrice) } }
+							: { $inc: { available: Number(factorPrice) } };
+					await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update1);
+					let resErr = error.response?.data;
+					var newTransactionFailed = new TransactionModel({
+						item_id,
+						provider: nameType,
+						user: req?.user?._id,
+						type: "cables",
+						deviceProperties: req?.deviceInfo,
+						properties: {
+							type,
+							smartCardNo,
+							productsCode,
+							packagename,
+							amount: factorPrice,
+							resData: resBuy?.data,
+						},
+						description: `${type} ${
+							packagename ? packagename : ""
+						} cables purchase of NGN ${factorPrice} for ${smartCardNo}`,
+						transactionType: findPlanId?.categoryId,
+						amount: factorPrice,
+						domain: req?.userDomain,
+						channel: req?.userAuth,
+						prevBalance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						balance:
+							req?.userDomain === "test"
+								? wallet?.test_available
+								: wallet?.available,
+						status: false,
+						reference: resErr?.description?.ourRef || item_id,
+						statusText: resErr?.description?.errorResponse || "failed",
+						code: resErr?.code ? resErr?.code : 300,
+						apiRefId: apiRefId && req?.userAuth === "api" ? apiRefId : "",
+						callbackUrl:
+							callbackUrl && req?.userAuth === "api" ? callbackUrl : "",
+					});
+					newTransactionFailed?.save();
+
+					console.log({ errorAPI: resErr }, "cables", nameType);
+					let er = newTransactionFailed?.statusText || error?.message;
+					await PendingTransactionModel.deleteMany(newPendingTransaction?._id);
+					currentUsers = DeleteData(currentUsers, req?.user?._id?.toString());
+					return ErrorResponse(res, 400, null, null, null, {
+						code: resErr?.code || 300,
+						reference: item_id,
+						error: [
+							{
+								param: `cables-${nameType}`,
+								msg:
+									er === "Server Error" || er?.includes("getaddrinfo")
+										? `Service currently unavailable, try again later.${
+												req?.user?.isAdmin
+													? ` ${nameType?.toUpperCase()} returned ${er}`
+													: ""
+										  }`
+										: er,
+							},
+						],
+					});
+				}
+			}
+
 			if (
 				[
 					"teetop",
@@ -3597,6 +3847,9 @@ export const buyCablesPlan = async (req, res) => {
 
 		if (nameType === "ringo") {
 			actualAmount = resBuy?.data?.amountCharged;
+		}
+		if (nameType === "sirpdata") {
+			actualAmount = resBuy?.data?.description?.amountCharged;
 		}
 		if (nameType === "rpi") {
 			actualAmount = resBuy?.data?.paid_amount;
