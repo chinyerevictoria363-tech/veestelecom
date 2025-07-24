@@ -273,7 +273,7 @@ router
 		"/uzobestgsm",
 		"/geodnatechsub",
 		"/bello-ventures",
-		"fordlink",
+		"/fordlink",
 	])
 	.get(
 		UserAuth,
@@ -291,7 +291,7 @@ router
 		"/uzobestgsm/balance",
 		"/geodnatechsub/balance",
 		"/bello-ventures/balance",
-		"fordlink/balance",
+		"/fordlink/balance",
 	])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getProviderBalance);
 
