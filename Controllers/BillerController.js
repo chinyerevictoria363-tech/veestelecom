@@ -2100,7 +2100,7 @@ export const getProviderBalance = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
-				"fordlink"
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2125,7 +2125,7 @@ export const getProviderBalance = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2211,8 +2211,7 @@ export const getProviderPlans = async (req, res) => {
 			nameType = "geodnatechsub";
 		if (req?.originalUrl?.includes("/biller/bello-ventures"))
 			nameType = "bello-ventures";
-		if (req?.originalUrl?.includes("/biller/fordlink"))
-			nameType = "fordlink";
+		if (req?.originalUrl?.includes("/biller/fordlink")) nameType = "fordlink";
 		if (req?.originalUrl?.includes("/biller/uzobestgsm"))
 			nameType = "uzobestgsm";
 
@@ -2226,7 +2225,7 @@ export const getProviderPlans = async (req, res) => {
 				"uzobestgsm",
 				"geodnatechsub",
 				"bello-ventures",
-				"fordlink"
+				"fordlink",
 			]?.includes(nameType)
 		) {
 			let tokenBiller = await BillerModel.findOne({
@@ -2251,7 +2250,7 @@ export const getProviderPlans = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",

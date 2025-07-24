@@ -735,7 +735,7 @@ export const buyAirtime = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1503,7 +1503,7 @@ export const buyAirtime = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/topup/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/topup/`
+							? `https://fordlink.net/api/topup/`
 							: nameType === "datamesolution"
 							? `https://datamesolution.com/api/topup/`
 							: nameType === "maskawasub"
@@ -4499,7 +4499,7 @@ export const generateAirtimePin = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -4944,7 +4944,7 @@ export const generateAirtimePin = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/topup/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/topup/`
+							? `https://fordlink.net/api/topup/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/topup/`
 							: nameType === "datamesolution"

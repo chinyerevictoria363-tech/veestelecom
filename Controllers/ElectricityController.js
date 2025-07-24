@@ -779,7 +779,7 @@ export const buyElectricity = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1252,7 +1252,7 @@ export const buyElectricity = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/billpayment/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/billpayment/`
+							? `https://fordlink.net/api/billpayment/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/billpayment/`
 							: nameType === "rossytechs"

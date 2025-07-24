@@ -908,7 +908,7 @@ export const generateEducationPin = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -1559,7 +1559,7 @@ export const generateEducationPin = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/epin/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/epin/`
+							? `https://fordlink.net/api/epin/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/epin/`
 							: nameType === "rossytechs"

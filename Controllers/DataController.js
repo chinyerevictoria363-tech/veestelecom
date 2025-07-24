@@ -1857,7 +1857,7 @@ export const buyDataBundle = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2550,7 +2550,7 @@ export const buyDataBundle = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/data/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/data/`
+							? `https://fordlink.net/api/data/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/data/`
 							: nameType === "rossytechs"
@@ -7702,7 +7702,7 @@ export const scheduledUpdateProviderPrice = async () => {
 			billerId: { $regex: "fordlink", $options: "i" },
 		});
 		try {
-			var resp = await axios.get(`https://fordlink.ng/api/user`, {
+			var resp = await axios.get(`https://fordlink.net/api/user`, {
 					headers: {
 						Authorization: `Token ${
 							tokenBillerFordlink?.apiKey

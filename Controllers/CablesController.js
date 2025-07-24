@@ -1790,7 +1790,7 @@ export const buyCablesPlan = async (req, res) => {
 						: nameType === "bello-ventures"
 						? `https://bello-ventures.com/api/user`
 						: nameType === "fordlink"
-						? `https://fordlink.ng/api/user`
+						? `https://fordlink.net/api/user`
 						: nameType === "uzobestgsm"
 						? `https://uzobestgsm.com/api/user`
 						: "",
@@ -2141,7 +2141,7 @@ export const buyCablesPlan = async (req, res) => {
 							: nameType === "bello-ventures"
 							? `https://bello-ventures.com/api/cablessub/`
 							: nameType === "fordlink"
-							? `https://fordlink.ng/api/cablessub/`
+							? `https://fordlink.net/api/cablessub/`
 							: nameType === "uzobestgsm"
 							? `https://uzobestgsm.com/api/cablessub/`
 							: nameType === "datamesolution"
