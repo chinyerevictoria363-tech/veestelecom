@@ -326,9 +326,13 @@ export const addDataBundle = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
-				findBiller?.billerId?.toLowerCase()
-			)
+			[
+				"bello-ventures",
+				"pearstelecom",
+				"sirpdata",
+				"fordlink",
+				"mercyfound",
+			]?.includes(findBiller?.billerId?.toLowerCase())
 		) {
 			nameType = findBiller?.billerId?.toLowerCase();
 		}
@@ -1335,9 +1339,13 @@ export const buyDataBundle = async (req, res) => {
 			nameType = "uzobest";
 		}
 		if (
-			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
-				findPlanId?.biller?.billerId?.toLowerCase()
-			)
+			[
+				"bello-ventures",
+				"pearstelecom",
+				"sirpdata",
+				"fordlink",
+				"mercyfound",
+			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
@@ -5510,6 +5518,7 @@ export const buyDataBundle = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(nameType)
 			) {
 				try {
@@ -5553,6 +5562,12 @@ export const buyDataBundle = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.MOAVOXPAY_API_KEY
 										  }`
+										: nameType === "mercyfound"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MERCYFOUND_API_KEY
+										  }`
 										: "",
 							},
 							baseURL:
@@ -5572,6 +5587,9 @@ export const buyDataBundle = async (req, res) => {
 									: nameType === "moavoxpay"
 									? envAlt?.moavoxpayApiEndpoint ||
 									  process.env.MOAVOXPAY_API_ENDPOINT
+									: nameType === "mercyfound"
+									? envAlt?.mercyfoundApiEndpoint ||
+									  process.env.MERCYFOUND_API_ENDPOINT
 									: "",
 						}
 					);
@@ -6460,9 +6478,13 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
-				findBiller?.billerId?.toLowerCase()
-			)
+			[
+				"bello-ventures",
+				"pearstelecom",
+				"sirpdata",
+				"fordlink",
+				"mercyfound",
+			]?.includes(findBiller?.billerId?.toLowerCase())
 		) {
 			nameType = findBiller?.billerId?.toLowerCase();
 		}

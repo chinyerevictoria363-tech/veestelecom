@@ -11,6 +11,7 @@ const EnvAltSchema = new mongoose.Schema(
 		teetopApiEndpoint: String,
 		vickybestApiEndpoint: String,
 		moavoxpayApiEndpoint: String,
+		mercyfoundApiEndpoint: String,
 		datastationUrl: String,
 		imageUrl: String,
 		onsignalAppId: String,

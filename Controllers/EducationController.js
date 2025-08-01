@@ -563,7 +563,7 @@ export const generateEducationPin = async (req, res) => {
 			nameType = "uzobest";
 		}
 		if (
-			["bello-ventures", "sirpdata", "fordlink"]?.includes(
+			["bello-ventures", "sirpdata", "fordlink", "mercyfound"]?.includes(
 				findPlanId?.biller?.billerId?.toLowerCase()
 			)
 		) {
@@ -1867,6 +1867,7 @@ export const generateEducationPin = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(nameType)
 			) {
 				try {
@@ -1900,6 +1901,12 @@ export const generateEducationPin = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.MOAVOXPAY_API_KEY
 										  }`
+										: nameType === "mercyfound"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MERCYFOUND_API_KEY
+										  }`
 										: nameType === "kemtech"
 										? `Bearer ${
 												tokenBiller?.apiKey
@@ -1922,7 +1929,10 @@ export const generateEducationPin = async (req, res) => {
 									: nameType === "moavoxpay"
 									? envAlt?.moavoxpayApiEndpoint ||
 									  process.env.MOAVOXPAY_API_ENDPOINT
-									: nameType === "kemteh"
+									: nameType === "mercyfound"
+									? envAlt?.mercyfoundApiEndpoint ||
+									  process.env.MERCYFOUND_API_ENDPOINT
+									: nameType === "kemtech"
 									? envAlt?.kemtechApiEndpoint ||
 									  process.env.KEMTECH_API_ENDPOINT
 									: "",

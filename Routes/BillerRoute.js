@@ -399,7 +399,7 @@ router
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getVickyBalance);
 
 router
-	.route("/moavoxpay")
+	.route(["/moavoxpay", "/mercyfound"])
 	.get(
 		UserAuth,
 		UserActive,
@@ -410,7 +410,7 @@ router
 	);
 
 router
-	.route("/moavoxpay/balance")
+	.route(["/moavoxpay/balance", "/mercyfound/balance"])
 	.get(
 		UserAuth,
 		UserActive,

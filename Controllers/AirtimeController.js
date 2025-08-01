@@ -306,9 +306,13 @@ export const buyAirtime = async (req, res) => {
 			nameType = "wapay";
 		}
 		if (
-			["bello-ventures", "pearstelecom", "sirpdata", "fordlink"]?.includes(
-				findPlanId?.biller?.billerId?.toLowerCase()
-			)
+			[
+				"bello-ventures",
+				"pearstelecom",
+				"sirpdata",
+				"fordlink",
+				"mercyfound",
+			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
@@ -3704,6 +3708,7 @@ export const buyAirtime = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3737,6 +3742,12 @@ export const buyAirtime = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.MOAVOXPAY_API_KEY
 										  }`
+										: nameType === "mercyfound"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MERCYFOUND_API_KEY
+										  }`
 										: nameType === "kemtech"
 										? `Bearer ${
 												tokenBiller?.apiKey
@@ -3759,6 +3770,9 @@ export const buyAirtime = async (req, res) => {
 									: nameType === "moavoxpay"
 									? envAlt?.moavoxpayApiEndpoint ||
 									  process.env.MOAVOXPAY_API_ENDPOINT
+									: nameType === "mercyfound"
+									? envAlt?.mercyfoundApiEndpoint ||
+									  process.env.MERCYFOUND_API_ENDPOINT
 									: nameType === "kemtech"
 									? envAlt?.kemtechApiEndpoint ||
 									  process.env.KEMTECH_API_ENDPOINT

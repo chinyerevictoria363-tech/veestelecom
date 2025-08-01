@@ -1048,7 +1048,8 @@ export const addBiller = async (req, res) => {
 				"frankeyconnect",
 				"bello-ventures",
 				"sirpdata",
-				"fordlink"
+				"fordlink",
+				"mercyfound",
 			],
 			checked = [],
 			checkedName = [];
@@ -3546,22 +3547,42 @@ export const getVickyDataPlans = async (req, res) => {
 
 export const getMoavoxpayBalance = async (req, res) => {
 	try {
+		let nameType = "";
+
+		if (req?.originalUrl?.includes("/biller/moavoxpay/balance"))
+			nameType = "moavoxpay";
+		if (req?.originalUrl?.includes("/biller/mercyfound/balance"))
+			nameType = "mercyfound";
+
+		if (!nameType) return;
+
 		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "moavoxpay", $options: "i" },
+			billerId: { $regex: nameType, $options: "i" },
 		});
 		let envAltMain = await EnvAlt.find({}),
 			envAlt = envAltMain[0];
 		try {
 			var resp = await axios.get("/wallet/manage-wallet-balance", {
 				headers: {
-					Authorization: `Bearer ${
-						tokenBiller?.apiKey
-							? tokenBiller?.apiKey
-							: process.env.MOAVOXPAY_API_KEY
-					}`,
+					Authorization:
+						nameType === "mercyfound"
+							? `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MECRYFOUND_API_KEY
+							  }`
+							: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MOAVOXPAY_API_KEY
+							  }`,
 				},
 				baseURL:
-					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
+					nameType === "mercyfound"
+						? envAlt?.mercyfoundApiEndpoint ||
+						  process.env.MERCYFOUND_API_ENDPOINT
+						: envAlt?.moavoxpayApiEndpoint ||
+						  process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
@@ -3581,7 +3602,7 @@ export const getMoavoxpayBalance = async (req, res) => {
 		}
 
 		res.json({
-			msg: "Moavox pay balance retrieved successfully",
+			msg: `${nameType} pay balance retrieved successfully`,
 			data,
 		});
 	} catch (error) {
@@ -3594,8 +3615,17 @@ export const getMoavoxpayBalance = async (req, res) => {
 
 export const getMoavoxpayDataPlans = async (req, res) => {
 	try {
+		let nameType = "";
+
+		if (req?.originalUrl?.includes("/biller/moavoxpay/balance"))
+			nameType = "moavoxpay";
+		if (req?.originalUrl?.includes("/biller/mercyfound/balance"))
+			nameType = "mercyfound";
+
+		if (!nameType) return;
+
 		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "moavoxpay", $options: "i" },
+			billerId: { $regex: nameType, $options: "i" },
 		});
 
 		let envAltMain = await EnvAlt.find({}),
@@ -3604,14 +3634,25 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 		try {
 			var resPackage = await axios.get(`/cables`, {
 				headers: {
-					Authorization: `Bearer ${
-						tokenBiller?.apiKey
-							? tokenBiller?.apiKey
-							: process.env.MOAVOXPAY_API_KEY
-					}`,
+					Authorization:
+						nameType === "mercyfound"
+							? `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MECRYFOUND_API_KEY
+							  }`
+							: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MOAVOXPAY_API_KEY
+							  }`,
 				},
 				baseURL:
-					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
+					nameType === "mercyfound"
+						? envAlt?.mercyfoundApiEndpoint ||
+						  process.env.MERCYFOUND_API_ENDPOINT
+						: envAlt?.moavoxpayApiEndpoint ||
+						  process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3631,14 +3672,25 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 		try {
 			var resData = await axios.get(`/data`, {
 				headers: {
-					Authorization: `Bearer ${
-						tokenBiller?.apiKey
-							? tokenBiller?.apiKey
-							: process.env.MOAVOXPAY_API_KEY
-					}`,
+					Authorization:
+						nameType === "mercyfound"
+							? `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MECRYFOUND_API_KEY
+							  }`
+							: `Bearer ${
+									tokenBiller?.apiKey
+										? tokenBiller?.apiKey
+										: process.env.MOAVOXPAY_API_KEY
+							  }`,
 				},
 				baseURL:
-					envAlt?.moavoxpayApiEndpoint || process.env.MOAVOXPAY_API_ENDPOINT,
+					nameType === "mercyfound"
+						? envAlt?.mercyfoundApiEndpoint ||
+						  process.env.MERCYFOUND_API_ENDPOINT
+						: envAlt?.moavoxpayApiEndpoint ||
+						  process.env.MOAVOXPAY_API_ENDPOINT,
 			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
@@ -3656,7 +3708,7 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 		}
 		// console.log({ resPackage: resPackage?.data, resData: resData?.data });
 		let main = {
-			msg: "Moavoxpay data retrieved successfully",
+			msg: `${nameType} data retrieved successfully`,
 			data: {
 				cables: {
 					packages: {

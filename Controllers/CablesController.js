@@ -280,13 +280,12 @@ export const getCablesPlan = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(checkDSTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${
+							`${req?.protocol}://${
 								req?.headers.host
 							}/api/v1/biller/${checkDSTV?.biller?.billerId?.toLowerCase()}`,
 							{
@@ -515,13 +514,12 @@ export const getCablesPlan = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(checkGOTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${
+							`${req?.protocol}://${
 								req?.headers.host
 							}/api/v1/biller/${checkGOTV?.biller?.billerId?.toLowerCase()}`,
 							{
@@ -725,13 +723,12 @@ export const getCablesPlan = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(checkSTARTV?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${
+							`${req?.protocol}://${
 								req?.headers.host
 							}/api/v1/biller/${checkSTARTV?.biller?.billerId?.toLowerCase()}`,
 							{
@@ -799,13 +796,12 @@ export const getCablesPlan = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(checkSHOWMAX?.biller?.billerId?.toLowerCase())
 			) {
 				try {
 					var resp = await axios.get(
-							`${
-								req?.headers.host?.includes("localhost") ? "http" : "https"
-							}://${
+							`${req?.protocol}://${
 								req?.headers.host
 							}/api/v1/biller/${checkSHOWMAX?.biller?.billerId?.toLowerCase()}`,
 							{
@@ -1327,6 +1323,7 @@ export const buyCablesPlan = async (req, res) => {
 					"bello-ventures",
 					"sirpdata",
 					"fordlink",
+					"mercyfound",
 				]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 			) {
 				nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -1543,6 +1540,7 @@ export const buyCablesPlan = async (req, res) => {
 				"clubkonnect",
 				"vickybest",
 				"sirpdata",
+				"mercyfound",
 			]?.includes(nameType) && Array.isArray(data)
 				? data?.find(
 						item => item?.name === packagename && item?.code === productsCode
@@ -3590,6 +3588,7 @@ export const buyCablesPlan = async (req, res) => {
 					"moavoxpay",
 					"kemtech",
 					"vickybest",
+					"mercyfound",
 				]?.includes(nameType)
 			) {
 				try {
@@ -3629,6 +3628,12 @@ export const buyCablesPlan = async (req, res) => {
 													? tokenBiller?.apiKey
 													: process.env.MOAVOXPAY_API_KEY
 										  }`
+										: nameType === "mercyfound"
+										? `Bearer ${
+												tokenBiller?.apiKey
+													? tokenBiller?.apiKey
+													: process.env.MERCYFOUND_API_KEY
+										  }`
 										: nameType === "kemtech"
 										? `Bearer ${
 												tokenBiller?.apiKey
@@ -3654,6 +3659,9 @@ export const buyCablesPlan = async (req, res) => {
 									: nameType === "moavoxpay"
 									? envAlt?.moavoxpayApiEndpoint ||
 									  process.env.MOAVOXPAY_API_ENDPOINT
+									: nameType === "mercyfound"
+									? envAlt?.mercyfoundApiEndpoint ||
+									  process.env.MERCYFOUND_API_ENDPOINT
 									: "",
 						}
 					);
