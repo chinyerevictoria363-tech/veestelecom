@@ -130,8 +130,16 @@ export const validateCablesIUC = async (req, res) => {
 		});
 	} catch (error) {
 		console.log(error.message);
+		let message = error?.message || "An unexpected error occurred";
+
+		if (error.code === "ECONNREFUSED") {
+			message = "A service is currently unavailable. Please try again later.";
+		} else if (error.message?.includes("ECONNREFUSED")) {
+			message = "A service connection failed. Please try again later.";
+		}
+
 		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+			error: [{ msg: `Server Error: ${message}`, param: "server" }],
 		});
 	}
 };
@@ -4105,8 +4113,16 @@ export const buyCablesPlan = async (req, res) => {
 			await WalletModel.findOneAndUpdate({ user: req?.user?._id }, update);
 		}
 		console.log(error.message);
+		let message = error?.message || "An unexpected error occurred";
+
+		if (error.code === "ECONNREFUSED") {
+			message = "A service is currently unavailable. Please try again later.";
+		} else if (error.message?.includes("ECONNREFUSED")) {
+			message = "A service connection failed. Please try again later.";
+		}
+
 		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+			error: [{ msg: `Server Error: ${message}`, param: "server" }],
 		});
 	}
 };
