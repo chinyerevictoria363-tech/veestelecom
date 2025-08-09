@@ -3617,9 +3617,8 @@ export const getMoavoxpayDataPlans = async (req, res) => {
 	try {
 		let nameType = "";
 
-		if (req?.originalUrl?.includes("/biller/moavoxpay/balance"))
-			nameType = "moavoxpay";
-		if (req?.originalUrl?.includes("/biller/mercyfound/balance"))
+		if (req?.originalUrl?.includes("/biller/moavoxpay")) nameType = "moavoxpay";
+		if (req?.originalUrl?.includes("/biller/mercyfound"))
 			nameType = "mercyfound";
 
 		if (!nameType) return;
