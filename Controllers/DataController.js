@@ -58,7 +58,7 @@ export const getNormalDataBundles = async (req, res) => {
 								path: "billerList",
 								populate: {
 									path: "biller",
-									select: "name",
+									select: "name billerId",
 								},
 						  }
 						: null
