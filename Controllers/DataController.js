@@ -332,6 +332,7 @@ export const addDataBundle = async (req, res) => {
 				"sirpdata",
 				"fordlink",
 				"mercyfound",
+				"edivatelecomm",
 			]?.includes(findBiller?.billerId?.toLowerCase())
 		) {
 			nameType = findBiller?.billerId?.toLowerCase();
@@ -358,6 +359,7 @@ export const addDataBundle = async (req, res) => {
 				"wapay",
 				"pearstelecom",
 				"sirpdata",
+				"edivatelecomm",
 			]?.includes(nameType)
 		)
 			try {
@@ -788,6 +790,7 @@ export const editDataBundlePrice = async (req, res) => {
 					"salompay",
 					"wapay",
 					"pearstelecom",
+					"edivatelecomm",
 				]?.includes(findId?.biller?.billerId)
 			) {
 				await DataBundleModel.findByIdAndUpdate(
@@ -824,6 +827,7 @@ export const editDataBundlePrice = async (req, res) => {
 				"salompay",
 				"wapay",
 				"pearstelecom",
+				"edivatelecomm",
 			]?.includes(findId?.biller?.billerId)
 		) {
 			await DataPriceModel.findByIdAndUpdate(
@@ -1345,6 +1349,7 @@ export const buyDataBundle = async (req, res) => {
 				"sirpdata",
 				"fordlink",
 				"mercyfound",
+				"edivatelecomm",
 			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
@@ -1616,7 +1621,7 @@ export const buyDataBundle = async (req, res) => {
 		}
 
 		let salompayToken;
-		if (["wapay", "salompay"]?.includes(nameType)) {
+		if (["wapay", "salompay", "edivatelecomm"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
@@ -3498,7 +3503,7 @@ export const buyDataBundle = async (req, res) => {
 				}
 			}
 
-			if (["salompay", "wapay"]?.includes(nameType)) {
+			if (["salompay", "wapay", "edivatelecomm"]?.includes(nameType)) {
 				try {
 					let dd = {
 						phone: phone?.toString()?.split(" ")?.join(""),
@@ -3512,6 +3517,8 @@ export const buyDataBundle = async (req, res) => {
 					resBuy = await axios.post(
 						nameType === "wapay"
 							? "https://wapay.com.ng/api/data/"
+							: nameType === "edivatelecomm"
+							? "https://edivatelecomm.com.ng/api/data/"
 							: `https://get.salompay.com/api/v1/data/`,
 						dd,
 						{
@@ -3530,6 +3537,7 @@ export const buyDataBundle = async (req, res) => {
 						reference: resBuy?.data?.transref || item_id,
 						msg:
 							resBuy?.data?.message ||
+							resBuy?.data?.api_response ||
 							resBuy?.data?.response ||
 							resBuy?.data?.msg,
 					};
@@ -6492,6 +6500,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"sirpdata",
 				"fordlink",
 				"mercyfound",
+				"edivatelecomm",
 			]?.includes(findBiller?.billerId?.toLowerCase())
 		) {
 			nameType = findBiller?.billerId?.toLowerCase();
@@ -6519,6 +6528,7 @@ export const addDataBundlePriceForAnotherBiller = async (req, res) => {
 				"salompay",
 				"wapay",
 				"pearstelecom",
+				"edivatelecomm",
 			]?.includes(findBiller?.billerId)
 		)
 			try {

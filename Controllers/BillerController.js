@@ -1050,6 +1050,7 @@ export const addBiller = async (req, res) => {
 				"sirpdata",
 				"fordlink",
 				"mercyfound",
+				"edivatelecomm",
 			],
 			checked = [],
 			checkedName = [];
@@ -4669,27 +4670,40 @@ export const getSalompayBalance = async (req, res) => {
 
 export const getWapayBalance = async (req, res) => {
 	try {
+				let nameType = "";
+
+		if (req?.originalUrl?.includes("/biller/wapay/balance"))
+			nameType = "wapay";
+		if (req?.originalUrl?.includes("/biller/edivatelecomm/balance"))
+			nameType = "edivatelecomm";
+
+		if (!nameType) return;
+
 		let tokenBiller = await BillerModel.findOne({
-			billerId: { $regex: "wapay", $options: "i" },
+			billerId: { $regex: nameType, $options: "i" },
 		});
 		console.log({ tokenBiller });
 
 		const token = tokenBiller?.apiKey || process.env.WAPAY_API_KEY;
 
 		try {
-			var resp = await axios.get("https://wapay.com.ng/api/user", {
-				headers: {
-					Authorization: `Token ${token}`,
-				},
-			});
+			var resp = await axios.get(
+				nameType === "edivatelecomm"
+					? "https://edivatelecomm.com.ng/api/user/"
+					: "https://wapay.com.ng/api/user",
+				{
+					headers: {
+						Authorization: `Token ${token}`,
+					},
+				}
+			);
 
 			var data = resp?.data?.data ? resp?.data?.data : resp?.data;
 			console.log({ newToken: data });
 
-			// frankeyconnectToken = data;
 		} catch (error) {
 			console.log(error.message, {
-				nameType: "wapay",
+				nameType,
 				error: error?.response?.data,
 				// config: error?.response,
 			});
@@ -4703,7 +4717,7 @@ export const getWapayBalance = async (req, res) => {
 		}
 
 		res.json({
-			msg: "Wapay Balance retrieved successfully",
+			msg: `${nameType} Balance retrieved successfully`,
 			data,
 		});
 	} catch (error) {

@@ -479,7 +479,7 @@ router
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getSalompayBalance);
 
 router
-	.route("/wapay/balance")
+	.route(["/wapay/balance", "/edivatelecomm/balance"])
 	.get(UserAuth, UserActive, UserNonApiAuth, UserAdminAuth, getWapayBalance);
 
 router

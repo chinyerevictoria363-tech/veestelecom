@@ -312,11 +312,12 @@ export const buyAirtime = async (req, res) => {
 				"sirpdata",
 				"fordlink",
 				"mercyfound",
+				"edivatelecomm",
 			]?.includes(findPlanId?.biller?.billerId?.toLowerCase())
 		) {
 			nameType = findPlanId?.biller?.billerId?.toLowerCase();
 		}
-		// nameType = "wapay";
+		// nameType = "edivatelecomm";
 
 		if (!nameType)
 			return ErrorResponse(res, 400, null, null, [
@@ -525,12 +526,12 @@ export const buyAirtime = async (req, res) => {
 		}
 
 		let wapayToken;
-		if (nameType === "wapay") {
+		if (["wapay", "edivatelecomm"]?.includes(nameType)) {
 			try {
 				var resp = await axios.get(
 					`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
 						req?.headers.host
-					}/api/v1/biller/wapay/balance`,
+					}/api/v1/biller/${nameType}/balance`,
 					{
 						headers: {
 							"Authorization": req.header("Authorization"),
@@ -554,7 +555,7 @@ export const buyAirtime = async (req, res) => {
 						details:
 							req?.userAuth === "api"
 								? ""
-								: "Insufficient fund on wapay account",
+								: `Insufficient fund on ${nameType} account`,
 					},
 				]);
 		}
@@ -2391,7 +2392,7 @@ export const buyAirtime = async (req, res) => {
 				}
 			}
 
-			if (["wapay", "salompay"]?.includes(nameType)) {
+			if (["wapay", "salompay", "edivatelecomm"]?.includes(nameType)) {
 				try {
 					let product_id = 1;
 
@@ -2401,6 +2402,8 @@ export const buyAirtime = async (req, res) => {
 					resBuy = await axios.post(
 						nameType === "wapay"
 							? `https://wapay.com.ng/api/airtime/`
+							: nameType === "edivatelecomm"
+							? `https://edivatelecomm.com.ng/api/airtime/`
 							: "https://get.salompay.com/api/v1/airtime/",
 						{
 							phone: phone?.split(" ")?.join(""),
