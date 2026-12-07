@@ -1,63 +1,75 @@
-# VeesTelecom Deployment & Handover Guide
+# VickyBest Deployment & Handover Guide
 
-## 1. Repository Branches
-This repository holds three separate applications on independent branches. Do not merge them into each other.
+This repository contains the complete VickyBest VTU platform organized across three separate branches. Each branch holds an independent application—keep them separate and do not merge them into one another.
 
-| Branch | Application | Stack | Where to Host |
+| Branch | Application | Stack | Recommended Host |
 | :--- | :--- | :--- | :--- |
-| `backend` | API & Purchase Cron Worker (`Server.js`) | Node.js / Express / Mongoose | VPS (PM2 + Nginx) or Render / Railway |
+| `backend` | Core API, Purchase Worker & Reseller VTU API (`Server.js`) | Node.js / Express / Mongoose | VPS (PM2 + Nginx) or Render / Railway |
 | `frontend` | Customer VTU Portal | React (`react-scripts`) | Vercel |
 | `dashboard` | Admin Dashboard | React (`react-scripts`) | Vercel |
 
 ---
 
-## 2. Database Restore (`VeeTelecom`)
-1. Create a MongoDB Atlas cluster (or MongoDB 7+ instance) and a database user with read/write access.
-2. Add your backend server's IP address (or `0.0.0.0/0` for dynamic cloud hosts) under **Network Access**.
-3. Restore the `VeeTelecom-2026-11-23.archive.gz` dump:
+## 1. Database Setup (`VickyBestTelecom`)
 
-    mongorestore --uri="mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER_HOST>/VeeTelecom" --gzip --archive=VeeTelecom-2026-11-23.archive.gz
+1. Provision a MongoDB 7+ server or a MongoDB Atlas cluster and create a database user with read/write permissions.
+2. Under **Network Access**, allow your backend server's IP address (or `0.0.0.0/0` if deploying on a cloud host with dynamic IPs).
+3. Restore the `VickyBestTelecom-2026-12-07_1310.archive.gz` backup into your new database:
+
+    mongorestore --uri="mongodb+srv://<DB_USER>:<DB_PASSWORD>@<CLUSTER_HOST>/VickyBestTelecom" --gzip --archive=VickyBestTelecom-2026-12-07_1310.archive.gz
+
+*(If restoring into a self-hosted MongoDB instance, use `--uri="mongodb://<DB_USER>:<DB_PASSWORD>@<HOST>:27017/VickyBestTelecom?authSource=admin"`.)*
 
 ---
 
-## 3. Backend Deployment (`backend` branch)
-In production, run two instances from the `backend` branch against the same `VeeTelecom` database:
-- **`vee-api` (port `6000`):** Handles authentication, wallet funding, webhooks, and Agenda queue jobs.
-- **`vee-purchase` (port `6001`):** Handles VTU purchases and `node-schedule` cron jobs (price syncs, webhook retries, and cleanup).
+## 2. Backend Deployment (`backend` branch)
 
-### VPS Setup (PM2)
+In production, the `backend` branch runs as three separate Node.js instances connected to the same `VickyBestTelecom` database so user traffic, purchase processing, and reseller API calls do not block one another:
 
-    git clone -b backend https://github.com/chinyerevictoria363-tech/veestelecom.git /var/www/vee-api
-    cd /var/www/vee-api && npm install
-    # Add .env, then start:
-    pm2 start Server.js --name vee-api
+* **`vicky-api` (port `3004`):** Serves `api.vickybestelecom.com`. Handles user authentication, wallet funding, payment webhooks, and scheduled background jobs.
+* **`vicky-purchase` (port `3006`):** Serves `purchase.vickybestelecom.com`. Handles customer VTU purchase requests.
+* **`vicky-vtuapi` (port `3005`):** Serves `vtuapi.vickybestelecom.com`. Handles external reseller and developer API requests.
 
-    git clone -b backend https://github.com/chinyerevictoria363-tech/veestelecom.git /var/www/vee-purchase
-    cd /var/www/vee-purchase && npm install
-    # Add .env with PORT=6001 and leave MY_ENV_SKIPPED unset so cron jobs run, then start:
-    pm2 start Server.js --name vee-purchase
+> **Important:** Leave `MY_ENV_SKIPPED` unset on `vicky-api` so background cron jobs run there, and set `MY_ENV_SKIPPED=true` on both `vicky-purchase` and `vicky-vtuapi` so scheduled jobs do not run multiple times.
+
+### VPS Setup with PM2
+
+Clone the `backend` branch into three directories, add each service's `.env` file (templates are available on the `backend` branch as `api.env.example`, `purchase.env.example`, and `vtuapi.env.example`), and start them with PM2:
+
+    git clone -b backend https://github.com/chinyerevictoria363-tech/veestelecom.git /var/www/vickybest/api
+    cd /var/www/vickybest/api && npm install
+    # Add .env (PORT=3004, PORT_NUMBER=3004)
+    pm2 start Server.js --name vicky-api
+
+    git clone -b backend https://github.com/chinyerevictoria363-tech/veestelecom.git /var/www/vickybest/purchase
+    cd /var/www/vickybest/purchase && npm install
+    # Add .env (PORT=3006, PORT_NUMBER=3006, MY_ENV_SKIPPED=true)
+    pm2 start Server.js --name vicky-purchase
+
+    git clone -b backend https://github.com/chinyerevictoria363-tech/veestelecom.git /var/www/vickybest/vtuapi
+    cd /var/www/vickybest/vtuapi && npm install
+    # Add .env (PORT=3005, PORT_NUMBER=3005, MY_ENV_SKIPPED=true)
+    pm2 start Server.js --name vicky-vtuapi
+
     pm2 save
 
-Put Nginx with Certbot SSL in front of both ports (e.g., `api.yourdomain.com -> 6000` and `purchase.yourdomain.com -> 6001`).
+Configure Nginx with Certbot SSL in front of all three ports (`api.vickybestelecom.com -> 3004`, `purchase.vickybestelecom.com -> 3006`, and `vtuapi.vickybestelecom.com -> 3005`).
 
-### Backend `.env` Keys
-- **Core:** `PORT`, `PORT_NUMBER`, `ACCESS_TOKEN_SECRET`, `AGENT_ACCOUNT_NAME`, `MY_ENV`, `MY_ENV_SKIPPED`, `MONGO_URL`
-- **Payments:** `MONNIFY_API_ENDPOINT`, `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY`, `MONNIFY_CONTRACT_CODE`, `TEMP_PAYSTACK_KEY`
-- **VTU & Billers:** `DATASTATION_URL`, `DATASTATION_KEY`, `MOAVOXPAY_API_ENDPOINT`, `MOAVOXPAY_API_KEY`, `TEETOP_API_ENDPOINT`, `TEETOP_API_KEY`, `VICKYBEST_API_ENDPOINT`, `VICKYBEST_API_KEY`, `PROVIDER_API_NAME`, `PROVIDER_API_ENDPOINT`, `PROVIDER_API_ENDPOINT2`, `PROVIDER_API_KEY`
-- **Media & Email:** `CLOUDINARY_NAME`, `CLOUDINARY_KEY`, `CLOUDINARY_SECRET`, `IMAGE_URL`, `MAIL_USER`, `MAIL_PASS`
-
-> Whitelist your new backend server's outbound IP on every VTU provider dashboard before going live, and update your Monnify/Paystack webhook URLs to your new API domain.
+### Before Going Live
+* Whitelist your new backend server's outbound IP address on your VTU provider dashboards (MoavoxPay, Teetop, etc.).
+* Update your Monnify and Paystack webhook URLs to point to your new `api` domain.
 
 ---
 
-## 4. Customer Frontend (`frontend` branch on Vercel)
-1. Import this repo into Vercel and set the **Production Branch** to `frontend`.
-2. Leave build settings at defaults (`npm run build`, output folder `build`).
-3. Set these environment variables:
+## 3. Customer Frontend (`frontend` branch on Vercel)
 
-    REACT_APP_BASE_URL=https://api.yourdomain.com
-    REACT_APP_NAME=VeesTelecom
-    REACT_APP_AGENT_NAME=VeesTelecom
+1. Import this repository into Vercel and set the **Production Branch** to `frontend`.
+2. Keep the default React build settings (`npm run build`, output directory `build`).
+3. Add the following environment variables in Vercel (also listed in `.env.example` on the `frontend` branch):
+
+    REACT_APP_BASE_URL=https://api.vickybestelecom.com
+    REACT_APP_NAME=VickyBest
+    REACT_APP_AGENT_NAME=VickyBest
     REACT_APP_AGENT_EMAIL=
     REACT_APP_AGENT_WHATSAPP=
     REACT_APP_AGENT_WHATSAPP_GROUP=
@@ -73,14 +85,15 @@ Put Nginx with Certbot SSL in front of both ports (e.g., `api.yourdomain.com -> 
 
 ---
 
-## 5. Admin Dashboard (`dashboard` branch on Vercel)
-1. Import this repo into Vercel as a second project and set the **Production Branch** to `dashboard`.
-2. Leave build settings at defaults (`npm run build`, output folder `build`).
-3. Set these environment variables:
+## 4. Admin Dashboard (`dashboard` branch on Vercel)
 
-    REACT_APP_BASE_URL=https://api.yourdomain.com
-    REACT_APP_NAME=VeesTelecom
-    REACT_APP_AGENT_NAME=VeesTelecom
+1. Import this repository into Vercel as a second project and set the **Production Branch** to `dashboard`.
+2. Keep the default React build settings (`npm run build`, output directory `build`).
+3. Add the following environment variables in Vercel (also listed in `.env.example` on the `dashboard` branch):
+
+    REACT_APP_BASE_URL=https://api.vickybestelecom.com
+    REACT_APP_NAME=VickyBest
+    REACT_APP_AGENT_NAME=VickyBest
     REACT_APP_AGENT_EMAIL=
     REACT_APP_AGENT_WHATSAPP=
     REACT_APP_AGENT_WHATSAPP_GROUP=
